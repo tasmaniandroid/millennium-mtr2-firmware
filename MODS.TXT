@@ -1,0 +1,91 @@
+MODS.TXT -- the "mods-2.11" branch: feature development on the MTR2 2.11 (NKA1X02) firmware source
+==============================================================================================
+
+main (tag fw-2.11-nka1x02) is the byte-identical reconstruction of the ROM and never takes a feature.
+This branch (mods-2.11) starts at that commit. Features specific to a later firmware version take their own
+branch of the same form (mods-2.12 off the 2.12 reconstruction); features meant for both are written here first
+behind a build switch and rebased forward. Everything here is clean-room: the reconstructed source, the public
+firmware image, public component specifications (Z180, SLE4406/SLE4442, SD Physical Layer, FAT) and
+measurements on real hardware.
+
+LAYOUT
+  MODS\README.md        overview of the feature set
+  MODS\SDPROV\         SD-card provisioning + SD-backed EEPROM replacement (DESIGN, VALIDATION, SRC, TEST, TOOLS)
+  MODS\SLE4442\        SLE4442 stored-value card transport (DESIGN, STORED_VALUE, CARD_TYPE_CHECKS, LIVE_*, SRC, TEST)
+  (feature code is integrated into MODULES\ / INCLUDE\ / RESIDENT\ as it lands; MODS\ holds design + bench material)
+
+RULES
+  1. One feature = one topic branch off mods-2.11; it merges only with a gate record (below) in its commit message.
+  2. Each feature sits behind a build switch (MODS=<FEATURE> in BUILD.BAT) so the set rebases onto 2.12 as a short series.
+  3. main is never touched; a fix needed in both goes to the 2.12 reconstruction, not to main.
+  4. Release wording: no host paths, internal tool names or working-note vocabulary in shipped files.
+
+GATE (replaces byte identity on this branch)
+  a. No collateral change: build vs the reference image, classify every differing byte as
+     (1) far-call-table renumbering / operand relocation (allowed anywhere, reported),
+     (2) semantic residue inside the modules the feature names (the change itself),
+     (3) anything else = collateral -> the build fails the gate.
+  b. Window budget: a feature's code must fit the free tail of its window (table below) or the plan must state
+     which modules spill to the next bank. Far calls follow automatically; same-bank direct calls that cross a new
+     bank boundary become far calls (a few bytes larger, functionally identical).
+  c. RAM: new cells are definitions in RAM8000.C / RAMCELLS.C, in a pad where one fits (5,798 B of pads in 218 blocks);
+     the placement report must show no existing cell moved unless the feature says so.
+  d. Behaviour: emulator run with the provisioning host for anything the NCC side sees; hardware smoke test for
+     anything touching ports, the card slot or the display. Both recorded in the gate record.
+
+STYLES, in order of preference
+  cave   -> a new module placed in a window's free tail; nothing existing moves (only the far-call table renumbers).
+  hook   -> redirect through an existing pointer cell or table entry (task table, descriptor vtables, card/APDU
+            callbacks, serial receive vector); the code image is almost untouched.
+  inline -> change an existing routine in place; following modules shift, possibly into the next bank. Use only
+            when behaviour must change inside an existing routine.
+
+FREE WINDOW TAILS (reference image; bank, last code address, free bytes, last module)
+  bank  code end  free B   last module
+  00    7afb       1285   SIODRV1
+  03    7ac2       1342   HWBOOT
+  06    7db8        584   HWBRDRET
+  09    5e36       8650   CRFCOANS
+  0c    73fb       3077   CRFMENU
+  0f    7fde         34   CFGSEL
+  12    740c       3060   UIEVT
+  15    7305       3323   MSGQ
+  18    7a47       1465   UIDISP
+  1b    6f01       4351   RATTARIF
+  1e    718f       3697   NCCL2
+  21    75d9       2599   LINDIAL
+  24    7ddb        549   PERMAIN
+  27    78c2       1854   CALALLOC
+  2a    7b22       1246   CALMODCH
+  2d    7b31       1231   CALCDRPF
+  30    7f1c        228   CRDEXPRY
+  33    65b6       6730   CALFRIDL
+  36    7982       1662   DESSPTBL
+  39    7cf6        778   CDRREC
+  3c    7fee         18   PERMSG
+  3f    6f10       4336   DSCPOOL
+  42    797a       1670   PCHOPTHK
+  45    769d       2403   PCHAMAIN
+  48    7052       4014   PCHASESS
+  4b    6a33       5581   PCHBMAIN
+  4e    75b4       2636   HWC3TGL
+  51    79ac       1620   DIAVALID
+  54    7fcd         51   CRFCHK
+  57    565a      10662   UTLCONV
+  5a    6761       6303   APDSEND
+  5d    78fa       1798   CRDOP5D
+  60    7bd2       1070   OPCBUF
+  63    7af6       1290   PRMEN
+  66    6fbc       4164   PRMFR
+  69    6fbc       4164   PRMES
+  6c    794b       1717   CRDOP6C
+  6f    6983       5757   CRDREPLY
+  72    7a9d       1379   BYTECVT
+  75    7c99        871   HWIOLIN
+  78    617c       7812   STBRET78
+  total free: 117,061 B across 41 windows; all tails are genuine erase fill.
+
+STATUS
+  Branch cut 2026-12-25 at f2f1ac48 (fw-2.11-nka1x02). Design and bench material imported; no feature integrated yet.
+  Build scripts for the mod sources are to be re-expressed as BUILD.BAT switches against this tree (the earlier
+  stand-alone build scripts targeted a pre-release tree and were not imported).
