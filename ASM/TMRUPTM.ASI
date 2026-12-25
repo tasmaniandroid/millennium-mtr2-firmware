@@ -1,0 +1,69 @@
+; TMRUPTM.ASI: uptime_tick_service @ 00:6391 (105 B) -- hand-written routine
+_UPTIME_TICK_SERVICE::
+L06391:
+	ld	hl,(_dl_schedule_timer_arg)
+	ld	de,1h
+	call	_sched_lock
+	ld	a,(_isr_flag_c03c)
+	and	a,a
+	jr	z,L063d4
+	dec	a
+	ld	(_isr_flag_c03c),a
+	add	hl,de
+	ld	(_dl_schedule_timer_arg),hl
+	jr	nc,L063b1
+	ld	hl,(_dl_schedule_timer_arg+2)
+	inc	hl
+	ld	(_dl_schedule_timer_arg+2),hl
+L063b1:
+	call	_sched_unlock
+	ld	hl,0bffbh
+	push	hl
+	call	_rtc_increment_second
+	pop	hl
+	and	a,a
+	jr	z,L063cb
+	ld	a,(_rtc_epoch_convert_status)
+	inc	a
+	cp	a,7h
+	jr	nz,L063c8
+	xor	a,a
+L063c8:
+	ld	(_rtc_epoch_convert_status),a
+L063cb:
+	ld	a,(_rtc_date_time_bytes+5)
+	and	a,a
+	call	z,_uptime_tick_watchdog_signal
+	jr	L06391
+L063d4:
+	call	_sched_unlock
+	ld	l,1h
+	call	_evt_bcast_pending_set
+	call	_timer_list_expire_scan
+	call	_startup_event_cnt_update
+	call	_line_current_loss_cnt_tick
+	ld	a,(_wdog_kick_flag)
+	and	a,a
+	jr	nz,L063f6
+	ld	a,(_wdog_miss_count)
+	cp	a,2h
+	ld	hl,2h
+	call	nc,_task_set_flag40
+L063f6:
+	ld	hl,0h
+	ret
+	.extern	_dl_schedule_timer_arg
+	.extern	_sched_lock
+	.extern	_isr_flag_c03c
+	.extern	_sched_unlock
+	.extern	_rtc_increment_second
+	.extern	_rtc_epoch_convert_status
+	.extern	_rtc_date_time_bytes
+	.extern	_uptime_tick_watchdog_signal
+	.extern	_evt_bcast_pending_set
+	.extern	_timer_list_expire_scan
+	.extern	_startup_event_cnt_update
+	.extern	_line_current_loss_cnt_tick
+	.extern	_wdog_kick_flag
+	.extern	_wdog_miss_count
+	.extern	_task_set_flag40

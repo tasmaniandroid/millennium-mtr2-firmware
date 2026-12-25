@@ -1,0 +1,35 @@
+; CRDT1_6.ASI: card_t1_xchg_done_clr_ctx30 @ 5d:5daa (46 B) -- hand-written routine: bank 5d 5daa-5dd7, 46 B)  hand-asm, transcribed the transcription step
+;------------------------------------------------------------------------------
+; card_t1_xchg_done_clr_ctx30  (bank 5d 5daa-5dd7, 46 B)  hand-asm, transcribed the transcription step
+; Local labels L5d<addr> = branch targets; calls resolve via the labels tables.
+;------------------------------------------------------------------------------
+; (entry label _card_t1_xchg_done_clr_ctx30:: and the final ret come from the C wrapper)
+	ld	hl,(_card_t1_ctx)
+	ld	de,30h
+	add	hl,de
+	ld	de,0h
+	ld	(hl),e
+	inc	hl
+	ld	(hl),d
+	ld	hl,4h
+	push	hl
+	ld	hl,(_card_t1_ctx)
+	push	hl
+	call	_card_task_event_dispatch_alt
+	pop	hl
+	pop	hl
+	ld	hl,(_card_t1_ctx)
+	inc	hl
+	inc	hl
+	inc	hl
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ld	hl,7h
+	add	hl,de
+	push	hl
+	ld	a,(hl)
+	or	1h
+	pop	hl
+	ld	(hl),a
+	.extern	_card_task_event_dispatch_alt

@@ -1,0 +1,46 @@
+; SIONCC_3.ASI: ncc_rx_timeout_reset_state @ 03:507a (70 B) -- hand-written routine
+_NCC_RX_TIMEOUT_RESET_STATE::
+	di
+	ld	a,1h
+	ld	(_crit_nest),a
+	ld	a,(_ram_811d)
+	and	a,a
+	jr	nz,L0808d
+	ld	a,1h
+	ld	(_ram_811d),a
+	jr	L080ba
+L0808d:
+	ld	a,(_ncc_rx_state)
+	cp	a,80h
+	jr	z,L080b5
+	cp	a,81h
+	jr	z,L080a7
+	cp	a,2h
+	jr	c,L080b5
+	ld	a,(_rx_ctrl_class)
+	and	a,a
+	jr	nz,L080b5
+	ld	a,1h
+	ld	(_ncc_rx_error_code),a
+L080a7:
+	ld	a,(_ncc_slot_index)
+	ld	(_ncc_rx_seq_cur),a
+	ld	l,5h
+	ld	de,200h
+	call	_task_post_evt_nodata
+L080b5:
+	ld	a,0h
+	ld	(_ncc_rx_state),a
+L080ba:
+	xor	a,a
+	ld	(_crit_nest),a
+	ei
+	ret
+	.extern	_crit_nest
+	.extern	_ram_811d
+	.extern	_ncc_rx_state
+	.extern	_rx_ctrl_class
+	.extern	_ncc_rx_error_code
+	.extern	_ncc_slot_index
+	.extern	_ncc_rx_seq_cur
+	.extern	_task_post_evt_nodata

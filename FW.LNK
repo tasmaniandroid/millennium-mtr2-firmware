@@ -1,0 +1,378 @@
+; FW.LNK -- MTR2 FW 2.11 single native SLINK link (banked).  SLINK @FW.LNK -B3000 -FB -G0 -MDB -OFW
+(CODE,start=0,at=0)
+(CONST)
+(BANK_CODE,start=324Eh,at=324Eh)   ; MMU180 runtime + far-call entries (CODE+CONST end exactly here)
+(DATA)
+; ---- resident kernel (hand assembly) then the stock library
+OBJ\CRT0
+OBJ\KSCHED
+OBJ\KISR
+OBJ\KIPC
+OBJ\KTIME
+OBJ\KUTIL
+OBJ\HEAPTONE
+OBJ\SLE4406
+OBJ\INT1BODY
+OBJ\LIBREFS
+SC180.LIB
+OBJ\ABSSYMS
+OBJ\RAM8000
+OBJ\RAMCELLS
+(BCODE=CODE,banked,start=5000h,at=5000h)
+; ---- window 00
+OBJ\HWINIT
+OBJ\HWCPUINI
+OBJ\RTCCMP
+OBJ\TMRSLOT
+OBJ\RTCCAL
+OBJ\TMRUPTM
+OBJ\CPHEAD
+OBJ\UTLFMT32
+OBJ\HWLINPOL
+OBJ\DTMPOLL
+OBJ\SIOISR1
+OBJ\HKINIT
+OBJ\SIODRV1
+; ---- window 03
+OBJ\SIONCC1
+OBJ\HKNOP
+OBJ\HKDISP
+OBJ\STBRET03
+OBJ\CRC16
+OBJ\BUFRING
+OBJ\MDMREG
+OBJ\SPCITC
+OBJ\SIOCSIO
+OBJ\DMASTOP
+OBJ\CNUART
+OBJ\VFDDRV
+OBJ\FARGET29
+OBJ\FARTBLAC
+OBJ\HWBOOT
+; ---- window 06
+OBJ\EVTFLAG
+OBJ\RTCMONTH
+OBJ\STBNOP06
+OBJ\PRVTAB
+OBJ\HKSTATE
+OBJ\CFGDEF
+OBJ\CFGLOAD
+OBJ\CFGEEP
+OBJ\HWBTSTAT
+OBJ\STBCL86E
+OBJ\MDMDEF
+OBJ\HWBRDINI
+OBJ\CNUINIT
+OBJ\HWBRDRET
+; ---- window 09
+OBJ\SVMUI
+OBJ\CRFCOANS
+; ---- window 0c
+OBJ\CRFMENU
+; ---- window 0f
+OBJ\CRFOPS
+OBJ\CRFPROMP
+OBJ\CRFSCARD
+OBJ\CFGSEL
+OBJ\CPMID
+; ---- window 12
+OBJ\UIMODE
+OBJ\UICLMAIN
+OBJ\UISTATE
+OBJ\UITASK
+OBJ\UIEVT
+; ---- window 15
+OBJ\UICLINPT
+OBJ\DIANUM
+OBJ\RATMSG
+OBJ\MSGQ
+; ---- window 18
+OBJ\UIDISP
+; ---- window 1b
+OBJ\LINCTL
+OBJ\RATTARIF
+; ---- window 1e
+OBJ\PERLINK
+OBJ\NCCL2
+; ---- window 21
+OBJ\NCCSESS
+OBJ\LINEND
+OBJ\LINDIAL
+; ---- window 24
+OBJ\DLAHAND
+OBJ\DLASCHED
+OBJ\UISLOT
+OBJ\SPCSTRB
+OBJ\HWP40B3
+OBJ\MSGREQ
+OBJ\ERRCTR
+OBJ\PERTXQ
+OBJ\PERMAIN
+; ---- window 27
+OBJ\CALLOOP
+OBJ\CALSTATE
+OBJ\CALEVENT
+OBJ\CALACT
+OBJ\CALDIAL
+OBJ\CALALLOC
+; ---- window 2a
+OBJ\CALSTEP
+OBJ\CALPHSET
+OBJ\CNHOOK
+OBJ\CALTONE
+OBJ\EVTMORE
+OBJ\CALSLOT
+OBJ\CALRTINI
+OBJ\CALROUTE
+OBJ\CALDIGCP
+OBJ\CALPOST
+OBJ\CALEVDSP
+OBJ\CALENDCK
+OBJ\FARWRB24
+OBJ\CALWTMR
+OBJ\CALMODCH
+; ---- window 2d
+OBJ\CALPHNRM
+OBJ\CALREC
+OBJ\CALCLTBL
+OBJ\CALEV44
+OBJ\CALCDRPF
+; ---- window 30
+OBJ\DTMSESS
+OBJ\DTMEVT
+OBJ\SWPCTL
+OBJ\SWPSTATE
+OBJ\SWPTRK2
+OBJ\CRDEXPRY
+; ---- window 33
+OBJ\STABLOCK
+OBJ\CALGATE
+OBJ\CRDTYPE
+OBJ\CALSHOW
+OBJ\CALWINDW
+OBJ\CALFRIDL
+; ---- window 36
+OBJ\DESSPTBL
+; ---- window 39
+OBJ\AUXDEV
+OBJ\CALTYPE
+OBJ\CDRRESET
+OBJ\CDRREC
+; ---- window 3c
+OBJ\STACLOSE
+OBJ\CALPHVAL
+OBJ\CALCLIDX
+OBJ\CDRSUM
+OBJ\DIGBUF
+OBJ\DIGBPACK
+OBJ\DIAALT
+OBJ\EVTLOG
+OBJ\PERMSG
+; ---- window 3f
+OBJ\DSCVTBL
+OBJ\TRCRING
+OBJ\DSCPOOL
+; ---- window 42
+OBJ\BUFCHAIN
+OBJ\SVCHDL
+OBJ\SVC5CLS
+OBJ\SVC5OWN
+OBJ\BLKQUEUE
+OBJ\STBRET42
+OBJ\PCHOPTHK
+; ---- window 45
+OBJ\PCHAMAIN
+; ---- window 48
+OBJ\PCHASESS
+; ---- window 4b
+OBJ\PCHBMAIN
+; ---- window 4e
+OBJ\PLKFRAME
+OBJ\PLKSIG29
+OBJ\PLKTXQ
+OBJ\PLKXFRBG
+OBJ\PLKABORT
+OBJ\PLKTAIL
+OBJ\HWPORTC3
+OBJ\HWC3TGL
+; ---- window 51
+OBJ\DIASTR
+OBJ\CRCRNG
+OBJ\DIAPARSE
+OBJ\DIAVALID
+; ---- window 54
+OBJ\DIGPACK
+OBJ\CALCHALW
+OBJ\CALMSG
+OBJ\CALMSGAP
+OBJ\RATADJ
+OBJ\STBCL8FC
+OBJ\CRFCMD
+OBJ\CRFCHK
+; ---- window 57
+OBJ\CFGPOLL
+OBJ\CFGW2DC
+OBJ\UTLCONV
+(B5ACODE=CODE,banked)   ; forced bank break (next-fit would pack 5a's first module into the previous tail)
+; ---- window 5a
+OBJ\CRDSLOT
+OBJ\CRDCALL
+OBJ\CRDTABLE
+OBJ\APDSEND
+; ---- window 5d
+OBJ\CRDT1
+OBJ\CRDATR
+OBJ\CRDMODE
+OBJ\CRDREQ
+OBJ\CRDOP5D
+; ---- window 60
+OBJ\NVSTORE
+OBJ\FARFETCH
+OBJ\OPCBUF
+; ---- window 63
+OBJ\TBLCOPY
+OBJ\LINFLAGS
+OBJ\CALACCT
+OBJ\PRMEN
+; ---- window 66
+OBJ\PRMFR
+; ---- window 69
+OBJ\PRMES
+; ---- window 6c
+OBJ\PRMB6C
+OBJ\CRDBITS
+OBJ\CRDOP6C
+; ---- window 6f
+OBJ\CARDIO
+OBJ\CRDOP6F
+OBJ\CRDOPRST
+OBJ\CRDBCD
+OBJ\CRDCMD
+OBJ\CRDREPLY
+; ---- window 72
+OBJ\RNGREC
+OBJ\RTCDATE
+OBJ\SATINC
+OBJ\CFGBIT
+OBJ\CALTEST
+OBJ\RNGCHK
+OBJ\BYTECVT
+; ---- window 75
+OBJ\LRCSTATE
+OBJ\CMDTAB
+OBJ\BMPBUS
+OBJ\TMRSTAMP
+OBJ\CMDRANGE
+OBJ\MSGSW12
+OBJ\HWIOLIN
+; ---- window 78
+OBJ\APDTAB
+OBJ\APDTPL
+OBJ\APDSESS
+OBJ\STBRET78
+OBJ\ROMFILL   ; 0FFh tail of the last window (erased flash) -> FW.BIN = 512 KB
+(RAM8,start=8000h,at=0C0000h)   ; RAM 8000-86E5: RAM8000.C, cells in address order
+(LIBREFS,start=0F000h,at=0C7000h,omit)   ; LIBREFS.ASM: reference-only, not output (in common1 below BSS: keeps CBAR=85h CBR=B8h)
+(BSS,start=86E6h,at=0C06E6h)   ; _errno 86e6, MMU180 BSS (__bank_sp) 86e8, malloc 8762 -- as the ROM
+(BSSZ,start=0CC81h,at=0C4C81h)  ; __freep cc81, __heap_base cc83
+-R___di=_irq_disable
+-R___ei_keep=_crit_exit_keep_ix
+-R___lsub=__lsub
+-R___uishr=__uishr
+-R__di=_irq_disable
+-R__ei_keep=_crit_exit_keep_ix
+-R__memcpy=_memcpy
+-R__memset=_memset
+-R__strlen=_strlen
+-R_apdu_cmd_dispatch_by_type_alt=_apdu_cmd_dispatch_by_type
+-R_apdu_ok_reply_if_sess4_far=_apdu_ok_reply_if_sess4
+-R_apdu_op_ret_0_stub_a_alt=_apdu_op_ret_0_stub_a
+-R_apdu_op_ret_bad_arg_stub_a_alt=_apdu_op_ret_bad_arg_stub_a
+-R_apdu_op_ret_bad_arg_stub_b_alt=_apdu_op_ret_bad_arg_stub_b
+-R_asci1_configure_alt=_asci1_configure
+-R_asci1_configure_alt2=_asci1_configure
+-R_asci1_set_rate_cfg_alt2=_asci1_set_rate_cfg
+-R_bufchain_read_seq_alt=_bufchain_read_seq
+-R_call_dial_reset_decode_alt2=_call_dial_reset_decode
+-R_call_digits_display_loop_alt=_call_digits_display_loop
+-R_call_phase_epilogue_far=_call_phase_epilogue
+-R_call_tone_state_b_set_flag_alt=_call_tone_state_b_set_flag
+-R_call_tone_state_b_set_flag_alt2=_call_tone_state_b_set_flag
+-R_card_asci0_rx_stop_far=_card_asci0_rx_stop
+-R_card_asci0_set_errmask_0x20_far=_card_asci0_set_errmask_0x20
+-R_card_asci0_tx_int_disable_far=_card_asci0_tx_int_disable
+-R_card_asci0_tx_start_far=_card_asci0_tx_start
+-R_card_asci0_tx_stop_far=_card_asci0_tx_stop
+-R_card_cmd_dispatch_f0_alt=_card_cmd_dispatch_f0
+-R_card_req_handler_alt=_card_req_handler
+-R_card_seek_alt2=_card_seek
+-R_card_set_rate_table_ptr_far=_card_set_rate_table_ptr
+-R_card_task_event_dispatch_alt=_card_task_event_dispatch
+-R_cdr_summary_by_req_alt=_cdr_summary_by_req
+-R_cdr_summary_slot_crc_alt=_cdr_summary_slot_crc
+-R_cmd_bus_lock_dispatch_hdlr_alt=_cmd_bus_lock_dispatch_hdlr
+-R_context_push_alt=_context_push
+-R_crc16_calc_buf_bank51_alt=_crc16_calc_buf_bank51
+-R_cur_tcb_clear_flags6_alt=_cur_tcb_clear_flags6
+-R_delay_loop_alt=_delay_loop
+-R_desc_node_acc=_inc_u16_at
+-R_desc_pool_release_alt=_desc_pool_release
+-R_desc_slot_get_field_0a_alt=_desc_slot_get_field_0a
+-R_desc_stamp_now_alt2=_desc_stamp_now
+-R_desc_vtbl_stub_ff03_5003_alt=_desc_vtbl_stub_ff03_5003
+-R_desc_vtbl_stub_ff03_5018_alt=_desc_vtbl_stub_ff03_5018
+-R_desc_vtbl_stub_ff03_502a_alt=_desc_vtbl_stub_ff03_502a
+-R_desc_vtbl_stub_ff03_503d_alt=_desc_vtbl_stub_ff03_503d
+-R_dial_class_resolve_flags_alt=_dial_class_resolve_flags
+-R_display_put_packed_nibbles_alt=_display_put_packed_nibbles
+-R_dma0_start_mem_xfer_alt=_dma0_start_mem_xfer
+-R_dma_block_copy_farmem_alt=_dma_block_copy_farmem
+-R_dma_block_copy_farmem_alt2=_dma_block_copy_farmem
+-R_dma_block_copy_farmem_far=_dma_block_copy_farmem
+-R_eeprom_read_words_rel_far=_eeprom_read_words_rel
+-R_error_report_alt=_error_report
+-R_event_log_post_alt=_event_log_post
+-R_event_log_post_alt2=_event_log_post
+-R_far_b3f_6995=_desc_pool_release
+-R_line_timeout_200tick_check_alt2=_line_timeout_200tick_check
+-R_lrec_cur_id_if_source_is_1_alt=_lrec_cur_id_if_source_is_1
+-R_memset_alt=_memset
+-R_memset_alt2=_memset
+-R_ncc_link_event_alt=_ncc_link_event
+-R_ncc_queue_pending_alt=_ncc_queue_pending
+-R_nibble_unpack_alt=_nibble_unpack
+-R_nv_cmd_dispatch_alt=_nv_cmd_dispatch
+-R_pchan_b_params_fill_mode2_alt=_pchan_b_params_fill_mode2
+-R_pchan_mgr_endpoint_handler_alt=_pchan_mgr_endpoint_handler
+-R_periph_cmd_arg_dispatch_alt=_periph_cmd_arg_dispatch
+-R_periph_task14_clear_notify_alt=_periph_task14_clear_notify
+-R_periph_txq_put_char_alt=_periph_txq_put_char
+-R_periph_txq_put_char_alt2=_periph_txq_put_char
+-R_ring_poll_pending_flush_alt=_ring_poll_pending_flush
+-R_route_select_by_rate_mode_alt=_route_select_by_rate_mode
+-R_rtc_datetime_to_epoch_alt2=_rtc_datetime_to_epoch
+-R_slot_find_first_active_alt=_slot_find_first_active
+-R_sum8_buf_alt=_sum8_buf
+-R_swap_byte_pair_alt=_swap_byte_pair
+-R_tariff_amount_to_time_accum_alt=_tariff_amount_to_time_accum
+-R_task_clear_flags_alt=_task_clear_flags
+-R_task_clear_flags_alt2=_task_clear_flags
+-R_task_evt_clear_locked_alt=_task_evt_clear_locked
+-R_task_evt_clear_locked_alt2=_task_evt_clear_locked
+-R_task_or_byte6_alt=_task_or_byte6
+-R_task_set_flags_alt=_task_set_flags
+-R_task_set_flags_alt2=_task_set_flags
+-R_task_signal_alt=_task_signal
+-R_task_signal_alt2=_task_signal
+-R_tcb_clear_bits_ix9_by_id_alt=_tcb_clear_bits_ix9_by_id
+-R_tcb_clear_bits_ix9_by_id_alt2=_tcb_clear_bits_ix9_by_id
+-R_uart1_rx_ring_put_far=_uart1_rx_ring_put
+-R_ui_mode_start_dispatch_far=_ui_mode_start_dispatch
+-R_ui_msg_request_alt=_ui_msg_request
+-R_ui_slot_ctl_alt=_ui_slot_ctl
+-R_ui_slot_ctl_alt2=_ui_slot_ctl
+-R_ui_slot_ctl_post_0x11_alt=_ui_slot_ctl_post_0x11
+-R_ui_slot_ctl_post_0x11_alt2=_ui_slot_ctl_post_0x11
+-R_ui_state_set_alt=_ui_state_set
+-R_ui_task_start_reset_alt=_ui_task_start_reset
+-R_vfd_write_byte_alt2=_vfd_write_byte

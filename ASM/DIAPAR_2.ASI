@@ -1,0 +1,158 @@
+; DIAPAR_2.ASI: dialstr_push_node_flags @ 51:62d7 (277 B) -- hand-written routine: bank 51, logical 62d7-63eb, 277 B)
+; dialstr_push_node_flags  (bank 51, logical 62d7-63eb, 277 B)
+; hand-asm transcribed by the build tools (ROM = decode source only); stack-ABI IX-frame code,
+; args at (ix+4h).., locals at (ix-1h)..; label L_xxxx = row-frame address of the target.
+	.extern	__fent
+_DIALSTR_PUSH_NODE_FLAGS::
+	ld	hl,0fffeh
+	call	__fent
+	xor	a
+	ld	(ix-1h),a
+	ld	a,(_route_list_count)
+	cp	8h
+	jr	c,L_62fe
+	ld	hl,853h
+	push	hl
+	call	_error_report
+	pop	hl
+	ld	a,1h
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	(hl),a
+	ld	a,1h
+	jp	L_63e7
+L_62fe:
+	ld	hl,(_line_rec_cur_ptr)
+	inc	hl
+	inc	hl
+	ld	a,(_route_list_count)
+	ld	e,a
+	ld	d,0h
+	ex	de,hl
+	add	hl,hl
+	ld	c,e
+	ld	b,d
+	ld	de,_route_list
+	add	hl,de
+	inc	hl
+	ld	a,(bc)
+	ld	(hl),a
+	and	1h
+	or	a
+	jr	z,L_632b
+	ld	a,(_route_list_count)
+	ld	l,a
+	ld	h,0h
+	add	hl,hl
+	ld	de,_route_list
+	add	hl,de
+	inc	hl
+	push	hl
+	ld	a,(hl)
+	and	0fah
+	pop	hl
+	ld	(hl),a
+L_632b:
+	ld	a,(_route_list_count)
+	inc	a
+	ld	(_route_list_count),a
+	dec	a
+	ld	l,a
+	ld	h,0h
+	add	hl,hl
+	ld	de,_route_list
+	add	hl,de
+	ld	a,(_dial_match_entry_idx)
+	ld	(hl),a
+	ld	hl,(_line_rec_cur_ptr)
+	inc	hl
+	ld	a,(hl)
+	or	a
+	jr	z,L_6381
+	ld	hl,(_line_rec_cur_ptr)
+	inc	hl
+	ld	a,(hl)
+	ld	(_dial_match_entry_idx),a
+	ld	a,(_dial_match_entry_idx)
+	ld	l,a
+	ld	h,0h
+	ld	de,_route_entry_pool
+	add	hl,de
+	ld	(_line_rec_cur_ptr),hl
+	ld	a,(_dial_match_entry_idx)
+	cp	0b4h
+	jr	c,L_637b
+	ld	hl,853h
+	push	hl
+	call	_error_report
+	pop	hl
+	ld	a,1h
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	(hl),a
+	ld	a,1h
+	ld	(ix-1h),a
+	jr	L_63e4
+L_637b:
+	xor	a
+	ld	(_dial_match_pos),a
+	jr	L_63e4
+L_6381:
+	ld	hl,(_line_rec_cur_ptr)
+	inc	hl
+	inc	hl
+	ld	a,(hl)
+	and	2h
+	or	a
+	jr	z,L_639f
+	ld	a,(_dial_match_flags)
+	or	2h
+	ld	(_dial_match_flags),a
+	ld	a,4h
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	(hl),a
+	jr	L_63e4
+L_639f:
+	ld	a,(_dial_match_flags)
+	or	8h
+	ld	(_dial_match_flags),a
+	ld	a,3h
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	(hl),a
+	xor	a
+	ld	(ix-2h),a
+L_63b4:
+	ld	a,(ix-2h)
+	ld	l,a
+	ld	a,(_route_list_count)
+	sub	l
+	jr	z,L_63e4
+	ld	a,(ix-2h)
+	ld	l,a
+	ld	h,0h
+	add	hl,hl
+	ld	de,_route_list
+	add	hl,de
+	inc	hl
+	ld	a,(hl)
+	and	4h
+	or	a
+	jr	z,L_63db
+	ld	a,4h
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	(hl),a
+	jr	L_63e4
+L_63db:
+	ld	a,(ix-2h)
+	inc	a
+	ld	(ix-2h),a
+	jr	L_63b4
+L_63e4:
+	ld	a,(ix-1h)
+L_63e7:
+	ld	sp,ix
+	pop	ix
+	ret

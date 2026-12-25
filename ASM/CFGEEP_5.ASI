@@ -1,0 +1,15 @@
+; CFGEEP_5.ASI: eeprom_shift_out_bits @ 06:7a3e (21 B) -- hand-written routine
+_EEPROM_SHIFT_OUT_BITS::
+	ld	c,a
+	di
+	ld	a,(_port41_out_shadow)
+	and	a,0feh
+	or	a,c
+	ld	(_port41_out_shadow),a
+	out0	(41h),a
+	call	_eeprom_clock_bit
+	dec	b
+	jr	nz,X7a3a
+	ret
+	.extern	_port41_out_shadow
+	.extern	X7a3a

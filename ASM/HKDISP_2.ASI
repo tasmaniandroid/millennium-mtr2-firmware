@@ -1,0 +1,13 @@
+; HKDISP_2.ASI: asci1_isr_hook_dispatch @ 03:564f (19 B) -- hand-written routine
+_ASCI1_ISR_HOOK_DISPATCH::
+	ld	a,e
+	and	a,70h
+	jr	z,L0865d
+	in0	a,(1h)
+	and	a,0f7h
+	out0	(1h),a
+	ret
+L0865d:
+	ld	e,l
+	ld	hl,(_hook_vec_ptr_2)
+	jp	(hl)

@@ -1,0 +1,108 @@
+; MDMRE_22.ASI: modem_signal_debounce_tick @ 03:653b (158 B) -- hand-written routine
+_MODEM_SIGNAL_DEBOUNCE_TICK::
+	ld	a,(_slot_any_armed_flag)
+	or	a,a
+	jp	z,L095d8
+	ld	l,2h
+	call	_MODEM_REG_READ
+	ld	(_modem_signal_sample),a
+	ld	b,0h
+	ld	hl,923ch
+	push	hl
+	pop	ix
+	ld	a,(_slot_armed_mask)
+	ld	c,a
+L09556:
+	srl	c
+	jp	nc,L095c9
+	dec	(hl)
+	jr	nz,L095c9
+	ld	a,(ix+5h)
+	ld	(hl),a
+	inc	hl
+	push	hl
+	ld	a,(hl)
+	cp	a,0h
+	inc	hl
+	jr	z,L0959a
+	ld	a,(_modem_signal_sample)
+	and	a,(hl)
+	cp	a,(hl)
+	inc	hl
+	jr	z,L09595
+	inc	(hl)
+	ld	a,(ix+6h)
+	cp	a,(hl)
+	pop	hl
+	jr	z,L0957c
+	jr	nc,L095c9
+L0957c:
+	push	bc
+	push	hl
+	ld	a,(_line_slot_arm_tick)
+	ld	l,a
+	ld	de,2h
+	scf
+	inc	b
+L09587:
+	rl	d
+	djnz	L09587
+	call	_task_post_evt_nodata
+	pop	hl
+	pop	bc
+	ld	a,0h
+	ld	(hl),a
+	jr	L095c9
+L09595:
+	ld	(hl),0h
+	pop	hl
+	jr	L095c9
+L0959a:
+	ld	a,(_modem_signal_sample)
+	and	a,(hl)
+	cp	a,(hl)
+	inc	hl
+	inc	hl
+	jr	nz,L095c6
+	inc	(hl)
+	ld	a,(ix+7h)
+	cp	a,(hl)
+	pop	hl
+	jr	z,L095ad
+	jr	nc,L095c9
+L095ad:
+	push	bc
+	push	hl
+	ld	a,(_line_slot_arm_tick)
+	ld	l,a
+	ld	de,1h
+	scf
+	inc	b
+L095b8:
+	rl	d
+	djnz	L095b8
+	call	_task_post_evt_nodata
+	pop	hl
+	pop	bc
+	ld	a,1h
+	ld	(hl),a
+	jr	L095c9
+L095c6:
+	ld	(hl),0h
+	pop	hl
+L095c9:
+	ld	de,8h
+	add	ix,de
+	push	ix
+	pop	hl
+	inc	b
+	ld	a,b
+	cp	a,8h
+	jp	nz,L09556
+L095d8:
+	ret
+	.extern	_slot_any_armed_flag
+	.extern	_modem_signal_sample
+	.extern	_slot_armed_mask
+	.extern	_line_slot_arm_tick
+	.extern	_task_post_evt_nodata

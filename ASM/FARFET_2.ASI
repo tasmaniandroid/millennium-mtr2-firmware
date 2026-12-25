@@ -1,0 +1,68 @@
+; FARFET_2.ASI: dma0_start_mem_xfer @ 60:6833 (115 B) -- hand-written routine: bank 60 6833-68a5, 115 B)  hand-asm (was C with an inline-asm body)
+;------------------------------------------------------------------------------
+; dma0_start_mem_xfer  (bank 60 6833-68a5, 115 B)  hand-asm (was C with an inline-asm body)
+;   int16_t dma0_start_mem_xfer(uint16_t nv_addr, uint16_t ram_dst, uint16_t len);
+;   Program DMA0 (ports 20h-27h, DCNTL/DMODE 30h/31h) to copy len bytes from NV memory
+;   (bank 0Eh, address nv_addr; phys base _phys_ram_base + ram_dst) and start it, with
+;   interrupts disabled while the channel registers are written.  len = ix+8/ix+9 (BCR0).
+;   Entered at the top, c=0: returns right after starting the transfer (HL unspecified).
+;   Entered at _DMA0_START_MEM_XFER_TAIL with c!=0: afterwards reads the word at *ram_dst and
+;   returns HL = 0101h if (*ram_dst >= _nv_store_size) else 0.
+;   _DMA0_START_MEM_XFER_TAIL is a genuine mid-function entry (jr from dma0_start_2byte_xfer after
+;   `ld c,1`), hence this function is asm with two public labels.
+;------------------------------------------------------------------------------
+_DMA0_START_MEM_XFER::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	b,(ix+8h)
+	ld	a,(ix+9h)
+	ld	c,0h
+_DMA0_START_MEM_XFER_TAIL::
+	out0	(26h),b
+	out0	(27h),a
+	di
+	ld	a,2h
+	out0	(31h),a
+	ld	a,(ix+4h)
+	out0	(20h),a
+	ld	a,(ix+5h)
+	out0	(21h),a
+	ld	a,0eh
+	out0	(22h),a
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	ld	hl,(_phys_ram_base)
+	add	hl,de
+	out0	(23h),l
+	out0	(24h),h
+	ld	a,(X1ab)
+	adc	a,0h
+	out0	(25h),a
+	in0	a,(30h)
+	and	0abh
+	or	44h
+	out0	(30h),a
+	ei
+	ld	a,c
+	or	a
+	jp	z,L_dma0_done
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ld	hl,(_nv_store_size)
+	ex	de,hl
+	or	a
+	sbc	hl,de
+	jp	c,L_dma0_lt
+	ld	hl,101h
+	jr	L_dma0_done
+L_dma0_lt:
+	ld	hl,0h
+L_dma0_done:
+	pop	ix
+	ret
+	.extern	X1ab
+	.extern	_nv_store_size

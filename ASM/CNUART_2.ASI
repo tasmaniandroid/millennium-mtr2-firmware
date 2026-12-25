@@ -1,0 +1,10 @@
+; CNUART_2.ASI: coin_uart_tx_irq_enable @ 03:6987 (18 B) -- hand-written routine
+_COIN_UART_TX_IRQ_ENABLE::
+	in0	a,(0e1h)
+	tst	2h
+	ret	nz
+	or	a,2h
+	out0	(0e1h),a
+	ld	hl,8f93h
+	set	0h,(hl)
+	ret

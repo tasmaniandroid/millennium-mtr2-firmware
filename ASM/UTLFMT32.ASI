@@ -1,0 +1,14 @@
+; UTLFMT32.ASI: delay_loop_hl @ 00:6403 (11 B) -- hand-written routine: ROM: 00:6403 (was b00_gap_6403)
+; ROM: 00:6403 (was b00_gap_6403)
+_DELAY_LOOP_HL::
+L06403:
+	nop
+	nop
+	nop
+	push	hl
+	pop	hl
+	dec	hl
+	ld	a,h
+	or	a,l
+	jr	nz,L06403
+	ret

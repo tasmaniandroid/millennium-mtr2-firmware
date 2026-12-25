@@ -1,0 +1,5 @@
+; HKDISP_8.ASI: reg_hl_high_to_a @ 03:6005 (2 B) -- hand-written routine: ROM: 03:6005 (was bank03_stub_ret_6005)
+; ROM: 03:6005 (was bank03_stub_ret_6005)
+_REG_HL_HIGH_TO_A::
+	ld	a,h
+	ret

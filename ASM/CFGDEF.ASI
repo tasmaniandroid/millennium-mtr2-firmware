@@ -1,0 +1,8 @@
+; CFGDEF.ASI: cfg_default_byte3_get @ 06:72ae (4 B) -- hand-written routine: ROM: 06:72ae (was b06_gap_72ae)
+; ROM: 06:72ae (was b06_gap_72ae)
+; _CFG_DEFAULT_BYTE3_GET  (bank 06, logical 72ae-72b1, 4 B)
+; Tiny leaf right after the default-config image (b06_cfg_default_7212): A = default config byte +3.
+; No caller found in bank 06 (unreferenced).  Hand-asm; ROM = decode source only.
+_CFG_DEFAULT_BYTE3_GET::
+	ld	a,(_b06_cfg_default_7212+3)
+	ret

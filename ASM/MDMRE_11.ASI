@@ -1,0 +1,6 @@
+; MDMRE_11.ASI: modem_write_cr4_0d @ 03:63e4 (8 B) -- hand-written routine
+_MODEM_WRITE_CR4_0D::
+	ld	e,0dh
+	ld	l,4h
+	call	_MODEM_REG_WRITE
+	ret

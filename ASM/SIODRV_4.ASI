@@ -1,0 +1,14 @@
+; SIODRV_4.ASI: b00_gap_6fb3 @ 00:6fb3 (18 B) -- hand-written routine
+_B00_GAP_6FB3::
+	ret
+	ld	de,(_ram_word_c07e)
+	ld	hl,(_ram_word_c086)
+	or	a,a
+	sbc	hl,de
+	ld	(_ram_byte_c092),hl
+	jp	X700e
+	ret
+	.extern	_ram_word_c07e
+	.extern	_ram_word_c086
+	.extern	_ram_byte_c092
+	.extern	X700e

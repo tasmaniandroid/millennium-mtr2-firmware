@@ -1,0 +1,7 @@
+; SIOCSI_9.ASI: csio_transfer_isr @ 03:6806 (9 B) -- hand-written routine
+_CSIO_TRANSFER_ISR::
+	call	_isr_enter_save_regs
+	call	_CSIO_TRANSFER_STEP
+	jp	_isr_exit_restore_regs
+	.extern	_isr_enter_save_regs
+	.extern	_isr_exit_restore_regs

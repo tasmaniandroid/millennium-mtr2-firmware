@@ -1,0 +1,6 @@
+; MDMRE_14.ASI: modem_write_cr3_00 @ 03:640a (8 B) -- hand-written routine
+_MODEM_WRITE_CR3_00::
+	ld	e,0h
+	ld	l,3h
+	call	_MODEM_REG_WRITE
+	ret

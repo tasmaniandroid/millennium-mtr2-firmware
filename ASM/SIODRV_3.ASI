@@ -1,0 +1,18 @@
+; SIODRV_3.ASI: asci_hook_countdown_call @ 00:6f9c (23 B) -- hand-written routine
+_ASCI_HOOK_COUNTDOWN_CALL::
+	ld	hl,(_asci1_hook_countdown)
+	ld	a,l
+	or	a,h
+	jr	z,L06faf
+	ld	hl,(_asci1_hook_countdown)
+	dec	hl
+	ld	(_asci1_hook_countdown),hl
+	ld	a,l
+	or	a,h
+	jr	z,L06faf
+	ret
+L06faf:
+	ld	hl,(_ram_word_c08e)
+	jp	(hl)
+	.extern	_asci1_hook_countdown
+	.extern	_ram_word_c08e

@@ -1,0 +1,59 @@
+; SIODRV1.ASI: uart1_ring_pointers_init @ 00:6f07 (101 B) -- hand-written routine: ROM: 00:6f07 (was b00_gap_6f07)
+; ROM: 00:6f07 (was b00_gap_6f07)
+_UART1_RING_POINTERS_INIT::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	ld	(_ram_word_c08c),hl
+	pop	ix
+	ld	hl,0c056h
+	ld	(_ram_word_c086),hl
+	ld	(_ram_word_c088),hl
+	ld	(_ram_word_c07e),hl
+	ld	hl,0c06ah
+	ld	(_ram_word_c080),hl
+	ld	hl,6fb3h
+	ld	(_ram_word_c08e),hl
+	xor	a,a
+	ld	(_ram_byte_c092),a
+	ret
+_UART1_TX_START::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,0h
+	pop	ix
+	ld	a,e
+	or	a,a
+	jr	z,L06f69
+	dec	de
+	ld	(_tx_count),de
+	ld	e,(hl)
+	inc	hl
+	ld	(_tx_next),hl
+	di
+	in0	a,(5h)
+	or	a,1h
+	and	a,0fbh
+	out0	(5h),a
+	ld	a,e
+	out0	(7h),a
+	call	_crit_exit_keep_ix
+	ld	a,1h
+	ret
+L06f69:
+	ld	a,0h
+	ret
+	.extern	_ram_word_c08c
+	.extern	_ram_word_c086
+	.extern	_ram_word_c088
+	.extern	_ram_word_c07e
+	.extern	_ram_word_c080
+	.extern	_ram_word_c08e
+	.extern	_ram_byte_c092
+	.extern	_tx_count
+	.extern	_tx_next
+	.extern	_crit_exit_keep_ix

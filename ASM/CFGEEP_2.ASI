@@ -1,0 +1,16 @@
+; CFGEEP_2.ASI: eeprom_deselect @ 06:79bf (29 B) -- hand-written routine
+_EEPROM_DESELECT::
+	di
+	ld	a,(_port41_out_shadow)
+	and	a,0feh
+	ld	(_port41_out_shadow),a
+	out0	(41h),a
+	ld	a,(_port40_out_shadow)
+	and	a,0bfh
+	ld	(_port40_out_shadow),a
+	out0	(40h),a
+	call	_eeprom_clock_bit
+	jp	_crit_exit_keep_ix
+	.extern	_port41_out_shadow
+	.extern	_port40_out_shadow
+	.extern	_crit_exit_keep_ix

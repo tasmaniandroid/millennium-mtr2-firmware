@@ -1,0 +1,14 @@
+# Build outputs of BUILD.BAT (SC180 / SASM / SLINK)
+OBJ/
+*.OBJ
+*.obj
+FW.BIN
+FW.MAP
+FW.HEX
+*.LOG
+*.log
+*.LST
+*.lst
+*.BAK
+*.bak
+HASHES.TXT

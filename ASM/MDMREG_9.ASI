@@ -1,0 +1,12 @@
+; MDMREG_9.ASI: modem_set_tx_var_c @ 03:63c6 (22 B) -- hand-written routine
+_MODEM_SET_TX_VAR_C::
+	ld	e,1bh
+	ld	l,0h
+	call	_MODEM_REG_WRITE
+	ld	e,88h
+	ld	l,1h
+	call	_MODEM_REG_WRITE
+	ld	e,4h
+	ld	l,4h
+	call	_MODEM_REG_WRITE
+	ret

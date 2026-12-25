@@ -1,0 +1,1090 @@
+RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link order)
+
+
+/* ===== 0x8000-0x8FFF  low RAM: boot/NCC L2, kernel vars, card/APDU session ===== */
+  8002  port40_out_shadow                    uint8_t                HWBTSTAT
+  8003  dl_block_check                       uint16_t               HKSTATE
+  8005  dl_status_block                      uint8_t[0x11]          HKSTATE
+  8020  ram_u8_8020                          uint8_t                DLAHAND
+  8021  ram_u8_8021                          uint8_t                DLAHAND
+  8022  ram_u8_8022                          uint8_t                DLAHAND
+  8023  ram_u8_8023                          uint8_t                DLAHAND
+  8024  ram_u8_8024                          uint8_t                DLAHAND
+  8025  ram_u8_8025                          uint8_t                DLAHAND
+  8026  dl_settings_block_image              uint8_t[]              DLAHAND
+  8027  hook_count_nv_image                  uint8_t                HKSTATE
+  8044  config_hook_count                    uint8_t                HKSTATE
+  8066  dl_misc_block_image                  uint8_t[]              DLAHAND
+  807C  boot_stage                           uint8_t                HKSTATE
+  807E  dl_settings_tail_image               uint8_t[]              DLAHAND
+  80FE  sram_magic_marker_a                  uint16_t               HWBOOT
+  8100  line_call_step_counter               uint8_t                HWBTSTAT
+  8101  ncc_l2_timeouts                      uint16_t               NCCL2
+  8103  ncc_connect_tmo                      uint16_t               NCCL2
+  8105  ncc_tx_kick_arg                      uint16_t               NCCL2
+  8107  ncc_conn_cfg_copy                    uint8_t                NCCL2
+  8108  ncc_conn_seen                        uint8_t                NCCL2
+  8109  ncc_rx_record_desc_ptr               uint8_t                NCCL2
+  810B  ncc_rx_frame_accepted_ptr            uint8_t                NCCL2
+  810D  ncc_rx_frame_ptr                     uint8_t                NCCL2
+  810F  ncc_rx_record_len                    int16_t                NCCL2
+  8111  ncc_rx_bytes_left                    int16_t                NCCL2
+  8113  ncc_rx_seq_cur                       uint8_t                NCCL2
+  8114  ncc_rx_next_seq                      uint8_t                NCCL2
+  8115  ncc_rx_error_code                    uint8_t                NCCL2
+  8116  ncc_rx_remaining                     uint16_t               -
+  8118  ncc_rx_data_ptr                      uint8_t                NCCL2
+  811A  ncc_slot_ptr                         uint8_t                NCCL2
+  811C  ram_811c                             uint8_t                HWBTSTAT
+  811D  ram_811d                             uint8_t                -
+  811E  rx_ctrl_class                        uint8_t                -
+  811F  ncc_slot_index                       uint8_t                NCCL2
+  8120  ncc_rx_ack_flags                     uint8_t                NCCL2
+  8121  ncc_rx_state                         uint8_t                HWBTSTAT
+  8122  ncc_rx_retry_count                   uint8_t                NCCL2
+  8123  ncc_nack_count                       uint8_t                NCCL2
+  8439  asci1_b03_tx_len                     union asci1_b03_tx_len_u { uint16_t w; struct { uint8_t lo, hi; } b; } HWBTSTAT
+  843B  asci1_b03_tx_param                   uint8_t                NCCL2
+  843C  asci1_b03_tx_cur                     uint8_t                HWBTSTAT
+  843D  asci1_b03_tx_abort                   uint8_t                HWBTSTAT
+  843E  ncc_tx_frame                         uint8_t                NCCL2
+  8440  ncc_ctl_frame_buf                    struct ncc_ctl_frame   HWBTSTAT
+  8547  ncc_data_frame_buf                   struct ncc_data_frame  HWBTSTAT
+  864E  msg_record_buf_ptr                   union msg_record_buf_ptr_u { uint16_t w; uint8_t *p; } NCCL2
+  8650  asci1_b03_tx_count                   union asci1_b03_tx_count_u { uint16_t w; int16_t sw; struct { uint8_t lo, hi; } b; } HWBTSTAT
+  8652  line_event_notify_enable             uint8_t                NCCL2
+  8653  ncc_tx_seq                           uint8_t                NCCL2
+  8654  ncc_l2_ctrl                          uint8_t                NCCL2
+  8655  ncc_l2_flags                         union ncc_l2_flags_u { uint16_t w; struct { uint8_t lo, ncc_l2_status; } b; } NCCL2
+  8657  ncc_terminal_id                      union ncc_terminal_id_u NCCL2
+  865C  stats_record_block                   union stats_record_block_u HWBOOT
+  86A4  provision_table_checksum             struct provision_table HWBOOT
+  86E2  sram_magic_marker_c                  uint16_t               HWBOOT
+  86E4  sram_magic_marker_d                  uint16_t               HWBOOT
+  8766  sram_magic_marker_b                  uint16_t               HWBOOT
+  8768  stats_counter_tbl_a                  uint16_t[3]            NVSTORE
+  876E  stats_counter_tbl_b                  uint16_t[3]            NVSTORE
+  8774  nv_rec_cnt_by_class                  uint16_t[3]            NVSTORE
+  877A  nv_rec_cnt_total                     uint16_t               NVSTORE
+  877C  nv_rec_cnt_peak                      uint16_t               NVSTORE
+  877E  stats_weighted_tbl                   uint16_t[3]            NVSTORE
+  8784  stats_weighted_total                 uint16_t               NVSTORE
+  8786  nv_hdr                               nv_hdr_t               NVSTORE
+  87D0  desc_pool_nodes                      uint8_t[]              BUFCHAIN
+  8803  card_type_match_word                 uint16_t               CRDTYPE
+  8805  apdu_retry                           uint8_t                APDTPL
+  8806  card_sec_idx                         uint8_t                CRDBCD
+  8807  card_sec_bm                          union card_sec_bm_u    CRDBCD
+  8811  card_sec_ref                         union card_sec_ref_u   CRDBCD
+  881E  apdu_sess_ctx                        uint8_t[0xd]           APDTPL
+  882B  apdu_last_kind                       uint8_t                APDTPL
+  882C  apdu_sess_state                      uint8_t                APDTPL
+  882D  apdu_step                            apdu_fn                APDTPL
+  882F  cardslot_block_flag                  uint8_t                CMDTAB
+  8830  aux_dev_state_flags                  uint16_t               DTMPOLL
+  8832  call_acct_poll_count                 uint8_t                CALLOOP
+  8833  call_aux_stage                       uint16_t               CALLOOP
+  8835  ui_dial_flags                        uint16_t               DTMPOLL
+  8837  call_dial_stage_flags                uint8_t                DTMSESS
+  8964  card_prog_ticks                      uint8_t                CRDBITS
+  8965  card_write_bit_index                 union card_op_word_u { uint16_t w; uint8_t *card_op_data_8965; } CRDBITS
+  8967  card_wr_src_ptr                      uint8_t                CRDBITS
+  8969  card_bit_end                         uint16_t               CRDBITS
+  896B  card_bit_pos                         uint16_t               CRDBITS
+  896D  card_op_reply_buf                    uint8_t                CRDREQ
+  896F  card_op_cont                         uint16_t               CRDBITS
+  8971  card_op_pending                      uint16_t               CRDREQ
+  8973  card_slot_select_index               uint8_t                HWBRDINI
+  8A07  card_proto_handler_vector            uint16_t               CRDCALL
+  8A13  card_cb_ctx                          union card_cb_ctx_view CRDCALL
+  8A43  card_timeout_ticks                   uint16_t               CRDT1
+  8A45  card_cur_slot                        union card_cur_slot_view CRDCALL
+  8A47  card_slot_a                          struct card_slot       CRDCALL
+  8CC7  card_slot2_init_byte_b               uint8_t                CRDCALL
+  8CC8  card_slot2_init_byte_c               uint8_t                CRDCALL
+  8CC9  card_op_status_slot                  union card_op_status_slot_view CRDCALL
+  8F49  card_slot2_init_byte_23              uint8_t                CRDCALL
+  8F4A  card_slot2_init_flag                 uint8_t                CRDCALL
+  8F4B  card_slot_sel                        uint8_t                CRDSLOT
+  8F4C  card_slot_scan_state                 uint8_t                CRDSLOT
+  8F4D  card_slot_table                      union card_slot_table_view CRDSLOT
+  8F66  dialstr_start_flag                   uint8_t                DIASTR
+  8F67  call_charge_timer_state              uint8_t                CALSTATE
+  8F68  call_charge_tick                     uint16_t               CALCHALW
+  8F6A  ui_tariff_period_charge_tmp          uint32_t               UIDISP
+  8F6E  ui_prompt_mode_flags                 uint16_t               UICLMAIN
+  8F70  ui_prompt_elapsed                    union ui_prompt_elapsed_u { uint32_t l; int32_t sl; struct { uint16_t lo, hi; } w; } UISTATE
+  8F74  call_acct_countdown_secs             uint16_t               PERLINK
+  8F76  call_msg_remaining_i16               int16_t                RATTARIF
+  8F78  call_msg_pending_w                   uint16_t               RATTARIF
+  8F7A  call_charge_pending                  uint32_t               RATTARIF
+  8F7E  call_charge_step_acc                 union call_charge_step_acc_u { uint32_t l; int32_t sl; struct { uint8_t b0, b1, b2, b3; } b; } UICLMAIN
+  8F82  call_charge_work                     uint32_t               RATTARIF
+  8F86  call_credit_remaining                uint32_t               UIMODE
+  8F8A  call_charge_accum_a                  uint32_t               CALEVDSP
+  8F8E  call_charge_accum_b                  uint32_t               RATTARIF
+  8F92  coin_link_ack_flag                   uint8_t                HWBRDRET
+  8F93  coin_task_flag                       uint8_t                HWBRDRET
+  8F9E  periph_escrow_retry_count            uint8_t                PERLINK
+  8F9F  stats_blk_scratch                    uint8_t[1]             STABLOCK
+  8FA0  charge_delta                         int16_t                UIMODE
+  8FA2  stats_counter_tab                    uint16_t[0x10]         STABLOCK
+  8FC2  stats_counter_total                  uint16_t               STABLOCK
+  8FC4  periph_mode_flag                     uint8_t                PERLINK
+  8FC5  periph_status_bits                   uint8_t                PERLINK
+  8FC6  periph_fault_debounced_bits          uint8_t                PERLINK
+  8FC7  periph_fault_changed_bits            uint8_t                PERLINK
+  8FC8  periph_fault_debounce_cnt            uint8_t[8]             PERLINK
+  8FD0  coin_uart_soft_state                 struct coin_uart_soft_state_s HWBRDRET
+
+/* ===== 0x9000-0x9FFF  UI/menu, call/dialplan, card-swipe state, NCC queues ===== */
+  9000  ram_u8_9000                          uint8_t[]              PCHOPTHK
+  9027  periph_escrow_step_count             uint8_t                PERLINK
+  9028  periph_link_phase                    uint8_t                UIMODE
+  9029  periph_cmd_substep                   uint8_t                PERLINK
+  902A  startup_state_flags                  uint8_t                HKSTATE
+  902B  timer_now_adjust                     union l_902b_u { uint32_t l; int32_t sl; struct { uint8_t b0, b1, b2, b3; } b; } PERMAIN
+  902F  pm_902f                              union pm_902f_u { uint16_t w; struct { uint8_t lo, hi; } b; } HKSTATE
+  9031  menu_flags                           uint8_t                CRFMENU
+  9032  menu_group_mode                      uint8_t                CRFMENU
+  9033  menu_list_cursor                     uint8_t                CRFMENU
+  9034  menu_list_prev_cursor                uint8_t                CRFMENU
+  9035  craft_op_state_code                  uint16_t               CRFMENU
+  9037  craft_ncc_number_msg_code            uint16_t               CRFMENU
+  9039  menu_list_item_id                    uint16_t               CRFMENU
+  903B  menu_list_count                      uint8_t                CRFMENU
+  903C  menu_item_active                     uint8_t                CRFMENU
+  903D  menu_list_flags                      uint8_t                CRFMENU
+  903E  menu_aux_raw                         union menu_aux_raw_view CRFMENU
+  9040  craft_install_pending                uint8_t[8]             CRFMENU
+  9048  menu_list_items_base                 union menu_list_items_base_view CRFMENU
+  904A  menu_cur_raw                         union menu_cur_raw_view CRFMENU
+  904C  menu_cur_group_l0c_grp               struct l0c_grp         CRFMENU
+  904E  craft_cardreader_check_flag          uint8_t                CRFCHK
+  904F  craft_task11_flag_arg                uint16_t               CRFMENU
+  9051  craft_op_out_of_service_msg          uint16_t               CRFMENU
+  9053  access_digit_buf                     uint8_t[4]             CRFMENU
+  9057  menu_pin_nibbles                     uint8_t[3]             CRFMENU
+  905A  menu_list_key_entry                  uint16_t               CRFMENU
+  905D  craft_display_copy                   uint16_t               CRFMENU
+  905F  craft_display_src                    uint16_t               CRFMENU
+  9061  craft_install_done_flag              uint8_t                CRFMENU
+  9062  craft_display_index                  uint8_t                CRFMENU
+  9063  craft_test_phase                     uint8_t                CRFCOANS
+  9064  craft_test_mode                      uint8_t                CRFCOANS
+  9065  call_dial_number_buf                 uint8_t[0xa]           CRFOPS
+  906F  install_wizard_digit_flag            uint8_t                CRFOPS
+  9070  config_sel_mask_hi                   uint8_t                CFGSEL
+  9071  config_sel_mask_lo                   uint8_t                CFGSEL
+  9072  config_sel_index                     uint8_t                CFGSEL
+  9073  craft_op_answer_flags                union craft_op_answer_flags_u { uint16_t w; struct { uint8_t lo, craft_op_status_flags; } b; } HWBOOT
+  9075  craft_install_param                  union craft_install_param_u { uint16_t w; struct { uint8_t lo, hi; } b; } CFGLOAD
+  9077  craft_vfd_brightness_level           uint8_t                CRFOPS
+  9078  craft_op_step                        uint8_t                CRFMENU
+  9079  cmd_table_mode                       uint8_t                HWBOOT
+  907A  config_sel_tbl_index                 uint8_t                CFGSEL
+  907B  ui_tariff_period_len_a               int16_t                UIDISP
+  907D  ui_tariff_period_len_b               int16_t                UIDISP
+  907F  call_timing_msg_w                    uint16_t               CALCLTBL
+  9081  ui_template_value_u32                uint32_t               UIDISP
+  9085  call_credit_snapshot                 union call_credit_snapshot_u { uint32_t l; struct { uint8_t b0, b1, b2, b3; } b; } UIMODE
+  9089  ui_prompt_elapsed_snapshot           union ui_prompt_elapsed_snapshot_u { uint32_t l; int32_t sl; struct { uint8_t b0, b1, b2, b3; } b; } UICLINPT
+  908D  ui_task_phase_counter                uint8_t                HWBTSTAT
+  908E  ui_task_aux_state                    uint8_t                UIDISP
+  908F  rate_msg_busy_flag                   uint8_t                RATMSG
+  9090  vfd_last_cmd                         uint8_t                VFDDRV
+  9091  msgq_cursor_col                      uint8_t                RATMSG
+  9092  vfd_col_saved                        uint8_t                VFDDRV
+  9093  vfd_column                           uint8_t                VFDDRV
+  9094  rate_msg_cur_char                    uint8_t                RATMSG
+  9095  rate_msg_line_start_ptr              uint8_t                RATMSG
+  9097  rate_msg_read_ptr                    uint8_t                RATMSG
+  9099  rate_msg_display_state               uint8_t                RATMSG
+  909A  rate_msg_active_flag                 uint8_t                UIMODE
+  909B  rate_msg_char_count                  uint8_t                RATMSG
+  909C  rate_msg_entry_index                 uint8_t                RATMSG
+  909D  ui_slot_status_flags                 uint8_t                UIDISP
+  909E  ui_slot_ctl_state_a                  union ui_slot_ctl_state_a_view UICLMAIN
+  90A1  ram_u8_90a1                          uint8_t                UIDISP
+  90A2  ram_u8_90a2                          uint8_t                UIDISP
+  90A6  ram_u8_90a6                          uint8_t                UIDISP
+  90AA  ram_u8_90aa                          uint8_t                UIDISP
+  90AE  ram_u8_90ae                          uint8_t                UIDISP
+  90B2  slot_b_p24_b                         union slot_b_p24_b_view UIDISP
+  90B5  ui_slot_b_default_id                 uint8_t                UIDISP
+  90B6  ui_slot_b_field_clear                uint8_t                UIDISP
+  90BA  ui_slot_b_flag_clear                 uint8_t                UIDISP
+  90C6  msgq_buf                             uint8_t[0x1e]          RATMSG
+  90E4  dial_digits_merge_out_ptr            uint8_t                RATMSG
+  90E6  dial_digits_merge_flags              uint8_t                RATMSG
+  90E7  dial_digits_merge_tab_index          uint8_t                RATMSG
+  90E8  ram_90e8                             struct mnode           RATMSG
+  90EA  ui_cursor_offset                     uint8_t                UIMODE
+  90EB  ui_screen_prev                       uint8_t                UICLMAIN
+  90EC  ui_task_flag_arg                     uint16_t               UIMODE
+  90EE  ui_call_fail_state                   uint8_t                UISTATE
+  90EF  cardslot_waitcard_timer              uint8_t                UICLMAIN
+  90F0  ui_input_mode                        uint8_t                UISTATE
+  90F1  ui_screen_id                         uint8_t                UIMODE
+  90F2  ui_key_result_code                   uint8_t                UIMODE
+  90F3  ui_input_sub_a                       uint8_t                UIEVT
+  90F4  ui_input_count                       uint8_t                UIEVT
+  90F5  call_event_hold_flag                 uint16_t               HKSTATE
+  90F7  call_event_phase                     int16_t                AUXDEV
+  90F9  call_key_buf_wr_ptr                  uint8_t                CALSTEP
+  90FB  call_key_buf                         uint8_t[0x1f]          CALSTEP
+  911A  call_tone_gap_tick                   uint16_t               CALCDRPF
+  911C  call_tone_gap_count_c                uint8_t                CALCDRPF
+  911D  call_tone_gap_count_b                uint8_t                CALCDRPF
+  911E  call_tone_gap_count_a                uint8_t                CALCDRPF
+  911F  call_tone_pending_flag               uint8_t                CALCDRPF
+  9120  call_tone_step                       uint8_t                CALSTATE
+  9121  call_tone_state                      uint8_t                CALSTATE
+  9123  call_tone_state_b                    uint8_t                HWBTSTAT
+  9126  line_timeout_tick_ref                uint16_t               LINCTL
+  9128  line_relay_seq_state_9128            uint8_t                LINCTL
+  9129  line_relay_seq_state_9129            uint8_t                LINCTL
+  912A  line_relay_seq_state_912a            uint8_t                LINCTL
+  912B  sess_reply_task                      uint8_t                DTMSESS
+  912C  line_slot_arm_tick                   uint8_t                LINCTL
+  912D  msg_table_base_ptr                   uint16_t               MSGREQ
+  912F  msg_table_default_entry              int32_t                MSGREQ
+  9133  ui_state2_step_counter               uint8_t                UISTATE
+  9134  ui_msg_word_current                  uint16_t               UISLOT
+  9136  ui_msg_table_select                  uint16_t               UISLOT
+  9138  ui_msg_word_pending                  uint16_t               UISLOT
+  913A  ui_msg_id                            uint8_t                UISLOT
+  913B  periph_ui_task14_busy                uint8_t                UISLOT
+  913C  ui_msg_flags                         uint8_t                UISLOT
+  913D  ui_msg_state                         uint8_t                UISTATE
+  913E  msg_table_expand_ptr                 int32_t                MSGREQ
+  9140  msg_table_out_ptr                    union msg_table_out_ptr_u { uint16_t w; uint8_t *p; } SPCSTRB
+  9142  speech_port40_latch_lo               uint8_t                SPCSTRB
+  9143  speech_port40_latch_b                uint8_t                SPCSTRB
+  9162  aux_dev_vote_bit2_clear              uint8_t                AUXDEV
+  9163  aux_dev_vote_samples                 uint8_t                AUXDEV
+  9164  dtmf_poll_a_pending                  uint8_t                DTMPOLL
+  9165  aux_dev_capture_threshold_a          uint16_t               DTMPOLL
+  9167  aux_dev_capture_threshold_b          uint16_t               DTMPOLL
+  9169  aux_dev_number_len_a                 uint16_t               DTMPOLL
+  916B  aux_dev_number_len_b                 uint16_t               DTMPOLL
+  916D  aux_dev_number_len_c                 uint16_t               DTMPOLL
+  916F  aux_dev_capture_phase                uint8_t                DTMPOLL
+  9170  aux_dev_dtmf_wr_ptr_a                uint8_t                DTMPOLL
+  9172  aux_dev_dtmf_buf_a                   uint8_t[0x16]          DTMPOLL
+  9188  aux_dev_dtmf_wr_ptr_b                uint8_t                DTMPOLL
+  918A  aux_dev_dtmf_buf_b                   uint8_t[0x16]          DTMPOLL
+  91A0  aux_dev_91a0                         union aux_dev_91a0_u { uint16_t w; uint8_t *p; } DTMPOLL
+  91A2  aux_dev_dtmf_buf_c                   uint8_t[0x16]          DTMPOLL
+  91B8  aux_dev_dtmf_wr_ptr_c                uint8_t                DTMPOLL
+  91BA  aux_dev_dtmf_buf_d                   uint8_t[1]             DTMPOLL
+  91D8  aux_dev_digit_count                  uint8_t                DTMPOLL
+  91D9  aux_dev_capture_tick_count           uint16_t               DTMPOLL
+  91DB  aux_dev_capture_armed_flag           uint8_t                DTMPOLL
+  91DC  aux_dev_capture_active_flag          uint8_t                DTMPOLL
+  91DD  dtmf_poll_signal_grp_arg             uint8_t                DTMPOLL
+  91DE  dtmf_poll_expect_cursor              uint8_t                DTMPOLL
+  91E0  dtmf_poll_expect_buf                 uint8_t[0x18]          DTMPOLL
+  91F8  dtmf_poll_tick_limit                 uint8_t                DTMPOLL
+  91F9  dtmf_poll_b_pending                  uint8_t                DTMPOLL
+  91FB  dtmf_poll_timeout_limit              uint16_t               DTMPOLL
+  91FD  dtmf_poll_digit_wr_cursor            uint8_t                DTMPOLL
+  91FF  dtmf_poll_digit_buf                  uint8_t[0xc]           DTMPOLL
+  920B  dtmf_poll_pending_flag               uint8_t                DTMPOLL
+  920C  dtmf_poll_tick_cnt                   uint8_t                DTMPOLL
+  920D  dtmf_poll_timeout_cnt                uint16_t               DTMPOLL
+  920F  line_poll_p41_2c_latch               uint8_t                HWLINPOL
+  9210  call_dial_restart_flag               uint8_t                HWLINPOL
+  9211  line_poll_bit7_tick_cnt              uint8_t                HWLINPOL
+  9212  dtmf_event_line_poll_cnt             uint8_t                HWLINPOL
+  9213  dtmf_event_flags                     uint8_t                CALDIGCP
+  9214  dtmf_event_code                      uint8_t                CALDIGCP
+  9215  dtmf_event_line_state                uint8_t                HWLINPOL
+  9216  dtmf_sess_active_flag                uint8_t                HWLINPOL
+  9217  sess_result                          uint8_t                DTMSESS
+  9218  sess_state                           uint8_t                HWBTSTAT
+  9219  dla_handoff_status                   uint8_t                HWBTSTAT
+  921A  line_event_flag                      uint8_t                HWBTSTAT
+  921B  line_event_suppress_flag             uint8_t                NCCL2
+  921C  line_event_tick_a                    uint16_t               LINEND
+  921E  line_event_tick_b                    uint16_t               LINEND
+  9220  line_call_step_tick                  uint16_t               LINDIAL
+  9222  line_call_retry_count                uint8_t                LINDIAL
+  9223  dial_session_string_buf              uint8_t[0x15]          LINDIAL
+  9238  line_call_state                      uint8_t                HWBTSTAT
+  9239  modem_signal_sample                  uint8_t                -
+  923A  slot_armed_mask                      uint8_t                LINCTL
+  923B  slot_any_armed_flag                  uint8_t                HWBTSTAT
+  923C  slot_tab                             struct slot_ent[6]     LINCTL
+  927A  ram_927a                             uint8_t                -
+  927C  line_retry_count                     uint8_t                HWBTSTAT
+  927D  craft_op_msg_index                   uint8_t                CRFOPS
+  927E  ncc_call_req_cur                     union ncc_call_req_cur_u { uint16_t w; struct { uint8_t lo, hi; } b; } HWBTSTAT
+  9280  ncc_call_req_pend                    uint16_t               HWBOOT
+  9282  sram_integrity_magic_9282            uint16_t               HWBOOT
+  9284  dla_handoff_block_flag               uint8_t                SIODRV1
+  9285  dla_handoff_retry_limit              uint8_t                DLAHAND
+  9286  dla_handoff_idle_flag                uint8_t                DLAHAND
+  9287  dla_handoff_pending_flag             uint8_t                HWBTSTAT
+  9288  stream_guard                         uint8_t                SIODRV1
+  9289  ncc_call_reason_code                 uint8_t                DLAHAND
+  928D  periph_rx_frame_cnt                  uint8_t                HWBOOT
+  928E  periph_cmd_read_byte                 uint8_t                PERTXQ
+  928F  periph_cmd_type                      uint8_t                PERTXQ
+  9290  periph_cmd_retry_count               uint8_t                PERTXQ
+  9291  periph_cmd_timeout_count             uint8_t                PERTXQ
+  9292  periph_cmd_flag_9292                 uint8_t                PERTXQ
+  9293  periph_main_event_flags              uint8_t                PERTXQ
+  9294  periph_sm_retry_cnt                  uint8_t                PERTXQ
+  9295  periph_sm_state                      uint8_t                PERTXQ
+  9296  periph_main_phase                    uint8_t                PERMAIN
+  9297  pm_9297                              union pm_9297_u { uint16_t w; struct { uint8_t lo, hi; } b; } HWBTSTAT
+  9299  periph_main_value_u16                uint16_t               PERMAIN
+  929B  call_state_mode_flags                uint8_t                PERMAIN
+  929D  periph_main_cmd_flags                uint8_t                CNUINIT
+  929E  call_input_ringbuf                   uint8_t[3]             CNUINIT
+  92A1  periph_txq_count                     uint8_t                CNUINIT
+  92C2  ram_u8_92c2                          uint8_t                CNUINIT
+  92C3  ram_u8_92c3                          uint8_t                CNUINIT
+  92C4  periph_txq_used_count                uint8_t                CNUINIT
+  92C5  periph_txq_capacity                  uint8_t                CNUINIT
+  9366  ram_u8_9366                          uint8_t                CNUINIT
+  9368  periph_txq_empty_flag                uint8_t                CNUINIT
+  9369  call_input_pending_cnt               uint8_t                CNUINIT
+  936C  ram_u8_936c                          uint8_t                CNUINIT
+  936D  ram_u8_936d                          uint8_t                CNUINIT
+  936F  ram_u8_936f                          uint8_t                CNUINIT
+  9370  ram_u8_9370                          uint8_t                CNUINIT
+  9371  dial_class_entry_buf                 uint8_t[0x34]          CRFCOANS
+  93A5  dial_class_resolved_flag             uint8_t                UIEVT
+  93A6  call_msg_len_posted_latch            uint8_t                LINCTL
+  93A7  call_msg_entry_idx                   uint8_t                CALSTEP
+  93A8  call_msg_display_state               uint8_t                CALSTEP
+  93A9  call_msg_digit_buf                   struct call_msg_digit_buf_s UIMODE
+  93ED  dial_class_entry_copy                uint8_t[0x34]          DIANUM
+  9421  call_dial_record_type_flag           uint8_t                CALSTATE
+  9422  dialstr_parse_done_flag              uint8_t                CALSTATE
+  9423  call_dial_rec_byte                   uint8_t                CALEVENT
+  9424  dial_class_enable_flag               uint8_t                UICLMAIN
+  9425  call_route_index_sel                 uint8_t                CALSTATE
+  9426  carrier_code_nibbles                 union carrier_code_nibbles_u { uint16_t w; struct { uint8_t lo, call_dial_marker_byte; } b; } CALEVENT
+  9428  dial_class_variant                   uint8_t                DIANUM
+  9429  card_slot_idx                        uint8_t                UIEVT
+  942A  card_type_idx                        uint8_t                CALTONE
+  942B  call_mode_arg_942b                   uint8_t                UIMODE
+  942C  dial_class_flags_942c                uint8_t                UICLMAIN
+  942D  call_mode_sel_src                    uint8_t                CALSTATE
+  942E  call_mode_sel_code                   uint8_t                UICLMAIN
+  942F  ram_u16_942f                         uint16_t               -
+  9431  call_state_m_9431_clear              uint8_t                HWBTSTAT
+  9432  ram_9432                             uint8_t                HWBTSTAT
+  9433  pin_buf                              uint8_t[4]             UIDISP
+  9437  call_hold_pending_flag               uint8_t                HWBTSTAT
+  9438  call_pin_digits_remaining            uint8_t                UIDISP
+  9439  call_state_next_code                 uint8_t                CALSTEP
+  943A  call_digits_fed_count                uint8_t                CALALLOC
+  943B  call_class_a                         struct match_result    UIMODE
+  9443  call_route_hdr                       struct call_route_hdr_s UIEVT
+  944B  dial_match_flags                     uint8_t                CALRTINI
+  944C  dial_match_pos                       uint8_t                DIAPARSE
+  944D  line_rec_cur_ptr                     union line_rec_cur_ptr_view CALTONE
+  944F  route_list_count                     uint8_t                CALTONE
+  9450  route_list                           union route_list_u { uint8_t raw[0x10]; uint8_t a0[8][2]; } CALTONE
+  9460  dial_match_entry_idx                 uint8_t                DIAPARSE
+  9461  dial_parse_result                    uint8_t                DIAVALID
+  9462  call_sub_state                       uint8_t                PERLINK
+  9463  call_flags_a                         uint8_t                UIMODE
+  9464  call_mode_flags_9464                 uint8_t                UICLMAIN
+  9465  call_mode_9465                       uint8_t                UICLINPT
+  9466  call_flags_9466                      uint8_t                UIMODE
+  9467  call_msg_flags                       uint8_t                CALSTATE
+  9468  cdr_flags_9468                       uint8_t                CALSTATE
+  946C  cdr_field_ptr_946c                   uint8_t[2]             CDRREC
+  946E  cdr_field_946e                       uint8_t[2]             CALROUTE
+  9470  ui_call_screen_state                 uint8_t                UICLMAIN
+  9471  ui_call_screen_tab_index             uint8_t                UICLMAIN
+  9472  call_phase_valid_flags               uint8_t                CALSTATE
+  9473  cnt_9473                             uint8_t                CALSTATE
+  9474  call_open_count_a                    uint8_t                UIDISP
+  9475  call_mode_busy_flag                  uint8_t                CALACT
+  9476  dial_valid_flag_9476                 uint8_t                DIANUM
+  947B  ram_947b                             uint8_t                HWBTSTAT
+  947C  dial_matched_entry_idx               uint8_t                CALACT
+  947D  call_dial_buf_saved_flag             uint8_t                RATTARIF
+  947E  route_triple_a                       uint8_t[3]             RATTARIF
+  9481  route_triple_b                       uint8_t[3]             CALTONE
+  9486  route_scratch_a                      union route_scratch_a_u RATTARIF
+  94BA  dial_digit_buf                       uint8_t[0x34]          UICLMAIN
+  94EE  dial_digit_cursor                    uint8_t                CALDIAL
+  94F0  coin_class_idx                       uint8_t                UICLMAIN
+  94F1  call_dial_digit_flag                 uint8_t                CALSTEP
+  94F2  call_coin_route_pending              uint8_t                UICLMAIN
+  94F3  call_digit_appended_flag             uint8_t                CALTYPE
+  94F4  dial_digit_save_head_ptr             uint16_t               CALRTINI
+  94F6  dial_digit_save_buf                  uint8_t[0x34]          DTMPOLL
+  952A  call_state                           uint8_t                EVTFLAG
+  952B  call_line_rec_in_use                 uint8_t                CALSTATE
+  952C  call_flags_952c                      uint8_t                CALPHNRM
+  952D  call_period_timer_armed              uint8_t                HWBTSTAT
+  952E  call_alt_digit_src                   uint8_t[1]             CALSTATE
+  9533  card_digit_field_11                  uint8_t[0xc]           CALTYPE
+  953F  dial_pack_flag_953f                  uint8_t                HWBTSTAT
+  9540  call_flags_9540                      uint8_t                DIANUM
+  9541  card_slot_aux_byte                   uint8_t                CALSTATE
+  9542  call_card_digits_out                 uint8_t[0x18]          DIANUM
+  955A  card_swipe_field_buf                 uint8_t[0x14]          CALREC
+  956E  card_status_record_buf               uint8_t[0xa]           CRDBCD
+  9578  card_digits                          uint8_t[0xa]           DIANUM
+  9582  dial_pack_state_9582                 uint8_t                UIMODE
+  9583  line_sub                             uint8_t                UIMODE
+  9584  swipe_track2_pack_word               uint16_t               SWPTRK2
+  9586  dial_pack_flags_9586                 uint8_t                UICLMAIN
+  9587  call_input_wait_flag                 uint8_t                CALLOOP
+  9588  swipe_active_flag                    uint8_t                UISTATE
+  9589  call_card_charge_substate            uint8_t                UICLINPT
+  958A  swipe_dma_phys_addr_acc              union swipe_dma_phys_addr_acc_u { uint32_t v; struct { uint8_t raw_0[1]; uint8_t swipe_dma_cbr_lo_shifted; uint8_t swipe_dma_cbr_hi_shifted; uint8_t raw_3[1]; } m; } SWPSTATE
+  958E  swipe_expiry_word                    union swipe_expiry_u { uint16_t w; struct { uint8_t lo, swipe_session_rec_byte_a; } b; } SWPTRK2
+  9590  card_bin_9590                        union card_bin_9590_u { uint16_t w; struct { uint8_t lo, swipe_session_rec_byte_b; } b; uint8_t raw[2]; } SWPTRK2
+  9592  card_trailing_digits_4               uint8_t[4]             SWPTRK2
+  9596  ram_u8_9596                          uint8_t                -
+  9597  rx_9597_state                        union rx_9597_state_u { uint16_t w; struct { uint8_t lo, hi; } b; } SWPSTATE
+  959A  swipe_rx_enable                      uint8_t                HWBOOT
+  959B  swipe_rx_status_code                 uint8_t                CRFSCARD
+  959C  swipe_char_buf                       uint8_t[0x28]          SWPSTATE
+  95EC  swipe_sample_buf                     uint8_t[0xff]          CALSTATE
+  96EB  swipe_char_wr_ptr                    uint8_t                SWPSTATE
+  96ED  swipe_sample_rd_ptr                  uint8_t                SWPSTATE
+  96EF  swipe_same_count_agree               uint8_t                SWPSTATE
+  96F0  swipe_char_buf_fresh_flag            uint8_t                SWPSTATE
+  96F1  swipe_rx_event_class                 uint8_t                SWPSTATE
+  96F2  swipe_dma_prev_count                 uint8_t                SWPSTATE
+  96F3  swipe_rx_dir_mode                    uint8_t                UISTATE
+  96F4  swipe_validate_flag_a                uint8_t                SWPSTATE
+  96F5  swipe_es_retry_count                 uint8_t                SWPSTATE
+  96F6  swipe_rx_es_idx                      uint8_t                SWPSTATE
+  96F7  swipe_rx_fs_idx                      uint8_t                SWPSTATE
+  96F8  swipe_rx_validate_flags              uint8_t                SWPSTATE
+  96F9  swipe_event_count                    uint8_t                SWPSTATE
+  96FA  swipe_rx_err_bits                    uint8_t                SWPCTL
+  96FB  card_cmd_enable_flag                 uint8_t                UISTATE
+  96FC  swipe_sensor_p40b1                   uint8_t                SWPSTATE
+  96FD  swipe_sensor_any                     uint8_t                SWPSTATE
+  96FE  ram_96fe                             uint8_t                HWBTSTAT
+  96FF  swipe_rx_enable_alt                  uint8_t                HWBTSTAT
+  9701  line_current_loss_cnt                union line_current_loss_cnt_u { uint16_t w; struct { uint8_t lo, hi; } b; } HWBTSTAT
+  9703  line_current_loss_tick_count         uint8_t                HWBTSTAT
+  9704  card_async_event_flag                uint8_t                HWPORTC3
+  9705  svc_fault_clear_due                  uint8_t                HWBOOT
+  9706  service_msg_code                     uint8_t                SVMUI
+  9707  service_msg_prev_code                uint8_t                SVMUI
+  9708  service_limited_flag                 uint8_t                SVMUI
+  9709  terminal_status_phase                uint8_t                HWBTSTAT
+  970A  boot_stage_flags                     uint8_t                HKSTATE
+  970B  ncc_busy_flag_970b                   uint8_t                HKSTATE
+  970C  config_image                         struct config_rec      HWBOOT
+  97A8  ncc_tx_pending_flag                  uint8_t                DLAHAND
+  97A9  tariff_blk1                          union tariff_blk1_view RATTARIF
+  97C2  rate_last_adj_a                      uint8_t                RATTARIF
+  97C3  rate_last_adj_b                      uint8_t                RATTARIF
+  97C4  rate_last_adj_mode                   uint8_t                RATTARIF
+  97C5  tariff_blk2                          union tariff_blk2_view RATTARIF
+  97D8  rate_adjust_flags                    uint8_t                RATTARIF
+  97D9  rate_elt_cur                         union rate_elt_cur_view RATTARIF
+  97E2  tariff_cmd_code_cur                  union b_97e2_u { uint16_t w; struct { uint8_t lo, tariff_cmd_flags_byte; } b; } RATTARIF
+  97E4  tariff_flag_bits_97e4                uint8_t[1]             RATTARIF
+  97E5  tariff_rec_cur                       struct rec9            RATTARIF
+  97EE  tariff_rec_read                      union tariff_rec_read_view RATTARIF
+  97F7  tariff_step_work_blk                 struct tariff_step_work_blk_s RATTARIF
+  9805  call_timing_block                    uint8_t[1]             RATTARIF
+  9806  call_timing_word_a                   uint16_t               CALCLTBL
+  9808  call_timing_word_b                   uint16_t               CALCLTBL
+  980A  rate_midcall_word_a                  uint16_t               RATADJ
+  9811  rate_midcall_work_word               uint16_t               RATADJ
+  9813  tariff_ctx                           struct tar_ctx         RATTARIF
+  981F  rate_midcall_word_981f               uint16_t               RATTARIF
+  9821  tariff_mode                          uint8_t                RATTARIF
+  9822  rate_midcall_word_9822               uint16_t               RATTARIF
+  9824  call_tariff_rate_amount              uint16_t               UIEVT
+  9826  rate_midcall_word_9826               uint16_t               RATADJ
+  9828  call_tariff_prime_flag               uint8_t                CALPHNRM
+  9829  call_msg_offset_unaligned            uint16_t               CALPHNRM
+  982B  msg_w_982b                           uint16_t               RATTARIF
+  982D  rate_midcall_word_982d               uint16_t               RATTARIF
+  982F  tariff_load_state                    uint8_t                HWBOOT
+  9830  stats_block_tail_7b                  uint8_t[7]             HWBOOT
+  9837  stats_blk_ptr                        union stats_blk_ptr_view STABLOCK
+  9839  stats_backup_commit_seq              uint16_t               HWBOOT
+  983B  stats_block_dirty_flags              uint8_t                HWBOOT
+  983C  cdr_pending_flags_983c               uint8_t                HWBTSTAT
+  983D  craft_session_active                 uint8_t                HWBOOT
+  983E  config_sel_changed_flag              uint8_t                CFGSEL
+  983F  config_sel_msg_current               uint8_t                CFGLOAD
+  9840  dla_handoff_flags                    uint8_t                HWBTSTAT
+  9841  craft_status_bytes                   union craft_status_bytes_u TMRSLOT
+  9849  timer_hw_input_sense_level           uint8_t                TMRSLOT
+  984A  hw_input3_sense_level                uint8_t                EVTFLAG
+  984B  call_charge_commit_state             uint8_t                CALDIGCP
+  984C  stats_commit_state                   uint8_t                HWBOOT
+  984D  ncc_retry_index                      uint8_t                HWBOOT
+  984E  cdr_seq_counter                      uint16_t               HWBOOT
+  9850  term_fault_word_a                    union term_fault_word_a_u { uint16_t w; struct { uint8_t lo, craft_oos_flags; } b; } HWBOOT
+  9852  term_fault_word_b                    union term_fault_word_b_u { uint16_t w; struct { uint8_t lo, craft_change_flags; } b; } HWBOOT
+  9854  ui_cardslot_flags                    union ui_cardslot_flags_u { uint16_t w; struct { uint8_t lo, ncc_call_req_flags; } b; } TMRSLOT
+  9856  terminal_status_shadow               uint8_t                HWBOOT
+  9857  terminal_status                      uint8_t                HWBOOT
+  9858  ncc_dla_state_flags                  union ncc_dla_state_flags_u { uint16_t w; struct { uint8_t lo, craft_call_mode_flags; } b; uint8_t term_aux_a; } TMRSLOT
+  985A  call_phase                           uint8_t                UIMODE
+  985B  ui_mode_phase_request                uint8_t                HWBOOT
+  985C  call_mode_flags_985c                 uint8_t                SVMUI
+  985D  table_entry_scratch_20               uint8_t[0x14]          OPCBUF
+  9871  ncc_provision_flags                  uint8_t                HWBOOT
+  9872  prov_checksum_shadow                 union ram_9872_u { uint32_t l; struct { uint16_t lo, hi; } w; } HWBOOT
+  9876  ram_u8_9876                          uint8_t                PRVTAB
+  9877  ram_u8_9877                          uint8_t                PRVTAB
+  9878  tone_param_9878                      uint8_t                PRVTAB
+  9879  provision_param_9879                 uint8_t                PRVTAB
+  987A  craft_install_clear_987a             uint16_t               CRFOPS
+  987C  ncc_rec_tab_b_cursor                 uint8_t                PRVTAB
+  987D  call_input_flag_987d                 uint8_t                UIMODE
+  987E  call_input_mode                      uint8_t                SVMUI
+  987F  cardslot_time_rounded                int32_t                CDRREC
+  9883  call_card_digits_snapshot            uint8_t[0xb]           CALPHNRM
+  988E  cdr_record_snapshot                  uint8_t[2]             CALPHNRM
+  9890  call_dial_digits_snapshot            uint8_t[0xb]           CALPHNRM
+  989B  call_card_digits_backup              uint8_t[0x14]          CALPHNRM
+  98AF  call_snapshot_aux_buf                uint8_t[0x19]          CALPHNRM
+  98C8  cdr_flags_98c8                       uint8_t                CALPHNRM
+  991F  cdr_pending_flag_991f                uint8_t                CALCDRPF
+  9920  ncc_slot_table                       uint8_t[]              PRVTAB
+  9AA0  cdr_list_ring                        union cdr_list_ring_view PRVTAB
+  9AB8  ring_rec_pending_class38             uint8_t[0x18]          PRVTAB
+  9AD0  ring_rec_pending_class25             uint8_t[0x18]          PRVTAB
+  9AE8  ncc_alarm_queue                      union ncc_alarm_queue_view HWBOOT
+  9B00  ncc_maint_queue                      union ncc_maint_queue_view HWBOOT
+  9B18  ring_rec_index_image                 uint8_t[0x18]          PRVTAB
+  9B30  table_ack_ring                       union table_ack_ring_view NCCSESS
+  9B48  ring_big_buf                         uint8_t[0x3c9]         PRVTAB
+  9F11  tariff_cmd_table_buf                 uint8_t[0x198]         RATTARIF
+
+/* ===== 0xA000-0xAFFF  rate/config tables, ledger, line records ===== */
+  A0A9  call_input_mode_src                  uint8_t                CALWINDW
+  A0C3  ram_u8_a0c3                          uint8_t[]              -
+  A0C5  ram_u8_a0c5                          uint8_t[]              -
+  A0C6  msg_record_bytes_a0c6                uint8_t[1]             PRVTAB
+  A0CF  rate_triple_0                        union rate_triple_0_u  CALROUTE
+  A0D2  rate_triple_1                        uint8_t[3]             CALROUTE
+  A0D5  rate_triple_2                        uint8_t[3]             CALROUTE
+  A0D8  rec33_table                          union rec33_table_view UICLMAIN
+  A527  charge_increment_table               int16_t[0x10]          STABLOCK
+  A547  stats_count_increment_table          uint16_t[0x10]         STABLOCK
+  A567  coin_unit_flags_tab                  uint8_t[0x10]          PERLINK
+  A577  provision_percent_a577               uint16_t               NCCSESS
+  A579  stats_counter_limit                  uint16_t               STABLOCK
+  A57B  stats_blk_count_limit                uint16_t               STABLOCK
+  A57D  stats_blk_total_limit                int32_t                STABLOCK
+  A583  call_rate_threshold                  uint16_t               UIEVT
+  A593  call_dial_match_flags                uint8_t                CALTYPE
+  A594  dial_send_key_code                   uint8_t                DIAVALID
+  A595  call_state_fill_byte                 uint8_t                CALSTATE
+  A596  dialstr_task_timeout                 uint16_t               DIAVALID
+  A598  dial_length_limit_a598               uint16_t               DIANUM
+  A59A  call_mode_value_tbl                  uint8_t[6]             CALPHNRM
+  A5A0  call_commit_flag                     uint8_t                CALACT
+  A5A1  call_type_gate_flag                  uint8_t                CALSTEP
+  A5A2  call_mode_flag_a5a2                  uint8_t                CALDIAL
+  A5B2  tariff_load_flags                    uint8_t                RATTARIF
+  A5B3  route_entry_pool                     union route_entry_pool_u TMRSLOT
+  A85F  access_code_stored                   uint8_t[4]             CRFMENU
+  A868  dial_select_flags                    uint8_t                PRVTAB
+  A869  ncc_cfg_asci1_tx_param               uint8_t                NCCL2
+  A86A  ncc_cfg_param                        uint8_t                NCCL2
+  A86B  dla_handoff_limit_a86b               uint8_t                DLAHAND
+  A86D  hw_input2_timer_ticks                uint16_t               EVTFLAG
+  A86F  dial_prefix_a_packed                 uint8_t[4]             PRVTAB
+  A873  dial_prefix_b_packed                 uint8_t[4]             CRFOPS
+  A877  dial_prefix_c_packed                 uint8_t[4]             PRVTAB
+  A887  ui_msg_0f_timeout                    uint16_t               UIEVT
+  A889  ui_secondary_slot_timeout            uint16_t               UIDISP
+  A88B  ui_menu_timeout_ticks                uint16_t               SVMUI
+  A88D  ui_slot_task_arg_a88d                uint16_t               UIDISP
+  A88F  ui_task14_arg_a88f                   uint16_t               UISLOT
+  A891  ui_menu_timeout_b_ticks              uint16_t               CRFMENU
+  A893  call_setup_timeout                   uint16_t               CALEVENT
+  A895  aux_dev_threshold_a_cfg              uint16_t               AUXDEV
+  A899  ui_input_timeout_ticks               uint16_t               UIEVT
+  A89B  service_msg_language_timeout         uint16_t               SVMUI
+  A89D  ui_task_flags_arg                    uint16_t               UISTATE
+  A89F  ui_call_screen_task_flags_a          uint16_t               UICLMAIN
+  A8A1  ui_tick_step_limit                   uint8_t                UISTATE
+  A8A2  ui_call_screen_task_flags_b          uint16_t               UICLMAIN
+  A8A6  call_alt_dial_ticks_a                uint16_t               DIAALT
+  A8A8  ui_call_screen_task_flags_c          uint16_t               UICLMAIN
+  A8AA  call_setup_task9_timeout_a           uint16_t               CALEVENT
+  A8AC  task1c_flags_arg                     uint16_t               CALMODCH
+  A8AE  ui_call_screen_word_src_a            uint16_t               UICLMAIN
+  A8B0  ui_call_screen_word_src_b            uint16_t               UICLMAIN
+  A8B2  prompt_threshold_hi_a8b2             int16_t                UISTATE
+  A8B4  prompt_threshold_a8b4                int16_t                UICLINPT
+  A8B6  call_alt_dial_ticks_b                uint16_t               DIAALT
+  A8B8  call_task9_timeout_b                 uint16_t               DIAALT
+  A8BA  call_task9_timeout_c                 uint16_t               DIAALT
+  A8BC  rate_msg_task_arg_a8bc               uint16_t               RATMSG
+  A8C0  call_task9_timeout_d                 uint16_t               DIAALT
+  A8C2  call_task9_default_timeout           uint16_t               CALTYPE
+  A8C4  call_aux_task10_arg                  uint16_t               AUXDEV
+  A8C6  aux_dev_threshold_b_cfg              uint16_t               AUXDEV
+  A8C8  call_tone_step_delay_c8              uint16_t               CALCDRPF
+  A8CE  rate_msg_entries                     uint8_t[]              RATMSG
+  A8D2  rate_msg_start_cond_a8d2             uint8_t                RATMSG
+  A9C2  rate_msg_start_cond_a9c2             uint8_t                RATMSG
+  AAAF  menu_gate_crc_in_b                   uint8_t                CRFMENU
+  AAB1  menu_gate_crc_in_a                   uint8_t                CRFMENU
+  AAB2  menu_gate_cfg_block_cmd              uint8_t                PRVTAB
+  AAB4  call_event_seq_limit                 uint8_t                CALEVENT
+  AAB5  dial_pack_flags_aab5                 uint8_t                DIANUM
+  AAB6  dial_option_flags_aab6               uint8_t                DIANUM
+  AAB7  aab7_mode                            uint8_t                DTMEVT
+  AAB8  call_cfg_flag_aab8                   uint8_t                LINCTL
+  AAB9  call_dial_flags_aab9                 uint8_t                HWBOOT
+  AABA  call_task26_timer_units              uint8_t                AUXDEV
+  AABB  config_sel_byte_lo_aabb              uint8_t                PRVTAB
+  AABC  config_sel_byte_hi_aabc              uint8_t                PRVTAB
+  AABD  config_sel_aabd                      uint8_t                PRVTAB
+  AABE  call_mode_flags_aabe                 uint8_t                UICLMAIN
+  AABF  call_charge_tick_limit               uint8_t                CALCHALW
+  AAC1  dial_class_entry_type3               uint8_t                DIANUM
+  AAC2  dial_class_entry_type4               uint8_t                DIANUM
+  AAC7  rate_msg_option_flags                uint8_t                UISTATE
+  AAC8  coin_escrow_cfg_bits                 uint8_t                CALSHOW
+  AAC9  ui_call_screen_flags                 uint8_t                UICLMAIN
+  AACA  ledger_aaca                          union ledger_aaca_u { uint16_t w; struct { uint8_t lo, hi; } b; struct { uint8_t raw_0; union ledger_aacb_u { uint16_t w; struct { uint8_t lo, hi; } b; } ledger_aacb; } v1; } PRVTAB
+  AACD  prompt_option_flags_aacd             uint8_t                UICLINPT
+  AACE  call_prompt_timer_value              uint16_t               UICLINPT
+  AAD0  periph_txq_frame_checksum_word       uint16_t               PERTXQ
+  AAD3  call_phase_flags_aad3                uint8_t                CALPHNRM
+  AAD4  call_event_cnt_limit                 uint8_t                CALEVENT
+  AAD5  call_tone_step_arg_aad5              uint8_t                CALCDRPF
+  AAD6  call_dispatch_timer_ticks_a          uint16_t               CALSTATE
+  AAD8  call_dispatch_timer_ticks_b          uint16_t               CALSTATE
+  AADA  ncc_tx_gate_enable_cfg               uint8_t                NCCSESS
+  AADB  line_call_step_retry_limit           uint8_t                SVMUI
+  AADC  dial_flag_interval_cfg               uint8_t                LINDIAL
+  AADD  ncc_call_event_limit_a               uint8_t                DLAHAND
+  AADE  ncc_call_event_limit_b               uint8_t                DLAHAND
+  AADF  call_event_flags                     uint8_t                UICLMAIN
+  AAE0  dial_number_len_param_b              uint8_t                DIANUM
+  AAE1  dial_class_entry_type2               uint8_t                DIANUM
+  AAE2  call_alloc_suppress_flags            uint8_t                CALALLOC
+  AAE3  dial_number_len_param_a              uint8_t                DIANUM
+  AAE4  latch_limit_aae4                     uint8_t                LRCSTATE
+  AAE5  latch_limit_aae5                     uint8_t                LRCSTATE
+  AAE6  dial_class_entry_default             uint8_t                DIANUM
+  AAE7  periph_txq_option_flags              uint8_t                PERTXQ
+  AAE8  card_task27_arg_a                    uint16_t               HWPORTC3
+  AAEA  card_task27_arg_b                    uint16_t               HWPORTC3
+  AAEC  card_async_timeout_c                 uint16_t               CRFMENU
+  AAEE  card_async_timeout_d                 uint16_t               HWPORTC3
+  AAF0  card_async_timeout_e                 uint16_t               HWPORTC3
+  AAF2  line_current_loss_limit              uint16_t               SWPSTATE
+  AAF4  call_tone_step_hold_a                uint8_t                CALCDRPF
+  AAF5  call_tone_step_delay_f5              uint8_t                CALCDRPF
+  AAF6  call_tone_step_offset_f6             uint8_t                CALCDRPF
+  AAF7  call_tone_step_delay_f7              uint8_t                CALCDRPF
+  AAF8  call_tone_step_hold_b                uint8_t                CALCDRPF
+  AAFD  line_records                         union line_records_view UICLMAIN
+  ACC2  node_acc2_unused                     uint16_t               -
+  AD7B  rate_class_bitfield_tbl              uint8_t[0x10]          RATADJ
+  AD8B  rate_tbl_ad8b                        m54_s8[10]             RATADJ
+  ADDB  card_type_nibble_tbl                 uint16_t[0x22]         CRDTYPE
+
+/* ===== 0xB000-0xBFFF  records, CDR/call staging, stats, task table ===== */
+  AE1F  card_type_tbl                        union card_type_tbl_view UIEVT
+  B29F  plk_tail_flags                       uint8_t                PLKTAIL
+  B2A0  ram_u8_b2a0                          uint8_t[]              CRFOPS
+  B2A2  ram_u8_b2a2                          uint8_t[]              CRFOPS
+  B2A3  craft_tel_number_rec                 union craft_tel_number_rec_u PRVTAB
+  B2A8  craft_ncc_num1_head                  uint8_t[]              PRVTAB
+  B2AE  craft_ncc_num1_tail                  uint8_t[]              PRVTAB
+  B2B2  craft_ncc_num2_head                  uint8_t[]              PRVTAB
+  B2B8  craft_ncc_num2_tail                  uint8_t[]              PRVTAB
+  B2BC  plk_tail_result_dword                uint32_t               PLKTAIL
+  B2D2  rec_b2d2_hdr                         union rec_b2d2_hdr_u { uint16_t w; uint8_t *p; } HWBOOT
+  B2D4  call_stats_record_ptr                union call_stats_record_ptr_u { uint16_t w; uint8_t *p; } HWBOOT
+  B2D6  rec_b2d6_hdr                         union rec_b2d6_hdr_u { uint16_t w; uint8_t *p; } HWBOOT
+  B2D8  rec_b2d8_hdr                         union rec_b2d8_hdr_u { uint16_t w; uint8_t *p; } HWBOOT
+  B2DA  index_image_valid                    uint8_t                HWBOOT
+  B2DB  startup_rec_b2db_buf                 uint8_t[0x64]          HKSTATE
+  B33F  call_stats_record_buf                union call_stats_record_buf_u HKSTATE
+  B391  cdr_open_record_buf                  struct cdr_open_record_buf_s EVTFLAG
+  B3CC  cdr_call_record_buf                  union cdr_call_record_buf_u HKSTATE
+  B408  periph_crc16_result                  uint8_t[2]             PERLINK
+  B40A  ncc_record_b40a_base                 union ncc_record_b40a_base_u PERLINK
+  B426  cfg_ram_init_magic                   uint16_t               ERRCTR
+  B428  ncc_session_tx_flag                  uint8_t                NCCSESS
+  B429  cfg_ram_block                        uint8_t[0x60]          EVTFLAG
+  B489  call_rec_pub_const_3f                uint8_t                CALREC
+  B48A  call_rec_pub_tmp_byte                uint8_t                CALREC
+  B48B  call_rec_pub_flag_bit1               uint8_t                CALREC
+  B48C  call_rec_dial_digits                 union call_rec_dial_digits_u RATTARIF
+  B496  call_rec_pub_date6                   uint8_t[6]             CALREC
+  B49C  call_rec_pub_route_index             uint8_t                CALREC
+  B49D  call_mode_param_b49d                 uint8_t[1]             CALDIAL
+  B49E  opt0_latched_flag                    uint8_t                AUXDEV
+  B49F  call_rec_pub_flags                   uint8_t                CALREC
+  B4A2  ncc_session_flag_b4a2                uint8_t                NCCSESS
+  B4A3  ncc_req11_timestamp                  uint8_t[]              NCCSESS
+  B4A7  ncc_call_reason_code_copy            uint8_t                NCCSESS
+  B4A8  ncc_tx_slot_sel                      uint8_t                NCCSESS
+  B4A9  ncc_session_flag_b4a9                uint8_t                NCCSESS
+  B4AA  ncc_req10_timestamp                  uint8_t[]              NCCSESS
+  B4B0  boot_state_tab_copy_b                struct boot_state_tab_copy_b_s HWBOOT
+  B4BB  ncc_input_status_rec                 union ncc_input_status_rec_u HWBOOT
+  B4C6  boot_state_tab_copy_c                struct boot_state_tab_copy_c_s HWBOOT
+  B4D1  boot_state_tab_master                struct boot_state_tab_master_s HWBOOT
+  B4DF  ncc_call_req_pending_flag            uint8_t                DLAHAND
+  B4E0  call_setup_sel_index                 uint8_t                UIMODE
+  B4E1  auth_stage                           uint8_t[8]             CDRRESET
+  B4F7  ram_u8_b4f7                          uint8_t                CALREC
+  B4F8  cdr_accum_state_flags                uint8_t                CALPHNRM
+  B4F9  dial_digits                          union dial_digits_u    RATTARIF
+  B503  cdr_call_record_byte                 uint8_t                CALREC
+  B504  cdr_card_digits_rec                  uint8_t[0xa]           CALREC
+  B50E  cdr_card_const_rec                   uint8_t[2]             SWPTRK2
+  B510  cdr_card_bin_rec                     union cdr_card_bin_rec_u SWPTRK2
+  B514  cdr_card_digits2_rec                 union cdr_card_digits2_rec_u CALREC
+  B518  cdr_pin_digits_rec                   union cdr_pin_digits_rec_u CALSTEP
+  B51A  cdr_call_mode_code                   uint8_t                CALREC
+  B51B  cdr_card_slot_aux_byte               uint8_t                CALREC
+  B51C  call_charge_seq_counter              uint16_t               CDRRESET
+  B52B  call_record_snapshot_buf             uint8_t[0x17]          CALPHNRM
+  B542  timer_event_flags                    uint8_t                TMRSLOT
+  B543  provision_table_value_b543           uint32_t               NCCSESS
+  B547  audit_rec_cursor                     struct rent            PRVTAB
+  B54D  dl_settings_byte_b54d                uint8_t                NCCSESS
+  B54E  dl_schedule_base_time                uint8_t[]              NCCSESS
+  B554  dl_misc_fields_buf                   uint8_t[]              DLAHAND
+  B55E  dl_misc_byte_b55e                    uint8_t                DLAHAND
+  B55F  dl_settings_field_b55f               uint8_t[7]             DLAHAND
+  B566  dl_settings_field_b566               uint8_t[6]             NCCSESS
+  B56C  hook_count_limit_b56c                uint8_t                HKSTATE
+  B56D  dl_misc_pair_buf                     uint8_t[]              DLAHAND
+  B56F  dl_misc_word_b56f                    uint8_t                DLAHAND
+  B570  dl_settings_field_b570               uint8_t[0x20]          DLAHAND
+  B590  dl_settings_field_b590               uint8_t[0x20]          DLAHAND
+  B5B0  desc_sweep_enable                    uint8_t                DSCPOOL
+  B5B7  trn_amount_a                         uint32_t               CDRSUM
+  B5FF  stat_counter_tab                     uint16_t[0xe]          TRCRING
+  B63B  desc_sweep_period                    uint16_t               DSCPOOL
+  B63D  desc_expire_ticks                    uint32_t               DSCPOOL
+  B641  desc_sweep_batch                     uint8_t                DSCPOOL
+  B642  uart1_asci_hook_arg_a                uint8_t                SIODRV1
+  B643  uart1_asci_hook_arg_b                uint8_t                SIODRV1
+  B644  pchan_endpoint_cmd_ctx_p1            uint8_t[0x24]          PCHOPTHK
+  B668  pchan_endpoint_cmd_ctx_p2            uint16_t               PCHOPTHK
+  B66A  g_b66a                               struct t3_b42          PCHOPTHK
+  B66D  g_b66d                               struct t3_b42          PCHOPTHK
+  B670  pchan_a_session_limit_a              uint8_t                PCHASESS
+  B671  pchan_a_session_limit_b              uint8_t                PCHASESS
+  B672  pchan_a_window_max                   uint16_t               PCHASESS
+  B674  pchan_a_window_divisor_a             uint8_t                PCHASESS
+  B675  pchan_a_window_divisor_b             uint8_t                PCHASESS
+  B676  pchan_a_task_evt_flags_1             uint16_t               PCHASESS
+  B678  pchan_a_task_evt_flags_2             uint16_t               PCHASESS
+  B67A  pchan_a_task_evt_flags_3             uint16_t               PCHASESS
+  B67C  pchan_a_task_evt_flags_4             uint16_t               PCHASESS
+  B67E  pchan_b_rx_count_max                 uint8_t                PLKFRAME
+  B67F  pchan_b_rx_count_max_alt             uint8_t                PLKFRAME
+  B680  b_data_timeout                       uint8_t                -
+  B682  pchan_b_tx_evt_flags                 uint16_t               PLKFRAME
+  B684  pchan_b_rx_evt_flags_2               uint16_t               PLKFRAME
+  B686  pchan_b_rx_limit                     uint16_t               PLKFRAME
+  B688  pchan_b_rx_evt_flags_4               uint16_t               PLKFRAME
+  B68A  pchan_b_tx_threshold_a               uint16_t               PLKFRAME
+  B68C  pchan_b_tx_threshold_b               uint16_t               PLKFRAME
+  B68E  pchan_b_rx_threshold                 uint16_t               PLKFRAME
+  B9A0  ncc_speed_flag                       uint8_t                PRVTAB
+  B9A1  cfg_task_evt_flags_1                 uint16_t               CRFCOANS
+  B9A3  cfg_task_evt_flags_2                 uint16_t               CRFCOANS
+  B9A5  cfg_line_dial_evt_flags_a            uint16_t               LINDIAL
+  B9A7  cfg_line_dial_evt_flags_b            uint16_t               LINDIAL
+  B9A9  cfg_dtmf_evt_flags                   uint16_t               DTMSESS
+  B9AD  cfg_line_dial_evt_flags_c            uint16_t               LINDIAL
+  B9C0  line_call_status_flags_b9c0          uint8_t                LINDIAL
+  B9C1  line_call_status_flags_2             uint8_t                DLAHAND
+  B9C2  cfg_call_retry_limit                 uint8_t                LINDIAL
+  B9C3  config_checksum_stored_1             uint16_t               DLAHAND
+  B9C5  config_checksum_stored_2             uint16_t               DLAHAND
+  B9C7  hook_count_flags_b9c7                uint8_t                HKSTATE
+  B9C8  ncc_record_b9c8_base                 uint8_t                NCCSESS
+  B9CA  ncc_queue_slot_match_word            uint16_t               NCCSESS
+  B9CD  ncc_queue_slot_match_byte            uint8_t                NCCSESS
+  B9CF  ncc_queue_slot_match_word2           uint16_t               NCCSESS
+  B9D1  ncc_msg_record_flag_buf              uint8_t[5]             NCCSESS
+  B9DC  ncc_cdr_pending_bits                 uint8_t                HWBTSTAT
+  B9DD  ncc_ring_record_index                uint8_t                NCCSESS
+  B9DE  ncc_call_idle_counter_b              uint8_t                HKSTATE
+  B9DF  ncc_call_event_counter               uint8_t                HKSTATE
+  B9E0  ncc_call_req_active_flag             uint8_t                HKSTATE
+  B9E1  ncc_tx_suppress_flag                 uint8_t                HKSTATE
+  B9E2  ncc_session_timeout_ticks            uint16_t               NCCSESS
+  B9E4  ncc_provision_rec_len                uint16_t               NCCSESS
+  B9E6  ncc_tx_build_flags                   uint8_t                NCCSESS
+  B9E7  ncc_next_tx_type                     uint8_t                NCCSESS
+  B9E8  dla_handoff_pending_a                uint8_t                HWBTSTAT
+  B9E9  ncc_tx_record_loop_counter           uint8_t                NCCSESS
+  B9EA  ncc_link_event_code                  uint8_t                NCCSESS
+  B9EB  ncc_link_event_flags                 uint16_t               NCCSESS
+  B9ED  dla_handoff_pending_b                union dla_handoff_pending_b_u { uint16_t w; struct { uint8_t lo, modem_variant_flags; } b; } HWBTSTAT
+  B9F1  card_c3_shadow                       uint8_t                HWBRDINI
+  B9F2  card_power_status_flags              uint8_t                HWBRDINI
+  B9F3  card_bus_c1_shadow                   uint8_t                CRDCALL
+  B9F4  card_c0_shadow                       uint8_t                HWBRDINI
+  B9F5  port63_out_shadow                    uint8_t                HWBRDINI
+  B9F6  ctrl43_out_shadow                    uint8_t                PRVTAB
+  B9F7  eeprom_ctrl_shadow                   uint8_t                PRVTAB
+  B9F8  port41_out_shadow                    uint8_t                HWBRDINI
+  B9F9  terminal_cond_msg_id                 uint16_t               HKSTATE
+  B9FB  craft_install_check_code             uint8_t                CRFMENU
+  B9FC  event_error_count                    uint8_t                ERRCTR
+  B9FD  cur_tcb                              Tcb                    -
+  B9FF  ctx_stack_ptr                        uint16_t               -
+  BA09  timer_table_base                     uint8_t[]              TMRSLOT
+  BAEA  task_table                           Tcb[0x36]              -
+  BFFA  rtc_epoch_convert_status             uint8_t                TMRSLOT
+  BFFB  rtc_date_time_bytes                  union rtc_date_time_bytes_u TMRSLOT
+
+/* ===== 0xC000-0xCFFF  kernel/ISR flags, UART1, descriptor pools, pchan, APDU ===== */
+  C001  dl_schedule_timer_arg                union dl_schedule_timer_arg_u { uint32_t l; int32_t sl; struct { uint16_t lo, hi; } w; } TMRSLOT
+  C005  timer_now                            union timer_now_u { uint32_t l; int32_t sl; struct { uint16_t lo, hi; } w; struct { uint8_t b0, b1, b2, b3; } b; uint8_t raw[4]; } TMRSLOT
+  C00B  event_grp0                           evgrp0_t               PRVTAB
+  C00D  event_grp23                          evgrp23_t              SIODRV1
+  C00F  task_event_handle_c00f               uint8_t                LINCTL
+  C010  track2_pack_hi_nibble                uint8_t[1]             SWPTRK2
+  C011  track2_pack_lo_nibble                uint8_t                SWPTRK2
+  C012  call_charge_update_pending_flag      uint8_t                CALSTATE
+  C013  call_display_toggle_flag             uint8_t                UIMODE
+  C014  tone_pulse_seen_flag                 uint8_t                CALCDRPF
+  C015  tone_gap_ok_flag                     uint8_t                CALCDRPF
+  C016  tone_gap_active_flag                 uint8_t                CALCDRPF
+  C017  tone_step_reserved_flag_c017         uint8_t                CALCDRPF
+  C018  tone_prev_count_c018                 uint8_t                CALCDRPF
+  C019  tone_gap_count_small                 uint8_t                CALCDRPF
+  C01A  tone_gap_count_a_u32                 uint32_t               CALCDRPF
+  C01E  tone_gap_count_b_u32                 uint32_t               CALCDRPF
+  C022  tone_start_tick_c022                 uint16_t               CALCDRPF
+  C024  tone_gap_start_tick_c024             uint16_t               CALCDRPF
+  C026  tone_pulse_elapsed_ticks             uint16_t               CALCDRPF
+  C028  tone_gap_elapsed_ticks               uint16_t               CALCDRPF
+  C02A  periph_sub_state                     uint8_t                PERLINK
+  C02B  periph_handshake_retry_count         uint8_t                PERLINK
+  C02C  periph_link_mode                     uint8_t                HWBTSTAT
+  C02D  periph_hw_busy_flag                  uint8_t                PERLINK
+  C02E  periph_xfer_outbound_flag            uint8_t                PERLINK
+  C02F  sram_integrity_magic                 uint16_t               HWBOOT
+  C031  terminal_cond                        uint8_t                HKSTATE
+  C032  crit_nest                            uint8_t                TMRSLOT
+  C033  ring_flags                           union ring_flags_u { uint16_t w; struct { uint8_t lo, craft_error_flags; } b; } TMRSLOT
+  C038  ctx_nest_level                       uint8_t                -
+  C03C  isr_flag_c03c                        uint8_t                -
+  C03D  os_tick                              uint16_t               -
+  C03F  os_tick32                            uint32_t               -
+  C043  sched_flags_c043                     uint8_t                -
+  C044  wdog_kick_flag                       uint8_t                TMRSLOT
+  C045  wdog_miss_count                      uint8_t                TMRSLOT
+  C047  nvram_time_window_ref                union nvram_time_window_ref_u { uint32_t l; struct { uint16_t lo, hi; } w; } TMRSLOT
+  C04D  craft_error_count_clear              uint8_t                PRVTAB
+  C04F  ncc_rec_tab_a_cursor                 uint8_t                PRVTAB
+  C051  vfd_bringup_stage                    uint8_t                PRVTAB
+  C056  uart1_ring_buf_c056                  uint8_t[]              -
+  C06A  uart1_ring_buf_c06a                  uint8_t[]              -
+  C07E  ram_word_c07e                        uint16_t               -
+  C080  ram_word_c080                        uint16_t               -
+  C086  ram_word_c086                        uint16_t               -
+  C088  ram_word_c088                        uint16_t               -
+  C08C  ram_word_c08c                        uint16_t               -
+  C08E  ram_word_c08e                        uint16_t               -
+  C090  asci1_hook_countdown                 uint16_t               -
+  C092  ram_byte_c092                        uint8_t                -
+  C094  tx_next                              uint8_t                -
+  C096  tx_count                             uint16_t               -
+  C098  asci1_rx_err_latched                 uint8_t                -
+  C099  asci1_rx_err_acc                     uint8_t                -
+  C09A  asci1_hook_reload                    uint8_t                -
+  C09B  rx_signalled                         uint8_t                SIODRV1
+  C09C  rx_full                              uint8_t                SIODRV1
+  C09D  rx_status                            uint8_t                SIODRV1
+  C09E  rx_wr                                union rx_wr_u { uint16_t w; uint8_t *p; } SIODRV1
+  C0A0  rx_rd                                union rx_rd_u { uint16_t w; uint8_t *p; } SIODRV1
+  C0A2  uart1_buf_base_ptr                   uint8_t[0x100]         SIODRV1
+  C1CE  uart1_tx_buf_ptr                     uint8_t[0x20]          SIODRV1
+  C1EE  tx_chunk_len                         uint8_t                SIODRV1
+  C1EF  tx_ptr                               uint32_t               SIODRV1
+  C1F3  tx_sent                              uint16_t               SIODRV1
+  C1F5  tx_remaining                         uint16_t               SIODRV1
+  C1F7  uart1_tx_busy                        uint8_t                SIODRV1
+  C1F8  uart1_open_cfg_c1f8                  uint8_t                SIODRV1
+  C1F9  uart1_open_cfg_c1f9                  uint16_t               SIODRV1
+  C1FB  uart1_open_cfg_c1fb                  uint8_t                SIODRV1
+  C1FC  uart1_open_cfg_c1fc                  uint16_t               SIODRV1
+  C1FE  uart1_open_cfg_param                 uint8_t                SIODRV1
+  C1FF  uart1_open_flag_c1ff                 uint8_t                SIODRV1
+  C200  uart1_open_options                   uint8_t                SIODRV1
+  C201  uart1_open_param_word0               uint16_t               SIODRV1
+  C203  uart1_open_param_word1               uint16_t               SIODRV1
+  C205  n0_c205                              struct b3              SIODRV1
+  C208  n0_c208                              struct b3              SIODRV1
+  C20B  b4e_link_txq_base                    uint8_t[]              -
+  C20D  hook_vec_ptr_2                       uint16_t               HKDISP
+  C20F  ram_u16_c20f                         uint16_t               -
+  C211  ram_u16_c211                         uint16_t               -
+  C213  hook_vec_ptr_3                       uint16_t               HKDISP
+  C215  b4e_txq_write_ptr                    uint16_t               PLKTXQ
+  C217  b4e_txq_read_ptr                     uint16_t               PLKTXQ
+  C219  ram_u16_c219                         uint16_t               -
+  C21B  ram_u16_c21b                         uint16_t               -
+  C21D  ram_u8_c21d                          uint8_t                -
+  C21E  ram_u8_c21e                          uint8_t                -
+  C21F  ram_u16_c21f                         uint16_t               -
+  C221  ram_u16_c221                         uint16_t               -
+  C223  b4e_txq_pending_bytes                uint16_t               PLKTXQ
+  C225  ram_u16_c225                         uint16_t               -
+  C227  ram_u16_c227                         uint16_t               -
+  C229  hook_countdown                       uint16_t               -
+  C22B  hook_vec_ptr_1                       uint16_t               HKDISP
+  C22D  ram_u16_c22d                         uint16_t               -
+  C22F  ram_u16_c22f                         uint16_t               -
+  C231  ram_u16_c231                         uint16_t               -
+  C233  b4e_txq_write_mark                   uint16_t               PLKXFRBG
+  C235  ram_u8_c235                          uint8_t                -
+  C236  ram_u8_c236                          uint8_t                -
+  C239  b4e_state_c239                       uint8_t                PLKABORT
+  C23A  ram_u8_c23a                          uint8_t                -
+  C23B  ram_u8_c23b                          uint8_t                -
+  C23C  ram_u8_c23c                          uint8_t                -
+  C23D  b4e_event_flag_c23d                  uint8_t                PLKABORT
+  C23E  ram_u8_c23e                          uint8_t                -
+  C23F  ram_u8_c23f                          uint8_t                -
+  C240  b4e_abort_pending_flag               uint8_t                PLKSIG29
+  C243  all_clear_pending                    uint8_t                SVMUI
+  C244  tariff_code_word                     uint16_t               RATTARIF
+  C246  periph_retry_loop_count              uint8_t                PERLINK
+  C247  call_charge_adjust_u32               uint32_t               CALPHNRM
+  C24B  card_mult                            uint8_t                CRDTYPE
+  C654  c654                                 uint8_t                CALTYPE
+  C655  alt_digit_mode_flag                  uint8_t                CALSTATE
+  C656  alt_digit_timer_ticks                uint8_t                CALSTATE
+  C657  alt_digit_buf                        uint8_t[4]             AUXDEV
+  C65B  call_alt_digit_flag                  uint8_t                AUXDEV
+  C65C  event_ring_next_slot                 uint8_t                EVTLOG
+  C65D  periph_msg_tx_accepted_flag          uint8_t                PERMSG
+  C65E  periph_msg_pool                      struct periph_msg_slot[2] PERMSG
+  C854  card_active_family                   uint8_t                PERMSG
+  C855  trace_enabled                        uint8_t                TRCRING
+  C856  trace_mark                           uint32_t               -
+  C85A  trace_last                           uint32_t               -
+  C85E  trace_start                          uint32_t               -
+  C862  trace_cursor                         uint32_t               TRCRING
+  C866  trace_idx                            uint16_t               TRCRING
+  C868  route_pending                        uint8_t                TRCRING
+  C869  route_pending_msg                    uint8_t                TRCRING
+  C86B  route_cur                            uint8_t                TRCRING
+  C86C  route_pair                           union route_pair_view  TRCRING
+  C88A  periph_reinit_active                 uint8_t                TRCRING
+  C88B  desc_sweep_cursor                    uint16_t               DSCPOOL
+  C88D  desc_cache_victim_rr                 uint8_t                DSCPOOL
+  C88E  b42_busy                             uint8_t                DSCPOOL
+  C88F  desc_pool_lock                       uint8_t                DSCPOOL
+  C890  bufchain_scratch_buf                 uint8_t[]              BUFCHAIN
+  C8F4  class_rec4                           union class_rec4_view  DSCPOOL
+  C944  class_rec2                           union class_rec2_view  DSCPOOL
+  C96C  desc_free_low_water                  uint16_t               DSCPOOL
+  C96E  desc_free_count                      uint16_t               DSCPOOL
+  C970  desc_pool_table                      struct desc_pool_table_s DSCPOOL
+  CB02  desc_tag_counter                     uint8_t                DSCPOOL
+  CB03  b42_reply_ptr                        uint16_t               PCHOPTHK
+  CB05  b42_busy2                            uint8_t                PCHOPTHK
+  CB06  b42_in_handler                       uint8_t                PCHOPTHK
+  CB07  b42_sess                             union b42_sess_view    PCHOPTHK
+  CB0E  a_rxbuf                              a_rx_stash_t           PCHAMAIN
+  CB25  a_outq4                              pchan_outq_t           PCHAMAIN
+  CB2A  a_outq3                              pchan_outq_t           PCHAMAIN
+  CB2F  a_dataq_in                           pchan_inq_t            PCHAMAIN
+  CB35  a_cmdq_in                            pchan_inq_t            PCHAMAIN
+  CB3B  a_session_blk                        a_sess_blk_t           PCHAMAIN
+  CB5D  pchan_a                              union pchan_a_view     PCHAMAIN
+  CB63  b_rx_state                           uint8_t                PCHBMAIN
+  CB64  b_rx_count                           uint8_t                PCHBMAIN
+  CB65  b_esc_pending                        uint8_t                PCHBMAIN
+  CB66  b_esc_byte                           uint8_t                PCHBMAIN
+  CB67  b_term                               uint8_t                PCHBMAIN
+  CB68  b_bcc                                uint8_t                PCHBMAIN
+  CB69  b_rx_err                             uint8_t                PCHBMAIN
+  CB6A  b_frame_h                            union bufh_view        PCHBMAIN
+  CB6E  b_outq4                              pchan_outq_t           PCHBMAIN
+  CB73  b_outq3                              pchan_outq_t           PCHBMAIN
+  CB78  b_dataq_in                           pchan_inq_t            PCHBMAIN
+  CB7E  b_cmdq_in                            pchan_inq_t            PCHBMAIN
+  CB84  b4e_hold                             union b4e_hold_view    PCHBMAIN
+  CB8E  b4e_tx_pend_flag                     union b4e_tx_pend_flag_view PCHBMAIN
+  CB98  pchan_b                              union pchan_b_view     PCHBMAIN
+  CB9E  plink_tx_queue_record_ptr            uint16_t               PLKSIG29
+  CBA0  plink_xfer_mode                      uint8_t                PLKSIG29
+  CBA1  plink_abort_state                    uint8_t                PLKSIG29
+  CBA2  plink_reset_phase                    uint8_t                PLKSIG29
+  CBA3  plink_event_counter                  uint8_t                PLKABORT
+  CBA4  plink_txq_record_len                 uint8_t                PLKTXQ
+  CBA5  sm_cba5_dial_ctx                     union sm_cba5_dial_ctx_view DIASTR
+  CBA7  dial_prefix_work_buf                 uint8_t[0x18]          DIASTR
+  CBBF  dial_string_state                    uint8_t                DIASTR
+  CBC0  dial_string_step                     uint8_t                DIASTR
+  CBC1  slotp_cbc1                           struct q5a_cs          CRDCALL
+  CBC3  card_asci0_rdr_copy                  uint8_t                CRDT1
+  CBC4  card_asci0_errmask                   uint8_t                CRDT1
+  CBC5  card_asci0_stat_copy                 uint8_t                CRDT1
+  CBC6  card_atr_ctx                         struct card_ctx        CRDT1
+  CBC8  card_t0_ctx                          struct card_ctx        CRDT1
+  CBCA  card_t1_ctx                          struct card_ctx        CRDT1
+  CBCE  lrc_latch_a                          uint8_t                LRCSTATE
+  CBCF  lrc_latch_b                          uint8_t                LRCSTATE
+  CBD0  cardslot_timestamp_valid_flag        uint8_t                LRCSTATE
+  CBD1  lrec_valid_flag                      uint8_t                LRCSTATE
+  CBD2  cardslot_active_flags                uint8_t[8]             LRCSTATE
+  CBDA  lrec_prev_copy_a                     uint8_t[0x10]          LRCSTATE
+  CBEA  lrec_prev_copy_b                     uint8_t[1]             LRCSTATE
+  CBEC  lrec_number_field                    uint8_t[0xa]           LRCSTATE
+  CBF6  cardslot_expiry_ref_u32              uint32_t               LRCSTATE
+  CBFA  lrec_current_record                  union lrec_current_record_u LRCSTATE
+  CC0A  cmd_slot_d_task_group                uint8_t                CMDTAB
+  CC0B  cmd_slot_d_result                    uint16_t               CMDTAB
+  CC0D  cmd_slot_d_result_default            uint16_t               CMDTAB
+  CC0F  cmd_slot_c_task_group                uint8_t                CMDTAB
+  CC1A  cmd_slot_c_result_cc1a               uint16_t               CMDTAB
+  CC1C  cmd_slot_c_result_cc1c               uint16_t               CMDTAB
+  CC1E  cmd_slot_c_result_cc1e               uint16_t               CMDTAB
+  CC20  cmd_slot_b_task_group                uint8_t                CMDTAB
+  CC21  cmd_slot_b_result_cc21               uint16_t               CMDTAB
+  CC23  cmd_slot_b_result_cc23               uint16_t               CMDTAB
+  CC25  cmd_cursor                           struct cmd_entry       CMDTAB
+  CC27  cmd_cursor_state_flags               uint8_t                CMDTAB
+  CC28  cmd_busy_flags                       uint8_t                CMDTAB
+  CC29  cmd_req_len                          uint8_t                CMDTAB
+  CC2A  cmd_req_payload_buf                  uint8_t[0x20]          CMDTAB
+  CC4A  cmd_req_code                         uint8_t                CMDTAB
+  CC4B  cmd_init_mode                        uint8_t                CMDTAB
+  CC4C  cmd_bus_lock_bitmap                  uint8_t[6]             BMPBUS
+  CC52  apdu_cont                            apdu_fn                APDTAB
+  CC54  apdu_cmd_len                         uint8_t                APDTAB
+  CC55  apdu_cmd_buf                         struct apdu_cmd_buf_s  APDTAB
+  CC7B  apdu_u32_lo                          union apdu_u32_lo_u { uint32_t l; struct { uint16_t lo, hi; } w; } APDTPL
+  CC86  sram_magic_cc86                      uint16_t               HWBOOT
+
+/* ===== ROM constants (resident 0x0000-0x4FFF) referenced by address; role-neutral floor names ===== */
+  018E  month_abbrev_tbl                     const uint8_t[]        RTCMONTH
+  1930  vfd_bringup_msg_a                    const uint8_t[]        PRVTAB
+  1937  vfd_bringup_msg_b                    const uint8_t[]        PRVTAB
+  193E  vfd_bringup_msg_b_end                const uint8_t[]        PRVTAB
+  194A  ncc_audit_default_rows               const uint8_t[]        PRVTAB
+  29AC  rom_u8_29ac                          const uint8_t[]        HWBTSTAT
+  2F06  rom_u8_2f06                          const uint8_t[]        MSGREQ
+  2F1C  rom_u8_2f1c                          const uint8_t          MSGREQ
+  31E7  rom_u8_31e7                          const uint8_t          CRFMENU

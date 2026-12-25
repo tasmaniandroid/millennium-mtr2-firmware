@@ -1,0 +1,6 @@
+; MDMRE_15.ASI: modem_write_cr3_80 @ 03:6412 (8 B) -- hand-written routine
+_MODEM_WRITE_CR3_80::
+	ld	e,80h
+	ld	l,3h
+	call	_MODEM_REG_WRITE
+	ret

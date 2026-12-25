@@ -1,0 +1,73 @@
+; SIOCS_10.ASI: csio_transfer_step @ 03:680f (147 B) -- hand-written routine
+_CSIO_TRANSFER_STEP::
+	ld	hl,9370h
+	ld	a,(hl)
+	cp	a,3h
+	jr	z,L0981f
+	cp	a,4h
+	jp	z,68a2h
+	jp	X6935
+L0981f:
+	ld	hl,936dh
+	ld	a,(hl)
+	cp	a,1h
+	jr	z,L0983a
+	cp	a,2h
+	jr	z,L09874
+	ld	l,0bh
+	ld	e,10h
+	call	_SYSFLAG_929D_SET_MASK_BIT3
+	ld	hl,9370h
+	ld	(hl),6h
+	jp	X6935
+L0983a:
+	ld	hl,936eh
+	ld	a,(hl)
+	cp	a,0c0h
+	jr	nc,L09851
+	ld	hl,9368h
+	dec	(hl)
+	in0	a,(0bh)
+	ld	hl,9370h
+	ld	(hl),5h
+	jp	X6935
+L09851:
+	ld	hl,936dh
+	ld	(hl),2h
+	in0	a,(0ah)
+	or	a,10h
+	out0	(0ah),a
+	ld	hl,92c2h
+	call	_ringbuf_pop_byte
+	inc	h
+	jp	z,X6921
+	ld	a,l
+	ld	hl,936bh
+	ld	(hl),a
+	dec	(hl)
+	out0	(0bh),a
+	jp	X6935
+L09874:
+	ld	hl,936bh
+	dec	(hl)
+	jr	z,L09893
+	in0	a,(0ah)
+	or	a,10h
+	out0	(0ah),a
+	ld	hl,92c2h
+	call	_ringbuf_pop_byte
+	inc	h
+	jp	z,X6921
+	ld	a,l
+	out0	(0bh),a
+	jp	X6935
+L09893:
+	ld	hl,9368h
+	dec	(hl)
+	in0	a,(0bh)
+	ld	hl,9370h
+	ld	(hl),5h
+	jp	X6935
+	.extern	X6935
+	.extern	_ringbuf_pop_byte
+	.extern	X6921

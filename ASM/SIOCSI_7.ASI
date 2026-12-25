@@ -1,0 +1,32 @@
+; SIOCSI_7.ASI: csio_p40_bit7_pulse_step @ 03:66f1 (56 B) -- hand-written routine
+_CSIO_P40_BIT7_PULSE_STEP::
+	ld	hl,936fh
+	ld	a,(hl)
+	cp	a,0h
+	jr	z,L09728
+	cp	a,2h
+	jr	z,L0970e
+	cp	a,3h
+	jr	z,L0971b
+	ld	a,(_port40_out_shadow)
+	res	7h,a
+	ld	(_port40_out_shadow),a
+	out0	(40h),a
+	inc	(hl)
+	ret
+L0970e:
+	ld	a,(_port40_out_shadow)
+	set	7h,a
+	ld	(_port40_out_shadow),a
+	out0	(40h),a
+	inc	(hl)
+	ret
+L0971b:
+	ld	a,(_port40_out_shadow)
+	set	7h,a
+	ld	(_port40_out_shadow),a
+	out0	(40h),a
+	ld	(hl),1h
+L09728:
+	ret
+	.extern	_port40_out_shadow

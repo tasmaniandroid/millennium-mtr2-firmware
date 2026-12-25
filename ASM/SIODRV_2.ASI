@@ -1,0 +1,29 @@
+; SIODRV_2.ASI: asci1_tx_next_byte @ 00:6f6c (48 B) -- hand-written routine
+_ASCI1_TX_NEXT_BYTE::
+	ld	hl,(_tx_count)
+	ld	a,l
+	or	a,h
+	jr	z,L06f83
+	dec	hl
+	ld	(_tx_count),hl
+	ld	hl,(_tx_next)
+	ld	a,(hl)
+	out0	(7h),a
+	inc	hl
+	ld	(_tx_next),hl
+	ret
+L06f83:
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ld	l,34h
+	ld	de,2h
+	call	_task_post_evt_nodata
+	ld	hl,6fb3h
+	ld	(_ram_word_c08e),hl
+	ret
+	.extern	_tx_count
+	.extern	_tx_next
+	.extern	_task_post_evt_nodata
+	.extern	_ram_word_c08e

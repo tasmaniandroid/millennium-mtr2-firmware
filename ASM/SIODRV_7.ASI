@@ -1,0 +1,37 @@
+; SIODRV_7.ASI: b00_gap_708f @ 00:708f (56 B) -- hand-written routine
+_B00_GAP_708F::
+	di
+	ld	a,l
+	and	a,a
+	jr	z,L070b0
+	cp	a,1h
+	jr	z,L0709f
+	ld	a,0bh
+	out0	(3h),a
+	jr	L070a4
+L0709f:
+	ld	a,0ch
+	out0	(3h),a
+L070a4:
+	ld	a,8h
+	out0	(5h),a
+	ld	a,64h
+	out0	(1h),a
+	jr	L070b4
+L070b0:
+	xor	a,a
+	out0	(5h),a
+L070b4:
+	call	_crit_exit_keep_ix
+	ret
+	ld	de,(_ram_word_c080)
+	ld	bc,(_ram_byte_c092)
+	ld	(hl),c
+	inc	hl
+	ld	(hl),b
+	inc	hl
+	ldir
+	ret
+	.extern	_crit_exit_keep_ix
+	.extern	_ram_word_c080
+	.extern	_ram_byte_c092

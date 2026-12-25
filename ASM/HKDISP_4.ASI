@@ -1,0 +1,4 @@
+; HKDISP_4.ASI: hook_call @ 03:5c2c (4 B) -- hand-written routine
+_HOOK_CALL::
+	ld	hl,(_hook_vec_ptr_3)
+	jp	(hl)

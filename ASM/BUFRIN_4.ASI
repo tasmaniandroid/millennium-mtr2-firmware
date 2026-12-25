@@ -1,0 +1,31 @@
+; BUFRIN_4.ASI: ringbuf_push_byte @ 03:62db (55 B) -- hand-written routine
+_RINGBUF_PUSH_BYTE::
+	push	ix
+	push	hl
+	pop	ix
+	ld	a,(ix+3h)
+	cp	a,(ix+2h)
+	jr	z,L0930c
+	jr	c,L0930c
+	ld	b,0h
+	ld	c,4h
+	add	hl,bc
+	ld	c,(ix+1h)
+	add	hl,bc
+	ld	(hl),e
+	inc	(ix+1h)
+	ld	a,(ix+1h)
+	cp	a,(ix+3h)
+	jr	c,L09303
+	ld	(ix+1h),0h
+L09303:
+	inc	(ix+2h)
+	ld	a,0h
+	ld	l,a
+	pop	ix
+	ret
+L0930c:
+	ld	a,0ffh
+	ld	l,a
+	pop	ix
+	ret

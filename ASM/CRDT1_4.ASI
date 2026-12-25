@@ -1,0 +1,46 @@
+; CRDT1_4.ASI: card_t0_ctx_set_send_header @ 5d:5b74 (73 B) -- hand-written routine: ROM: 5d:5b74 (was b5d_gap_5b74)
+; ROM: 5d:5b74 (was b5d_gap_5b74)
+_CARD_T0_CTX_SET_SEND_HEADER::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	(_card_t0_ctx),hl
+	ld	hl,(_card_t0_ctx)
+	ld	de,7h
+	add	hl,de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	de
+	ld	hl,(_card_t0_ctx)
+	ld	c,e
+	ld	b,d
+	ld	de,9h
+	add	hl,de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ld	a,(bc)
+	ld	(de),a
+	ld	hl,(_card_t0_ctx)
+	ld	de,7h
+	add	hl,de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ld	hl,(_card_t0_ctx)
+	ld	c,e
+	ld	b,d
+	ld	de,9h
+	add	hl,de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	de
+	ld	a,(bc)
+	ld	(de),a
+	call	_card_t0_send_header
+	pop	ix
+	ret

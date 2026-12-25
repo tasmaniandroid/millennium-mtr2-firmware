@@ -1,0 +1,110 @@
+ALIASES.TXT -- the -R lines of FW.LNK: an extern spelling bound to the public it names (same symbol in the image)
+
+spelling                           public                             why
+___di                              _irq_disable                       ASMNAME
+___ei_keep                         _crit_exit_keep_ix                 ASMNAME
+___lsub                            __lsub                             ASMNAME
+___uishr                           __uishr                            ASMNAME
+__di                               _irq_disable                       ASMNAME
+__ei_keep                          _crit_exit_keep_ix                 ASMNAME
+__memcpy                           _memcpy                            ASMNAME
+__memset                           _memset                            ASMNAME
+__strlen                           _strlen                            ASMNAME
+_apdu_cmd_dispatch_by_type_alt     _apdu_cmd_dispatch_by_type         <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_apdu_ok_reply_if_sess4_far        _apdu_ok_reply_if_sess4            <x>_far: the module declares its own public extern; ROM-forced stub, no other module references it (the call itself stays direct)
+_apdu_op_ret_0_stub_a_alt          _apdu_op_ret_0_stub_a              <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_apdu_op_ret_bad_arg_stub_a_alt    _apdu_op_ret_bad_arg_stub_a        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_apdu_op_ret_bad_arg_stub_b_alt    _apdu_op_ret_bad_arg_stub_b        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_asci1_configure_alt               _asci1_configure                   <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_asci1_configure_alt2              _asci1_configure                   <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_asci1_set_rate_cfg_alt2           _asci1_set_rate_cfg                <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_bufchain_read_seq_alt             _bufchain_read_seq                 <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_call_dial_reset_decode_alt2       _call_dial_reset_decode            <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_call_digits_display_loop_alt      _call_digits_display_loop          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_call_phase_epilogue_far           _call_phase_epilogue               <x>_far: the module declares its own public extern under this spelling (its declaration here differs from the definition); the call itself stays direct
+_call_tone_state_b_set_flag_alt    _call_tone_state_b_set_flag        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_call_tone_state_b_set_flag_alt2   _call_tone_state_b_set_flag        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_card_asci0_rx_stop_far            _card_asci0_rx_stop                <x>_far: the module declares its own public extern; ROM-forced stub, no other module references it (the call itself stays direct)
+_card_asci0_set_errmask_0x20_far   _card_asci0_set_errmask_0x20       <x>_far: the module declares its own public extern; ROM-forced stub, no other module references it (the call itself stays direct)
+_card_asci0_tx_int_disable_far     _card_asci0_tx_int_disable         <x>_far: the module declares its own public extern; ROM-forced stub, no other module references it (the call itself stays direct)
+_card_asci0_tx_start_far           _card_asci0_tx_start               <x>_far: the module declares its own public extern; ROM-forced stub, no other module references it (the call itself stays direct)
+_card_asci0_tx_stop_far            _card_asci0_tx_stop                <x>_far: the module declares its own public extern; ROM-forced stub, no other module references it (the call itself stays direct)
+_card_cmd_dispatch_f0_alt          _card_cmd_dispatch_f0              <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_card_req_handler_alt              _card_req_handler                  <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_card_seek_alt2                    _card_seek                         <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_card_set_rate_table_ptr_far       _card_set_rate_table_ptr           <x>_far: the module declares its own public extern under this spelling (its declaration here differs from the definition); the call itself stays direct
+_card_task_event_dispatch_alt      _card_task_event_dispatch          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_cdr_summary_by_req_alt            _cdr_summary_by_req                <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_cdr_summary_slot_crc_alt          _cdr_summary_slot_crc              <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_cmd_bus_lock_dispatch_hdlr_alt    _cmd_bus_lock_dispatch_hdlr        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_context_push_alt                  _context_push                      <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_crc16_calc_buf_bank51_alt         _crc16_calc_buf_bank51             <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_cur_tcb_clear_flags6_alt          _cur_tcb_clear_flags6              <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_delay_loop_alt                    _delay_loop                        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_desc_node_acc                     _inc_u16_at                        alias kept (second spelling of the same cell)
+_desc_pool_release_alt             _desc_pool_release                 <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_desc_slot_get_field_0a_alt        _desc_slot_get_field_0a            <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_desc_stamp_now_alt2               _desc_stamp_now                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_desc_vtbl_stub_ff03_5003_alt      _desc_vtbl_stub_ff03_5003          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_desc_vtbl_stub_ff03_5018_alt      _desc_vtbl_stub_ff03_5018          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_desc_vtbl_stub_ff03_502a_alt      _desc_vtbl_stub_ff03_502a          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_desc_vtbl_stub_ff03_503d_alt      _desc_vtbl_stub_ff03_503d          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_dial_class_resolve_flags_alt      _dial_class_resolve_flags          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_display_put_packed_nibbles_alt    _display_put_packed_nibbles        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_dma0_start_mem_xfer_alt           _dma0_start_mem_xfer               <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_dma_block_copy_farmem_alt         _dma_block_copy_farmem             <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_dma_block_copy_farmem_alt2        _dma_block_copy_farmem             <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_dma_block_copy_farmem_far         _dma_block_copy_farmem             <x>_far: the module declares its own public extern under this spelling (its declaration here differs from the definition); the call itself stays direct
+_eeprom_read_words_rel_far         _eeprom_read_words_rel             <x>_far: the module declares its own public extern under this spelling (its declaration here differs from the definition); the call itself stays direct
+_error_report_alt                  _error_report                      <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_event_log_post_alt                _event_log_post                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_event_log_post_alt2               _event_log_post                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_far_b3f_6995                      _desc_pool_release                 declared with another shape than the definition; no usable <x>_alt spelling
+_line_timeout_200tick_check_alt2   _line_timeout_200tick_check        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_lrec_cur_id_if_source_is_1_alt    _lrec_cur_id_if_source_is_1        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_memset_alt                        _memset                            <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_memset_alt2                       _memset                            <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ncc_link_event_alt                _ncc_link_event                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ncc_queue_pending_alt             _ncc_queue_pending                 <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_nibble_unpack_alt                 _nibble_unpack                     <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_nv_cmd_dispatch_alt               _nv_cmd_dispatch                   <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_pchan_b_params_fill_mode2_alt     _pchan_b_params_fill_mode2         <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_pchan_mgr_endpoint_handler_alt    _pchan_mgr_endpoint_handler        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_periph_cmd_arg_dispatch_alt       _periph_cmd_arg_dispatch           <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_periph_task14_clear_notify_alt    _periph_task14_clear_notify        <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_periph_txq_put_char_alt           _periph_txq_put_char               <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_periph_txq_put_char_alt2          _periph_txq_put_char               <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ring_poll_pending_flush_alt       _ring_poll_pending_flush           <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_route_select_by_rate_mode_alt     _route_select_by_rate_mode         <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_rtc_datetime_to_epoch_alt2        _rtc_datetime_to_epoch             <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_slot_find_first_active_alt        _slot_find_first_active            <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_sum8_buf_alt                      _sum8_buf                          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_swap_byte_pair_alt                _swap_byte_pair                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_tariff_amount_to_time_accum_alt   _tariff_amount_to_time_accum       <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_clear_flags_alt              _task_clear_flags                  <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_clear_flags_alt2             _task_clear_flags                  <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_evt_clear_locked_alt         _task_evt_clear_locked             <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_evt_clear_locked_alt2        _task_evt_clear_locked             <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_or_byte6_alt                 _task_or_byte6                     <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_set_flags_alt                _task_set_flags                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_set_flags_alt2               _task_set_flags                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_signal_alt                   _task_signal                       <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_task_signal_alt2                  _task_signal                       <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_tcb_clear_bits_ix9_by_id_alt      _tcb_clear_bits_ix9_by_id          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_tcb_clear_bits_ix9_by_id_alt2     _tcb_clear_bits_ix9_by_id          <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_uart1_rx_ring_put_far             _uart1_rx_ring_put                 <x>_far: the module declares its own public extern; ROM-forced stub, no other module references it (the call itself stays direct)
+_ui_mode_start_dispatch_far        _ui_mode_start_dispatch            <x>_far: the module declares its own public extern under this spelling (its declaration here differs from the definition); the call itself stays direct
+_ui_msg_request_alt                _ui_msg_request                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ui_slot_ctl_alt                   _ui_slot_ctl                       <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ui_slot_ctl_alt2                  _ui_slot_ctl                       <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ui_slot_ctl_post_0x11_alt         _ui_slot_ctl_post_0x11             <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ui_slot_ctl_post_0x11_alt2        _ui_slot_ctl_post_0x11             <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ui_state_set_alt                  _ui_state_set                      <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_ui_task_start_reset_alt           _ui_task_start_reset               <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+_vfd_write_byte_alt2               _vfd_write_byte                    <x>_alt/_altN: a further declared shape of <x> (the module's ROM code was compiled against it; a K&R () declaration means default argument promotions)
+
+Duplicate far-call stub labels (a second public label of the same routine, defined with it; no -R line):
+_uart1_idle_handlers_on_reset      _uart1_install_idle_handlers       DUPCOPY: the ROM has 2 far-call stubs for uart1_install_idle_handlers (00:6ef6); callers spelling this bind the copy at ?
+_hook_noop_at_hw_init              _bank03_stub_ret_6009              DUPCOPY: the ROM has 4 far-call stubs for bank03_stub_ret_6009 (03:6009); callers spelling this bind the copy at 0x497e
+_hook_noop_isr_asci_tail           _bank03_stub_ret_6009              DUPCOPY: the ROM has 4 far-call stubs for bank03_stub_ret_6009 (03:6009); callers spelling this bind the copy at 0x49de
+_hook_noop_isr_dtmf_poll           _bank03_stub_ret_6009              DUPCOPY: the ROM has 4 far-call stubs for bank03_stub_ret_6009 (03:6009); callers spelling this bind the copy at 0x49e4

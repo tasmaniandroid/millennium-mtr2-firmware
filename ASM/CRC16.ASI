@@ -1,0 +1,10 @@
+; CRC16.ASI: b03_add_e_ixptr_6226 @ 03:6226 (8 B) -- hand-written routine: bank 03 6226-622d, 8 B)  hand-asm, transcribed the transcription step
+;------------------------------------------------------------------------------
+; b03_add_e_ixptr_6226  (bank 03 6226-622d, 8 B)  hand-asm, transcribed the transcription step
+; Local labels L03<addr> = branch targets; calls resolve via the labels tables.
+;------------------------------------------------------------------------------
+_B03_ADD_E_IXPTR_6226::
+	ld	a,(ix+0h)
+	add	a,e
+	ld	(ix+0h),a
+	ret

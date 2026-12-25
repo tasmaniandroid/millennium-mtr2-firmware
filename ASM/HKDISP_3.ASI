@@ -1,0 +1,691 @@
+; HKDISP_3.ASI: b03_gap_5662 @ 03:5662 (1482 B) -- hand-written routine
+_B03_GAP_5662::
+	ret
+	and	a,70h
+	jp	nz,L0867b
+	ld	a,e
+	cp	a,2h
+	jr	z,L086a3
+	cp	a,1h
+	jr	z,L0869b
+	cp	a,4h
+	jp	z,L08a3c
+	cp	a,18h
+	jp	z,L0867c
+L0867b:
+	ret
+L0867c:
+	ld	hl,5a3bh
+	ld	(_hook_vec_ptr_2),hl
+	ld	hl,5586h
+	ld	(_hook_vec_ptr_1),hl
+	ld	a,4h
+	ld	(_b4e_event_flag_c23d),a
+	ld	a,3h
+	ld	(_ram_u8_c236),a
+	ld	l,29h
+	ld	de,2h
+	call	_task_post_evt_nodata
+	ret
+L0869b:
+	ld	hl,80h
+	ld	(_ram_u16_c21f),hl
+	jr	L086a9
+L086a3:
+	ld	hl,400h
+	ld	(_ram_u16_c21f),hl
+L086a9:
+	xor	a,a
+	ld	(_ram_u8_c21d),a
+	ld	(_ram_u8_c21e),a
+	ld	(_b4e_event_flag_c23d),a
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,(_ram_u16_c20f)
+	ld	(_ram_u16_c219),hl
+	ld	hl,56cch
+	ld	(_hook_vec_ptr_1),hl
+	ld	hl,56e4h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	ld	e,15h
+	call	L08adf
+	ld	hl,1770h
+	ld	(_hook_countdown),hl
+	ld	hl,5a88h
+	ld	(_hook_vec_ptr_1),hl
+	ld	hl,5663h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	hl,(_ram_u16_c219)
+	ld	(hl),e
+	ld	hl,5760h
+	ld	(_hook_vec_ptr_2),hl
+	ld	a,e
+	dec	a
+	ld	hl,0c23bh
+	cp	a,(hl)
+	jr	z,L08702
+	ld	a,e
+	cp	a,(hl)
+	jr	z,L08720
+	jp	L0870d
+L08702:
+	ld	a,e
+	ld	(_ram_u8_c23c),a
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ret
+L0870d:
+	ld	a,(_ram_u8_c23f)
+	inc	a
+	ld	(_ram_u8_c23f),a
+	ld	hl,(_ram_u16_c21f)
+	inc	hl
+	inc	hl
+	inc	hl
+	ld	(_ram_u16_c21f),hl
+	jp	L08819
+L08720:
+	ld	hl,(_ram_u16_c21f)
+	inc	hl
+	inc	hl
+	inc	hl
+	ld	(_ram_u16_c21f),hl
+	ld	hl,(_ram_u16_c20f)
+	ld	(_ram_u16_c219),hl
+	ld	hl,5736h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,(_ram_u16_c21f)
+	dec	hl
+	ld	(_ram_u16_c21f),hl
+	ld	a,l
+	or	a,h
+	jr	z,L08748
+	ret
+L08748:
+	ld	e,6h
+	call	L08adf
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,5acdh
+	ld	(_hook_vec_ptr_1),hl
+	ld	hl,5663h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	a,e
+	cpl
+	ld	hl,(_ram_u16_c219)
+	cp	a,(hl)
+	jr	z,L0877c
+	ld	a,(_ram_u8_c23f)
+	inc	a
+	ld	(_ram_u8_c23f),a
+	ld	hl,(_ram_u16_c21f)
+	inc	hl
+	inc	hl
+	jp	L08819
+L0877c:
+	xor	a,a
+	ld	(_ram_u8_c235),a
+	ld	hl,(_ram_u16_c22f)
+	ld	(_hook_vec_ptr_2),hl
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	a,e
+	cp	a,1ah
+	jr	z,L087f8
+	ld	bc,(_ram_u16_c219)
+	ld	hl,0c20dh
+	or	a,a
+	sbc	hl,bc
+	jr	c,L087aa
+	jr	z,L087aa
+	ld	hl,(_ram_u16_c219)
+	jr	L087b9
+L087aa:
+	ld	hl,0c20bh
+	ld	bc,(_ram_u16_c211)
+	or	a,a
+	sbc	hl,bc
+	jr	z,L08812
+	ld	hl,0c20bh
+L087b9:
+	ld	a,e
+	ld	(_ram_u16_c227+1),a
+	ld	(hl),e
+	inc	hl
+	ld	(_ram_u16_c219),hl
+	ld	bc,(_ram_u16_c211)
+	or	a,a
+	sbc	hl,bc
+	jp	z,L08812
+	ld	ix,0c21dh
+	call	_crc16_update_byte_tbl4660
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,(_ram_u16_c21f)
+	dec	hl
+	ld	(_ram_u16_c21f),hl
+	ld	a,l
+	or	a,h
+	jr	z,L087eb
+	ld	hl,5858h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+L087eb:
+	ld	hl,5858h
+	ld	(_ram_u16_c22d),hl
+L087f1:
+	ld	hl,5965h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+L087f8:
+	ld	e,e
+	ld	ix,0c21dh
+	call	_crc16_update_byte_tbl4660
+	ld	hl,(_ram_u16_c21f)
+	dec	hl
+	ld	(_ram_u16_c21f),hl
+	ld	a,l
+	or	a,h
+	jr	z,L087f1
+	ld	hl,590dh
+	ld	(_hook_vec_ptr_2),hl
+	ret
+L08812:
+	ld	hl,(_ram_u16_c21f)
+	inc	hl
+	ld	(_ram_u16_c21f),hl
+L08819:
+	ld	hl,(_ram_u16_c20f)
+	ld	(_ram_u16_c219),hl
+	ld	hl,5826h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,(_ram_u16_c21f)
+	dec	hl
+	ld	(_ram_u16_c21f),hl
+	ld	a,l
+	or	a,h
+	jr	z,L08838
+	ret
+L08838:
+	ld	a,(_ram_u8_c23f)
+	cp	a,4h
+	jp	z,L08a06
+	ld	e,15h
+	call	L08adf
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,5acdh
+	ld	(_hook_vec_ptr_1),hl
+	ld	hl,5663h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	a,e
+	ld	(_ram_u16_c227),a
+	ld	hl,(_ram_u16_c219)
+	ld	(hl),e
+	inc	hl
+	ld	(_ram_u16_c219),hl
+	ld	bc,(_ram_u16_c211)
+	or	a,a
+	sbc	hl,bc
+	jp	z,L08812
+	ld	ix,0c21dh
+	call	_crc16_update_byte_tbl4660
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,(_ram_u16_c227)
+	dec	hl
+	dec	hl
+	ld	(_ram_u16_c227),hl
+	ld	hl,(_ram_u16_c21f)
+	dec	hl
+	ld	(_ram_u16_c21f),hl
+	ld	a,l
+	or	a,h
+	jr	z,L0889a
+	ld	hl,58a7h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+L0889a:
+	ld	hl,58a7h
+	ld	(_ram_u16_c22d),hl
+	ld	hl,5965h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	hl,(_ram_u16_c219)
+	ld	(hl),e
+	inc	hl
+	ld	(_ram_u16_c219),hl
+	ld	bc,(_ram_u16_c211)
+	or	a,a
+	sbc	hl,bc
+	jp	z,L08812
+	ld	ix,0c21dh
+	call	_crc16_update_byte_tbl4660
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,(_ram_u16_c21f)
+	dec	hl
+	ld	(_ram_u16_c21f),hl
+	ld	a,l
+	or	a,h
+	jr	z,L088f0
+	ld	hl,(_ram_u16_c227)
+	dec	hl
+	ld	(_ram_u16_c227),hl
+	ld	a,l
+	or	a,h
+	jr	z,L088e2
+	ret
+L088e2:
+	ld	a,(_ram_u8_c235)
+	inc	a
+	ld	(_ram_u8_c235),a
+	ld	hl,578dh
+	ld	(_hook_vec_ptr_2),hl
+	ret
+L088f0:
+	ld	hl,(_ram_u16_c227)
+	dec	hl
+	ld	(_ram_u16_c227),hl
+	ld	a,l
+	or	a,h
+	jr	z,L08900
+	ld	hl,58a7h
+	jr	L08903
+L08900:
+	ld	hl,578dh
+L08903:
+	ld	(_ram_u16_c22d),hl
+	ld	hl,5965h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	ix,0c21dh
+	call	_crc16_update_byte_tbl4660
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,(_ram_u16_c21f)
+	dec	hl
+	ld	(_ram_u16_c21f),hl
+	ld	a,l
+	or	a,h
+	jr	z,L0892b
+	ret
+L0892b:
+	ld	hl,5965h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	hl,(_ram_u16_c219)
+	ld	(hl),e
+	inc	hl
+	ld	(_ram_u16_c219),hl
+	ld	ix,0c21dh
+	call	_crc16_update_byte_tbl4660
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,(_ram_u16_c21f)
+	dec	hl
+	ld	(_ram_u16_c21f),hl
+	ld	a,l
+	or	a,h
+	jr	z,L08958
+	ret
+L08958:
+	ld	hl,58a7h
+	ld	(_ram_u16_c22d),hl
+	ld	hl,5965h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	hl,(_ram_u16_c219)
+	ld	(hl),e
+	ld	hl,597bh
+	ld	(_hook_vec_ptr_2),hl
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ret
+	and	a,70h
+	jp	nz,L08812
+	ld	ix,0c21dh
+	ld	l,(ix+0h)
+	ld	h,(ix+1h)
+	ld	ix,(_ram_u16_c219)
+	ld	b,(ix+0h)
+	ld	c,e
+	xor	a,a
+	sbc	hl,bc
+	jr	nz,L089e3
+	ld	e,6h
+	call	L08adf
+	ld	hl,5663h
+	ld	(_hook_vec_ptr_2),hl
+	ld	hl,(_ram_u16_c219)
+	ld	(_ram_u16_c20f),hl
+	ld	hl,(_ram_u16_c231)
+	ld	d,0h
+	ld	a,(_ram_u8_c235)
+	ld	e,a
+	add	hl,de
+	ld	(_ram_u16_c231),hl
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,5acdh
+	ld	(_hook_vec_ptr_1),hl
+	ld	hl,(_ram_u16_c219)
+	ld	(_ram_u16_c20f),hl
+	xor	a,a
+	ld	(_ram_u8_c23e),a
+	ld	(_ram_u8_c23f),a
+	ld	a,(_ram_u8_c23c)
+	ld	(_ram_u8_c23b),a
+	ld	hl,(_ram_u16_c22d)
+	ld	(_ram_u16_c22f),hl
+	ld	l,29h
+	ld	de,2h
+	call	_task_post_evt_nodata
+	ret
+L089e3:
+	ld	a,(_ram_u8_c23e)
+	inc	a
+	ld	(_ram_u8_c23e),a
+	cp	a,4h
+	jr	z,L08a06
+	ld	e,15h
+	call	L08adf
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,5acdh
+	ld	(_hook_vec_ptr_1),hl
+	ld	hl,5663h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+L08a06:
+	ld	e,18h
+	call	L08adf
+	ld	hl,12ch
+	ld	(_hook_countdown),hl
+	ld	hl,5a1eh
+	ld	(_hook_vec_ptr_1),hl
+	ld	hl,5663h
+	ld	(_hook_vec_ptr_2),hl
+	ret
+	ld	hl,5586h
+	ld	(_hook_vec_ptr_1),hl
+	xor	a,a
+	ld	(_ram_u8_c23e),a
+	ld	a,3h
+	ld	(_ram_u8_c236),a
+	ld	a,4h
+	ld	(_b4e_event_flag_c23d),a
+	ld	l,29h
+	ld	de,2h
+	call	_task_post_evt_nodata
+	ret
+	ret
+L08a3c:
+	in0	a,(5h)
+	or	a,1h
+	and	a,0fbh
+	out0	(5h),a
+	ld	a,6h
+	out0	(7h),a
+	ld	hl,5a52h
+	ld	(_hook_vec_ptr_3),hl
+	ret
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ld	hl,5a3bh
+	ld	(_hook_vec_ptr_2),hl
+	ld	hl,5c21h
+	ld	(_hook_vec_ptr_3),hl
+	xor	a,a
+	out0	(5h),a
+	ld	hl,12ch
+	ld	(_hook_countdown),hl
+	ld	hl,5a79h
+	ld	(_hook_vec_ptr_1),hl
+	ret
+	ld	hl,5586h
+	ld	(_hook_vec_ptr_1),hl
+	call	_ret_stub_b4e_730b
+	ld	a,3h
+	ld	(_ram_u8_c236),a
+	ret
+	in0	a,(5h)
+	or	a,1h
+	and	a,0fbh
+	out0	(5h),a
+	ld	a,18h
+	out0	(7h),a
+	ld	hl,5aaah
+	ld	(_hook_vec_ptr_3),hl
+	ld	hl,12ch
+	ld	(_hook_countdown),hl
+	ld	hl,5aaah
+	ld	(_hook_vec_ptr_1),hl
+	ret
+	ld	hl,5586h
+	ld	(_hook_vec_ptr_1),hl
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ld	a,3h
+	ld	(_ram_u8_c236),a
+	ld	a,4h
+	ld	(_b4e_event_flag_c23d),a
+	ld	l,29h
+	ld	de,2h
+	call	_task_post_evt_nodata
+	ret
+	ld	e,15h
+	call	L08adf
+	ld	hl,1770h
+	ld	(_hook_countdown),hl
+	ld	hl,5a88h
+	ld	(_hook_vec_ptr_1),hl
+	ret
+L08adf:
+	in0	a,(5h)
+	or	a,1h
+	and	a,0fbh
+	out0	(5h),a
+	ld	a,e
+	out0	(7h),a
+	ld	hl,5af4h
+	ld	(_hook_vec_ptr_3),hl
+	ret
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ld	hl,5c21h
+	ld	(_hook_vec_ptr_3),hl
+	ret
+_L_03_5B05::
+	ld	a,(_ram_u8_c236)
+	cp	a,2h
+	jr	z,L08b4e
+	ld	a,1h
+	ld	(_ram_u8_c236),a
+	ld	hl,0c20bh
+	ld	(_b4e_txq_write_ptr),hl
+	ld	(_b4e_txq_read_ptr),hl
+	ld	de,2h
+	add	hl,de
+	ld	(_b4e_txq_write_mark),hl
+	ld	hl,0h
+	ld	(_b4e_txq_pending_bytes),hl
+	ld	hl,5be8h
+	ld	(_hook_vec_ptr_2),hl
+	ld	hl,0bb8h
+	ld	(_hook_countdown),hl
+	ld	hl,5b9ch
+	ld	(_hook_vec_ptr_1),hl
+	ld	a,1h
+	ld	(_ram_u8_c23b),a
+	ld	a,8h
+	out0	(5h),a
+	ld	a,64h
+	out0	(1h),a
+	ld	a,0ch
+	out0	(3h),a
+	ret
+L08b4e:
+	ld	a,1h
+	ret
+_L_03_5B51::
+	ld	(_ram_u16_c21f),hl
+	ld	(_ram_u16_c225),hl
+	ex	de,hl
+	ld	hl,(_b4e_txq_read_ptr)
+	ld	(_ram_u16_c21b),hl
+	xor	a,a
+	ld	(_b4e_state_c239),a
+	ld	a,3h
+	ld	(_ram_u8_c23a),a
+	call	L08b70
+	di
+	call	L08c0c
+	ei
+	ret
+L08b70:
+	ld	de,(_ram_u16_c21f)
+	ld	hl,80h
+	or	a,a
+	sbc	hl,de
+	jr	nc,L08b92
+	jr	z,L08b92
+	ld	hl,5c3ch
+	ld	(_hook_vec_ptr_3),hl
+	ld	hl,400h
+	ld	de,(_ram_u16_c21f)
+	xor	a,a
+	sbc	hl,de
+	ld	(_ram_u16_c221),hl
+	ret
+L08b92:
+	ld	(_ram_u16_c221),hl
+	ld	hl,5c30h
+	ld	(_hook_vec_ptr_3),hl
+	ret
+	ld	a,3h
+	ld	(_ram_u8_c236),a
+	ld	hl,5a3bh
+	ld	(_hook_vec_ptr_2),hl
+	in0	a,(5h)
+	or	a,1h
+	and	a,0fbh
+	out0	(5h),a
+	ld	a,18h
+	out0	(7h),a
+	ld	hl,5bbdh
+	ld	(_hook_vec_ptr_3),hl
+	ret
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ld	hl,12ch
+	ld	(_hook_countdown),hl
+	ld	hl,5bd4h
+	ld	(_hook_vec_ptr_1),hl
+	ret
+	ld	hl,5586h
+	ld	(_hook_vec_ptr_1),hl
+	ld	a,1h
+	ld	(_b4e_state_c239),a
+	ld	l,29h
+	ld	de,20h
+	call	_task_post_evt_nodata
+	ret
+	and	a,70h
+	jp	nz,L08c0b
+	ld	a,e
+	cp	a,43h
+	jr	z,L08bf3
+	ret
+L08bf3:
+	ld	hl,5a3bh
+	ld	(_hook_vec_ptr_2),hl
+	ld	hl,5586h
+	ld	(_hook_vec_ptr_1),hl
+	xor	a,a
+	ld	(_b4e_state_c239),a
+	ld	l,29h
+	ld	de,20h
+	call	_task_post_evt_nodata
+L08c0b:
+	ret
+L08c0c:
+	in0	a,(5h)
+	or	a,1h
+	and	a,0fbh
+	out0	(5h),a
+	xor	a,a
+	ld	(_ram_u8_c21d),a
+	ld	(_ram_u8_c21e),a
+	ld	hl,(_hook_vec_ptr_3)
+	jp	(hl)
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ret
+	.extern	_b4e_event_flag_c23d
+	.extern	_ram_u8_c236
+	.extern	_task_post_evt_nodata
+	.extern	_ram_u16_c21f
+	.extern	_ram_u8_c21d
+	.extern	_ram_u8_c21e
+	.extern	_hook_countdown
+	.extern	_ram_u16_c20f
+	.extern	_ram_u16_c219
+	.extern	_ram_u8_c23c
+	.extern	_ram_u8_c23f
+	.extern	_ram_u8_c235
+	.extern	_ram_u16_c22f
+	.extern	_ram_u16_c211
+	.extern	_crc16_update_byte_tbl4660
+	.extern	_ram_u16_c22d
+	.extern	_ram_u16_c227
+	.extern	_ram_u16_c231
+	.extern	_ram_u8_c23e
+	.extern	_ram_u8_c23b
+	.extern	_ret_stub_b4e_730b
+	.extern	_b4e_txq_write_ptr
+	.extern	_b4e_txq_read_ptr
+	.extern	_b4e_txq_write_mark
+	.extern	_b4e_txq_pending_bytes
+	.extern	_ram_u16_c225
+	.extern	_ram_u16_c21b
+	.extern	_b4e_state_c239
+	.extern	_ram_u8_c23a
+	.extern	_ram_u16_c221

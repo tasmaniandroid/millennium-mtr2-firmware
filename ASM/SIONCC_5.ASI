@@ -1,0 +1,14 @@
+; SIONCC_5.ASI: ncc_rx_err_post_code7 @ 03:5284 (19 B) -- hand-written routine: ROM: 03:5284 (was b03_gap_5284)
+; ROM: 03:5284 (was b03_gap_5284)
+_NCC_RX_ERR_POST_CODE7::
+	ld	l,5h
+	ld	de,10h
+	call	_task_post_data_noevt
+	ld	a,7h
+	ld	(_ncc_rx_error_code),a
+	ld	b,80h
+	jp	X50f4
+	ret
+	.extern	_task_post_data_noevt
+	.extern	_ncc_rx_error_code
+	.extern	X50f4

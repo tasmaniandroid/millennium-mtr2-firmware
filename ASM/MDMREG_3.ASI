@@ -1,0 +1,11 @@
+; MDMREG_3.ASI: modem_opt_write @ 03:6373 (15 B) -- hand-written routine
+_MODEM_OPT_WRITE::
+	ld	a,(_dla_handoff_pending_b+1)
+	and	a,2h
+	jr	z,L09381
+	ld	e,4h
+	ld	l,4h
+	call	_MODEM_REG_WRITE
+L09381:
+	ret
+	.extern	_dla_handoff_pending_b

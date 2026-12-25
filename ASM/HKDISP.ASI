@@ -1,0 +1,103 @@
+; HKDISP.ASI: b03_gap_5587 @ 03:5587 (200 B) -- hand-written routine
+_B03_GAP_5587::
+	ld	a,(_ram_u8_c236)
+	cp	a,1h
+	jr	z,L085f0
+	ld	a,2h
+	ld	(_ram_u8_c236),a
+	ld	hl,(_ram_u16_c20f)
+	ld	(_ram_u16_c219),hl
+	ld	hl,0h
+	ld	(_ram_u16_c231),hl
+	ld	a,3h
+	ld	(_ram_u8_c23a),a
+	xor	a,a
+	ld	(_ram_u8_c23e),a
+	ld	(_ram_u8_c23f),a
+	ld	(_ram_u8_c235),a
+	di
+	ld	a,8h
+	out0	(5h),a
+	ld	a,64h
+	out0	(1h),a
+	ld	a,0ch
+	out0	(3h),a
+	ei
+L085bf:
+	di
+	ld	a,43h
+	out0	(7h),a
+	ld	hl,5663h
+	ld	(_hook_vec_ptr_2),hl
+	xor	a,a
+	ld	(_b4e_event_flag_c23d),a
+	ld	(_ram_u8_c23b),a
+	ld	hl,3e8h
+	ld	(_hook_countdown),hl
+	ld	hl,55f3h
+	ld	(_hook_vec_ptr_1),hl
+	ld	hl,578dh
+	ld	(_ram_u16_c22d),hl
+	ld	(_ram_u16_c22f),hl
+	ld	hl,0h
+	ld	(_ram_u16_c227),hl
+	xor	a,a
+	ei
+	ret
+L085f0:
+	ld	a,1h
+	ret
+	ld	a,(_ram_u8_c23a)
+	or	a,a
+	jr	z,L085ff
+	dec	a
+	ld	(_ram_u8_c23a),a
+	jr	nz,L085bf
+L085ff:
+	in0	a,(5h)
+	or	a,1h
+	and	a,0fbh
+	out0	(5h),a
+	ld	a,18h
+	out0	(7h),a
+	ld	hl,562ch
+	ld	(_hook_vec_ptr_3),hl
+	ret
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ld	hl,12ch
+	ld	(_hook_countdown),hl
+	ld	hl,562ch
+	ld	(_hook_vec_ptr_1),hl
+	ret
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ld	hl,5586h
+	ld	(_hook_vec_ptr_1),hl
+	ld	a,3h
+	ld	(_ram_u8_c236),a
+	ld	a,4h
+	ld	(_b4e_event_flag_c23d),a
+	ld	l,29h
+	ld	de,2h
+	call	_task_post_evt_nodata
+	ret
+	.extern	_ram_u8_c236
+	.extern	_ram_u16_c20f
+	.extern	_ram_u16_c219
+	.extern	_ram_u16_c231
+	.extern	_ram_u8_c23a
+	.extern	_ram_u8_c23e
+	.extern	_ram_u8_c23f
+	.extern	_ram_u8_c235
+	.extern	_b4e_event_flag_c23d
+	.extern	_ram_u8_c23b
+	.extern	_hook_countdown
+	.extern	_ram_u16_c22d
+	.extern	_ram_u16_c22f
+	.extern	_ram_u16_c227
+	.extern	_task_post_evt_nodata

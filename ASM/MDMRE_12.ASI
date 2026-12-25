@@ -1,0 +1,9 @@
+; MDMRE_12.ASI: modem_set_mode_5b @ 03:63ec (15 B) -- hand-written routine
+_MODEM_SET_MODE_5B::
+	ld	e,88h
+	ld	l,1h
+	call	_MODEM_REG_WRITE
+	ld	e,5bh
+	ld	l,0h
+	call	_MODEM_REG_WRITE
+	ret

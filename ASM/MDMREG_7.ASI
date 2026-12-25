@@ -1,0 +1,9 @@
+; MDMREG_7.ASI: modem_set_transmit @ 03:63a1 (15 B) -- hand-written routine
+_MODEM_SET_TRANSMIT::
+	ld	e,88h
+	ld	l,1h
+	call	_MODEM_REG_WRITE
+	ld	e,1bh
+	ld	l,0h
+	call	_MODEM_REG_WRITE
+	ret

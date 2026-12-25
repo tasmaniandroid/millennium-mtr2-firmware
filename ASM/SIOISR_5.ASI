@@ -1,0 +1,18 @@
+; SIOISR_5.ASI: b00_gap_6ec0 @ 00:6ec0 (37 B) -- hand-written routine: (entry label _b00_gap_6ec0:: and the final ret come from the C wrapper)
+; (entry label _b00_gap_6ec0:: and the final ret come from the C wrapper)
+	call	_modem_asci1_tx_next_byte
+	ret
+	call	_hook_call
+	ret
+	call	_asci1_tx_next_byte
+	ret
+	di
+	ld	hl,6ea4h
+	ld	(_asci1_rx_vec_c052),hl
+	ei
+	ret
+	ld	hl,6ec4h
+	ld	(_asci1_tx_vec_c054),hl
+	ld	hl,6each
+	ld	(_asci1_rx_vec_c052),hl
+	call	_hook_table_init_default

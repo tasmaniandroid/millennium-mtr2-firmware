@@ -1,0 +1,73 @@
+; SIONCC_8.ASI: crc16_table_calc @ 03:52cf (117 B) -- hand-written routine: bank 03 52cf-5343, 117 B)  hand-asm, transcribed the transcription step
+;------------------------------------------------------------------------------
+; crc16_table_calc  (bank 03 52cf-5343, 117 B)  hand-asm, transcribed the transcription step
+; Local labels L03<addr> = branch targets; calls resolve via the labels tables.
+;------------------------------------------------------------------------------
+_CRC16_TABLE_CALC::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	ld	c,(ix+8h)
+	ld	b,(ix+9h)
+	pop	ix
+	push	ix
+	push	bc
+	push	de
+	pop	ix
+	ld	bc,0h
+L0352ee:
+	push	hl
+	ld	a,(ix+0h)
+	inc	ix
+	xor	c
+	ld	l,a
+	ld	h,0h
+	add	hl,hl
+	ld	de,_crc16_arc_tbl
+	add	hl,de
+	ld	a,(hl)
+	xor	b
+	ld	c,a
+	inc	hl
+	ld	b,(hl)
+	pop	hl
+	ld	de,1h
+	xor	a
+	sbc	hl,de
+	jr	nz,L0352ee
+	pop	hl
+	pop	ix
+	ld	(hl),c
+	ld	a,(hl)
+	sub	c
+	jr	nz,L035317
+	inc	hl
+	ld	(hl),b
+	ld	a,(hl)
+	sub	b
+L035317:
+	ld	hl,0h
+	ld	l,a
+	ret
+	; --- next entry / block after an unconditional transfer (no branch target in this row; entered from another row or the home bank) ---
+E03531c:
+_CRC16_TABLE_CALC_ACCUM::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	ld	c,(ix+8h)
+	ld	b,(ix+9h)
+	pop	ix
+	push	ix
+	push	bc
+	push	bc
+	pop	ix
+	ld	c,(ix+0h)
+	ld	b,(ix+1h)
+	push	de
+	pop	ix
+	jp	L0352ee

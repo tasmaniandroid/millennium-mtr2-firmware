@@ -1,0 +1,28 @@
+; BUFRIN_2.ASI: ringbuf_pop_byte @ 03:6298 (51 B) -- hand-written routine
+_RINGBUF_POP_BYTE::
+	push	ix
+	push	hl
+	pop	ix
+	ld	a,(ix+2h)
+	cp	a,0h
+	jr	z,L092c5
+	ld	b,0h
+	ld	c,4h
+	add	hl,bc
+	ld	c,(ix+0h)
+	add	hl,bc
+	inc	(ix+0h)
+	ld	a,(ix+0h)
+	cp	a,(ix+3h)
+	jr	c,L092bc
+	ld	(ix+0h),0h
+L092bc:
+	ld	l,(hl)
+	ld	h,0h
+	dec	(ix+2h)
+	pop	ix
+	ret
+L092c5:
+	ld	hl,0ffffh
+	pop	ix
+	ret

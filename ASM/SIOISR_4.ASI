@@ -1,0 +1,4 @@
+; SIOISR_4.ASI: asci_rx_hook_call @ 00:6ebc (4 B) -- hand-written routine
+_ASCI_RX_HOOK_CALL::
+	ld	hl,(_asci1_tx_vec_c054)
+	jp	(hl)

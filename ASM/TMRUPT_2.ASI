@@ -1,0 +1,8 @@
+; TMRUPT_2.ASI: eeprom_commit_delay @ 00:63fa (9 B) -- hand-written routine
+_EEPROM_COMMIT_DELAY::
+	di
+	ld	hl,7d0h
+	call	X6403
+	ei
+	ret
+	.extern	X6403

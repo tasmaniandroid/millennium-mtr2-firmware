@@ -1,0 +1,37 @@
+; BUFRING.ASI: b03_gap_6258 @ 03:6258 (64 B) -- hand-written routine
+_B03_GAP_6258::
+	ld	a,(ix+0h)
+	xor	a,e
+	ld	l,a
+	ld	h,0h
+	add	hl,hl
+	ld	bc,6026h
+	add	hl,bc
+	ld	a,(ix+1h)
+	ld	b,(hl)
+	xor	a,b
+	ld	(ix+0h),a
+	inc	hl
+	ld	a,(hl)
+	ld	(ix+1h),a
+	ret
+_RING_HAS_ROOM_U8::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	pop	ix
+	push	ix
+	push	hl
+	pop	ix
+	ld	a,(ix+3h)
+	sub	a,(ix+2h)
+	pop	ix
+	cp	a,e
+	ld	a,0h
+	ld	l,a
+	ret	nc
+	ld	a,0ffh
+	ld	l,a
+	ret

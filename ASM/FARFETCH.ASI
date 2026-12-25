@@ -1,0 +1,52 @@
+; FARFETCH.ASI: dma0_start_2byte_xfer @ 60:67c6 (109 B) -- hand-written routine: ROM: 60:67c6 (was b60_gap_67c6)
+; ROM: 60:67c6 (was b60_gap_67c6)
+_DMA0_START_2BYTE_XFER::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	b,2h
+	xor	a,a
+	jr	L667e1
+_DMA0_START_TO_E::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	b,(ix+8h)
+	ld	a,(ix+9h)
+L667e1:
+	out0	(26h),b
+	out0	(27h),a
+	di
+	ld	a,2h
+	out0	(31h),a
+	ld	a,(ix+4h)
+	out0	(23h),a
+	ld	a,(ix+5h)
+	out0	(24h),a
+	ld	a,0eh
+	out0	(25h),a
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	ld	hl,(_phys_ram_base)
+	add	hl,de
+	out0	(20h),l
+	out0	(21h),h
+	ld	a,(X1ab)
+	adc	a,0h
+	out0	(22h),a
+	in0	a,(30h)
+	and	a,0abh
+	or	a,44h
+	out0	(30h),a
+	ei
+	pop	ix
+	ret
+_DMA0_START_2BYTE_COPY::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	b,2h
+	xor	a,a
+	ld	c,1h
+	jr	_DMA0_START_MEM_XFER_TAIL
+	.extern	X1ab

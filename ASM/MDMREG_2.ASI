@@ -1,0 +1,23 @@
+; MDMREG_2.ASI: modem_regs_init_full @ 03:6348 (43 B) -- hand-written routine
+_MODEM_REGS_INIT_FULL::
+	ld	a,(_dla_handoff_pending_b+1)
+	and	a,2h
+	jr	z,X6381
+	ld	e,19h
+	ld	l,0h
+	call	_MODEM_REG_WRITE
+	ld	e,8h
+	ld	l,1h
+	call	_MODEM_REG_WRITE
+	ld	e,80h
+	ld	l,3h
+	call	_MODEM_REG_WRITE
+	ld	e,2ch
+	ld	l,4h
+	call	_MODEM_REG_WRITE
+	ld	e,2h
+	ld	l,5h
+	call	_MODEM_REG_WRITE
+	ret
+	.extern	_dla_handoff_pending_b
+	.extern	X6381

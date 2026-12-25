@@ -1,0 +1,17 @@
+; SIONCC_7.ASI: crc16_update_byte @ 03:52b5 (26 B) -- hand-written routine
+_CRC16_UPDATE_BYTE::
+	ld	a,(ix+0h)
+	xor	a,e
+	ld	l,a
+	ld	h,0h
+	add	hl,hl
+	ld	bc,5344h
+	add	hl,bc
+	ld	a,(ix+1h)
+	ld	b,(hl)
+	xor	a,b
+	ld	(ix+0h),a
+	inc	hl
+	ld	a,(hl)
+	ld	(ix+1h),a
+	ret

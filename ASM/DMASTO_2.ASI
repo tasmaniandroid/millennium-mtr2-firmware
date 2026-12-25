@@ -1,0 +1,13 @@
+; DMASTO_2.ASI: dma1_stop_post @ 03:6944 (22 B) -- hand-written routine
+_DMA1_STOP_POST::
+	call	_isr_enter_save_regs
+	in0	A,(30h)
+	and	a,57h
+	out0	(30h),A
+	ld	L,16h
+	ld	DE,10h
+	call	_task_post_evt_nodata
+	jp	_isr_exit_restore_regs
+	.extern	_isr_enter_save_regs
+	.extern	_task_post_evt_nodata
+	.extern	_isr_exit_restore_regs

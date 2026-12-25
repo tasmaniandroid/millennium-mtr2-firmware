@@ -1,0 +1,24 @@
+; SIOISR1.ASI: asci_stat1_isr @ 00:6e7d (27 B) -- hand-written routine
+	.extern	_bank03_stub_ret_6009
+	.extern	_asci1_rx_isr_byte
+	.extern	_asci1_tx_next_byte
+	.extern	_ncc_rx_parse_byte
+	.extern	_modem_asci1_tx_next_byte
+	.extern	_hook_table_init_default
+	.extern	_asci1_isr_hook_dispatch
+	.extern	_hook_call
+_ASCI_STAT1_ISR::
+	call	_isr_enter_save_regs
+	in0	a,(5h)
+	ld	e,a
+	and	a,0f0h
+	jr	z,L06e8b
+	call	_ASCI_ERR_HOOK_CALL
+L06e8b:
+	in0	a,(5h)
+	and	a,3h
+	cp	a,3h
+	call	z,_ASCI_RX_HOOK_CALL
+	jp	_isr_exit_restore_regs
+	.extern	_isr_enter_save_regs
+	.extern	_isr_exit_restore_regs

@@ -1,0 +1,114 @@
+; CFGEEP.ASI: eeprom_read_words @ 06:78f6 (201 B) -- hand-written routine: ROM: 06:78f6 (was b06_gap_78f6)
+; ROM: 06:78f6 (was b06_gap_78f6)
+_EEPROM_READ_WORDS::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	pop	ix
+	ld	a,e
+	inc	a
+	and	a,0feh
+	ld	b,a
+	ld	c,0h
+	jr	L0d925
+_EEPROM_READ_WORDS_REL::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	pop	ix
+	ld	d,0h
+	add	hl,de
+	ld	b,2h
+	ld	c,e
+L0d925:
+	ex	de,hl
+L0d926:
+	push	bc
+	ld	a,80h
+	call	_EEPROM_SEND_CMD
+	di
+	ld	a,(_port41_out_shadow)
+	and	a,0feh
+	ld	(_port41_out_shadow),a
+	out0	(41h),a
+	ld	b,11h
+	ld	hl,0h
+L0d93d:
+	in0	a,(40h)
+	rrca
+	rrca
+	rrca
+	rrca
+	adc	hl,hl
+	call	_eeprom_clock_bit
+	dec	b
+	jr	nz,L0d93d
+	call	_EEPROM_DESELECT
+	ld	a,h
+	ld	(de),a
+	inc	de
+	ld	a,l
+	ld	(de),a
+	inc	de
+	pop	bc
+	inc	c
+	inc	c
+	dec	b
+	dec	b
+	jp	nz,L0d926
+	ret
+	ld	a,l
+	and	a,a
+	jr	nz,L0d975
+	ld	a,30h
+	ld	c,0h
+	call	_EEPROM_SEND_CMD
+	call	_EEPROM_DESELECT
+	ld	a,20h
+	ld	c,0h
+	call	_EEPROM_SEND_CMD
+	jr	_EEPROM_DESELECT
+L0d975:
+	ld	a,0h
+	ld	c,0h
+	call	_EEPROM_SEND_CMD
+	jr	_EEPROM_DESELECT
+_EEPROM_WRITE_WORD::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	ld	c,(ix+8h)
+	ld	b,(ix+9h)
+	pop	ix
+	ld	a,l
+	and	a,a
+	jr	nz,L0d9b8
+	ld	a,30h
+	push	bc
+	call	_EEPROM_SEND_CMD
+	call	_EEPROM_DESELECT
+	pop	bc
+	ex	de,hl
+	ld	b,0h
+	add	hl,bc
+	ld	d,(hl)
+	inc	hl
+	ld	e,(hl)
+	ld	a,40h
+	call	_EEPROM_SEND_CMD
+	ex	de,hl
+	call	_EEPROM_SHIFT_OUT_WORD
+	ld	h,l
+	call	_EEPROM_SHIFT_OUT_WORD
+	jr	_EEPROM_DESELECT
+L0d9b8:
+	ld	a,0h
+	ld	c,0h
+	call	_EEPROM_SEND_CMD
+	.extern	_port41_out_shadow

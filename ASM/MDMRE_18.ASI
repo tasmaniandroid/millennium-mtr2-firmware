@@ -1,0 +1,46 @@
+; MDMRE_18.ASI: modem_reg_read @ 03:645b (84 B) -- hand-written routine
+_MODEM_REG_READ::
+	sla	l
+	sla	l
+	sla	l
+	sla	l
+	call	__di
+	ld	a,(_port41_out_shadow)
+	set	2h,a
+	and	a,0efh
+	and	a,0dfh
+	and	a,0bfh
+	or	a,l
+	set	1h,a
+	out0	(41h),a
+	ld	(_port41_out_shadow),a
+	res	2h,a
+	ld	b,8h
+	ld	hl,0b9eeh
+	bit	0h,(hl)
+	jr	nz,L09492
+L09485:
+	set	1h,a
+	out0	(41h),a
+	res	1h,a
+	out0	(41h),a
+	ld	(_port41_out_shadow),a
+L09492:
+	in0	l,(41h)
+	bit	4h,l
+	scf
+	jr	nz,L0949b
+	ccf
+L0949b:
+	rr	h
+	djnz	L09485
+	ld	a,(_port41_out_shadow)
+	set	2h,a
+	out0	(41h),a
+	ld	(_port41_out_shadow),a
+	ld	a,h
+	call	_crit_exit_keep_ix
+	ret
+	.extern	__di
+	.extern	_port41_out_shadow
+	.extern	_crit_exit_keep_ix

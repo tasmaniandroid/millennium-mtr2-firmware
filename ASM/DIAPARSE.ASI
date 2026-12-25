@@ -1,0 +1,103 @@
+; DIAPARSE.ASI: dialstr_push_node_state @ 51:6222 (181 B) -- hand-written routine: bank 51, logical 6222-62d6, 181 B)
+; dialstr_push_node_state  (bank 51, logical 6222-62d6, 181 B)
+; hand-asm transcribed by the build tools (ROM = decode source only); stack-ABI IX-frame code,
+; args at (ix+4h).., locals at (ix-1h)..; label L_xxxx = row-frame address of the target.
+	.extern	__fent
+; (entry label _dialstr_push_node_state:: and the final ret come from the C wrapper)
+	ld	hl,0ffffh
+	call	__fent
+	xor	a
+	ld	(ix-1h),a
+	ld	a,(_dial_match_pos)
+	or	a
+	jr	nz,L_6290
+	ld	hl,(_line_rec_cur_ptr)
+	inc	hl
+	inc	hl
+	ld	a,(hl)
+	and	1h
+	or	a
+	jr	z,L_6290
+	ld	a,(_dial_match_flags)
+	and	1h
+	or	a
+	jr	nz,L_6290
+	ld	a,(_route_list_count)
+	cp	8h
+	jr	c,L_6264
+	ld	hl,853h
+	push	hl
+	call	_error_report
+	pop	hl
+	ld	a,1h
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	ld	(hl),a
+	ld	a,1h
+	ld	(ix-1h),a
+	jr	L_62cf
+L_6264:
+	ld	a,(_route_list_count)
+	ld	l,a
+	ld	h,0h
+	add	hl,hl
+	ld	de,_route_list
+	add	hl,de
+	ld	a,(_dial_match_entry_idx)
+	ld	(hl),a
+	ld	hl,(_line_rec_cur_ptr)
+	inc	hl
+	inc	hl
+	ld	a,(_route_list_count)
+	inc	a
+	ld	(_route_list_count),a
+	dec	a
+	ld	e,a
+	ld	d,0h
+	ex	de,hl
+	add	hl,hl
+	ld	c,e
+	ld	b,d
+	ld	de,_route_list
+	add	hl,de
+	inc	hl
+	ld	a,(bc)
+	ld	(hl),a
+	jr	L_62cf
+L_6290:
+	ld	a,(_dial_match_pos)
+	inc	a
+	ld	(_dial_match_pos),a
+	ld	hl,(_line_rec_cur_ptr)
+	ld	de,5h
+	add	hl,de
+	ld	l,(hl)
+	sub	l
+	jr	nz,L_62b0
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	push	hl
+	call	_DIALSTR_PUSH_NODE_FLAGS
+	pop	hl
+	ld	(ix-1h),a
+L_62b0:
+	ld	a,(ix-1h)
+	cp	1h
+	jr	z,L_62cf
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	de
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	(hl),e
+	inc	hl
+	ld	(hl),d
+	ld	a,2h
+	ld	(ix-1h),a
+L_62cf:
+	ld	a,(ix-1h)
+	ld	sp,ix
+	pop	ix

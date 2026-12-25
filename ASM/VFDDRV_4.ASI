@@ -1,0 +1,9 @@
+; VFDDRV_4.ASI: mem_fill_20_from_first @ 03:6a6e (9 B) -- hand-written routine: ROM: 03:6a6e (was b03_gap_6a6e)
+; ROM: 03:6a6e (was b03_gap_6a6e)
+_MEM_FILL_20_FROM_FIRST::
+	ld	bc,13h
+	ld	d,h
+	ld	e,l
+	inc	hl
+	ldir
+	ret

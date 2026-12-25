@@ -1,0 +1,82 @@
+; SIODRV_5.ASI: asci1_rx_isr_byte @ 00:6fc5 (141 B) -- hand-written routine: the original declared this same-bank function extern; SLINK emits a veneer entry for it (ROM veneer 
+_ASCI1_RX_ISR_BYTE::
+	ld	a,e
+	and	a,70h
+	jr	z,L06fdb
+	ld	e,a
+	ld	a,(_asci1_rx_err_acc)
+	or	a,e
+	ld	(_asci1_rx_err_acc),a
+	in0	a,(1h)
+	and	a,0f7h
+	out0	(1h),a
+	ret
+L06fdb:
+	di
+	ld	d,a
+	ld	e,l
+	ld	a,(_asci1_hook_reload)
+	ld	(_asci1_hook_countdown),a
+	ld	hl,6fb4h
+	ld	(_ram_word_c08e),hl
+	ld	hl,(_ram_word_c086)
+	ld	(hl),e
+	inc	hl
+	ld	(_ram_word_c086),hl
+	ld	bc,(_ram_word_c07e)
+	or	a,a
+	sbc	hl,bc
+	or	a,a
+	ex	de,hl
+	ld	hl,(_ram_word_c08c)
+	sbc	hl,de
+	jr	c,L07008
+	jr	z,L07008
+	call	_crit_exit_keep_ix
+	ret
+L07008:
+	ld	hl,(_ram_word_c08c)
+	ld	(_ram_byte_c092),hl
+	ld	a,(_asci1_rx_err_acc)
+	ld	(_asci1_rx_err_latched),a
+	xor	a,a
+	ld	(_asci1_rx_err_acc),a
+	ld	bc,(_ram_word_c080)
+	ld	hl,(_ram_word_c07e)
+	ld	(_ram_word_c07e),bc
+	ld	(_ram_word_c080),hl
+	ld	(_ram_word_c086),bc
+	ld	a,(_asci1_rx_err_latched)
+	srl	a
+	srl	a
+	srl	a
+	srl	a
+	ld	l,a
+	ld	h,0h
+	push	hl
+	ld	a,(_ram_byte_c092)
+	ld	l,a
+	push	hl
+	ld	hl,(_ram_word_c080)
+	push	hl
+	call	_uart1_rx_ring_put_far
+	pop	hl
+	pop	hl
+	pop	hl
+	ld	hl,6fb3h
+	ld	(_ram_word_c08e),hl
+	call	_crit_exit_keep_ix
+	ret
+	.extern	_asci1_rx_err_acc
+	.extern	_asci1_hook_reload
+	.extern	_asci1_hook_countdown
+	.extern	_ram_word_c08e
+	.extern	_ram_word_c086
+	.extern	_ram_word_c07e
+	.extern	_ram_word_c08c
+	.extern	_crit_exit_keep_ix
+	.extern	_ram_byte_c092
+	.extern	_asci1_rx_err_latched
+	.extern	_ram_word_c080
+	; the original declared this same-bank function extern; SLINK emits a veneer entry for it (ROM veneer present) -- the call itself is direct
+	.extern	_uart1_rx_ring_put_far

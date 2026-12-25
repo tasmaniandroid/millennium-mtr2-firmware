@@ -1,0 +1,28 @@
+; MDMRE_21.ASI: modem_probe_variant @ 03:6504 (55 B) -- hand-written routine
+_MODEM_PROBE_VARIANT::
+	ld	a,1h
+	ld	(_dla_handoff_pending_b+1),a
+	ld	e,15h
+	ld	l,0h
+	call	_MODEM_REG_WRITE
+	ld	l,0h
+	call	_MODEM_REG_READ
+	cp	a,15h
+	jr	z,L09533
+	ld	a,2h
+	ld	(_dla_handoff_pending_b+1),a
+	ld	e,15h
+	ld	l,0h
+	call	_MODEM_REG_WRITE
+	ld	l,0h
+	call	_MODEM_REG_READ
+	cp	a,15h
+	jr	z,L09533
+	ld	a,1h
+	ld	(_dla_handoff_pending_b+1),a
+L09533:
+	ld	e,4h
+	ld	l,1h
+	call	_MODEM_REG_WRITE
+	ret
+	.extern	_dla_handoff_pending_b

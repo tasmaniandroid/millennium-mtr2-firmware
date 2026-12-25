@@ -1,0 +1,13 @@
+; SIOCSI_3.ASI: csio_idle_signal_80 @ 03:669d (19 B) -- hand-written routine
+_CSIO_IDLE_SIGNAL_80::
+	ld	hl,9366h
+	bit	3h,(hl)
+	ret	z
+	ld	hl,9370h
+	ld	a,(hl)
+	cp	a,0h
+	ret	nz
+	ld	l,80h
+	call	_evt_bcast_pending_set
+	ret
+	.extern	_evt_bcast_pending_set

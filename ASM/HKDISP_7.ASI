@@ -1,0 +1,80 @@
+; HKDISP_7.ASI: rx_ring_pop_record @ 03:5f67 (137 B) -- hand-written routine: ROM: 03:5f67 (was b03_gap_5f67)
+; ROM: 03:5f67 (was b03_gap_5f67)
+_RX_RING_POP_RECORD::
+	push	hl
+	ld	hl,(_ram_u16_c211)
+	ld	de,(_ram_u16_c20f)
+	or	a,a
+	sbc	hl,de
+	jr	z,L08fb0
+	ld	hl,(_ram_u16_c231)
+	ld	a,l
+	or	a,h
+	jr	z,L08fb0
+	pop	hl
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	ld	iy,(_ram_u16_c211)
+	ld	a,(iy+1h)
+	ld	(hl),a
+	inc	hl
+	ld	a,(iy+0h)
+	ld	(hl),a
+	ld	a,(iy+2h)
+	ld	(de),a
+	ld	hl,(_ram_u16_c211)
+	inc	hl
+	inc	hl
+	inc	hl
+	ld	e,(ix+8h)
+	ld	d,(ix+9h)
+	ex	de,hl
+	ld	(hl),e
+	inc	hl
+	ld	(hl),d
+	pop	ix
+	ld	a,1h
+	ret
+L08fb0:
+	pop	hl
+	ld	a,0h
+	ret
+_L_03_5FB4::
+	ld	de,(_ram_u16_c211)
+	add	hl,de
+	ld	(_ram_u16_c211),hl
+	ex	de,hl
+	di
+	ld	hl,(_ram_u16_c231)
+	dec	hl
+	ld	(_ram_u16_c231),hl
+	ei
+	ld	hl,0c20dh
+	or	a,a
+	sbc	hl,de
+	jr	c,L08fd1
+	jr	z,L08fd1
+	ret
+L08fd1:
+	ld	hl,0c20bh
+	ld	(_ram_u16_c211),hl
+	ret
+_L_03_5FD8::
+	di
+	ld	hl,5a3bh
+	ld	(_hook_vec_ptr_2),hl
+	ld	a,3h
+	ld	(_ram_u8_c236),a
+	ld	hl,5586h
+	ld	(_hook_vec_ptr_1),hl
+	xor	a,a
+	out0	(5h),a
+	ei
+	ret
+	.extern	_ram_u16_c211
+	.extern	_ram_u16_c20f
+	.extern	_ram_u16_c231
+	.extern	_ram_u8_c236

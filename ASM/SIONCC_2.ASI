@@ -1,0 +1,39 @@
+; SIONCC_2.ASI: modem_asci1_tx_next_byte @ 03:502f (75 B) -- hand-written routine
+_MODEM_ASCI1_TX_NEXT_BYTE::
+	ld	a,(0843dh)
+	and	a,a
+	jr	z,L0803b
+	xor	a,a
+	ld	(0843dh),a
+	jr	L08064
+L0803b:
+	ld	hl,(08650h)
+	ld	a,h
+	or	a,l
+	jr	z,L08056
+	ld	(08439h),hl
+	dec	hl
+	ld	(08650h),hl
+	ld	hl,(0864eh)
+	ld	a,(hl)
+	out0	(07h),a
+	inc	hl
+	ld	(0864eh),hl
+	jr	L08079
+L08056:
+	ld	de,(08439h)
+	ld	a,d
+	or	a,e
+	jr	z,L08079
+	ld	a,(0843bh)
+	ld	(0843ch),a
+L08064:
+	in0	a,(05h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(05h),a
+	ld	bc,00h
+	ld	(08439h),bc
+	ld	(08650h),bc
+L08079:
+	ret

@@ -1,0 +1,42 @@
+; SIODRV_6.ASI: asci1_configure @ 00:7052 (61 B) -- hand-written routine
+_ASCI1_CONFIGURE::
+	di
+	ld	a,l
+	and	a,1h
+	jr	z,L07087
+	ld	a,l
+	and	a,2h
+	jr	z,L07061
+	ld	c,0bh
+	jr	L07063
+L07061:
+	ld	c,0ch
+L07063:
+	ld	a,l
+	and	a,4h
+	jr	z,L0706b
+	ld	a,c
+	jr	L0706e
+L0706b:
+	ld	a,c
+	or	a,10h
+L0706e:
+	out0	(3h),a
+	ld	a,l
+	srl	a
+	srl	a
+	srl	a
+	and	a,7h
+	ld	c,60h
+	or	a,c
+	out0	(1h),a
+	ld	a,8h
+	out0	(5h),a
+	jr	L0708b
+L07087:
+	xor	a,a
+	out0	(5h),a
+L0708b:
+	call	_crit_exit_keep_ix
+	ret
+	.extern	_crit_exit_keep_ix

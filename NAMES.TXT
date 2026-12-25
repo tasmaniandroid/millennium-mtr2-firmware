@@ -1,0 +1,395 @@
+Name floor (generated from this tree): names that still carry an address because nothing in the code says more.
+  Prefixes: bNN_ = the routine sits in window NN; _gap_ = a hand-assembly block the reconstruction left as one
+  ROM region (its interior labels are publics).
+  desc_vtbl_stub_* (descriptor vtable slots) are positional floors: their only identity is the slot.
+
+  Functions (99):
+    b00_gap_6ec0                             positional / no evidence beyond the address
+    b2a_gap_6d23                             POSITIONAL-FLOOR: pad/gap block (positional): no role beyond position; keep the address as the discriminator; list in README unresolved
+    b33_clear_8f9f_50da                      STILL-HEX: memset(b_8f9f,0,0x25); hex suffix is just the code address
+    b45_thunk_5028                           POSITIONAL-FLOOR: asm thunk only; counterpart b4b_wrap_36e8_5028 wraps far_36e8 but body here is hidden
+    b4b_gap_5062                             positional / no evidence beyond the address
+    b4b_wrap_36e8_5028                       positional / no evidence beyond the address
+    b4e_split_6d5c                           STILL-HEX: if cba4 nonzero commits cba4+cb9e into c215/c233, then signals 0x29/0x40 or sends 0x400/0x80 chunk
+    b4e_split_6df6                           STILL-HEX: sends c223 bytes via func_0x4696, else func_0x469c, sets cba1 state
+    b4e_split_72b1                           STILL-HEX: returns dword b2bc if b29f bit7 else 0
+    b4e_stub_void_72d4                       POSITIONAL-FLOOR: identical one-instruction stub (positional): no role beyond position; keep the address as the discriminator; list in README unresolv
+    b4e_stub_void_72df                       POSITIONAL-FLOOR: identical one-instruction stub (positional): no role beyond position; keep the address as the discriminator; list in README unresolv
+    b4e_stub_void_72ea                       POSITIONAL-FLOOR: identical one-instruction stub (positional): no role beyond position; keep the address as the discriminator; list in README unresolv
+    b4e_stub_void_72f5                       POSITIONAL-FLOOR: identical one-instruction stub (positional): no role beyond position; keep the address as the discriminator; list in README unresolv
+    b4e_stub_void_7300                       POSITIONAL-FLOOR: identical one-instruction stub (positional): no role beyond position; keep the address as the discriminator; list in README unresolv
+    bank03_stub_ret0_600a                    positional floor: an empty / return-only stub kept for its address
+    bank03_stub_ret0_6018                    positional floor: an empty / return-only stub kept for its address
+    bank03_stub_ret0_705d                    positional floor: an empty / return-only stub kept for its address
+    bank03_stub_ret0_706b                    positional floor: an empty / return-only stub kept for its address
+    bank03_stub_ret_6009                     positional floor: an empty / return-only stub kept for its address
+    bank78_stub_ret_6131                     positional floor: an empty / return-only stub kept for its address
+    bank78_stub_ret_6132                     positional floor: an empty / return-only stub kept for its address
+    bank78_stub_ret_6133                     positional floor: an empty / return-only stub kept for its address
+    bank78_stub_ret_6144                     positional floor: an empty / return-only stub kept for its address
+    bank78_stub_ret_6153                     positional floor: an empty / return-only stub kept for its address
+    bitmap_b4c1_test_bit                     STILL-HEX: Tests bit (x&0x7f) in byte table tbl_b4c1; existing name already descriptive, only address suffix is opaque.
+    bitmap_cc4c_clear_bits                   STILL-HEX: Wrapper calling set_or_clear_bit with set=0 on the 6-byte bitmap.
+    bitmap_cc4c_clear_checked                STILL-HEX: Zeroes 6-byte bitmap for mode 0-2; other modes log event 0x18 then still clear.
+    bitmap_cc4c_set_bits                     STILL-HEX: Wrapper calling set_or_clear_bit with set=1 on the 6-byte bitmap.
+    bitmap_cc4c_set_or_clear_bit             STILL-HEX: Sets/clears mask bits in byte idx only if no other byte of the 6-byte bitmap holds them; returns 0xA001 or 0xA002.
+    call_enter_state3_943f_bit1              positional / no evidence beyond the address
+    call_flag_9463_bit0_test                 STILL-HEX: Returns 1 if flags_9463 bit0 set, else 0.
+    call_mode_9465_select                    STILL-HEX: Large decision function choosing mode 1/6/9, calling thunks, updating ram_9465, 943d, 9428, 8f6e flags; returns result.
+    card_jump_via_8a07_handler               STILL-HEX: Calls function pointer stored at v_8a07; file also holds asci0_set_format but this fn is only the indirect call.
+    card_msg_0f09_send_wait                  STILL-HEX: Builds 7-byte msg 0f 09 01 with swapped code, sends via pool buffer; on failure logs and closes pchan_a link, else commits outq3.
+    card_msg_0f09_send_wait_b                STILL-HEX: Same as pchan_a variant but uses PCHAN_B log module, pchan_b_close_link and b_outq3.
+    card_u8_to_bcd3_5c06                     STILL-HEX: splits u8 into hundreds byte + packed tens/ones
+    cfg_aac7_bit0_test                       STILL-HEX: Returns 1 if bit 0 of byte 0xaac7 set.
+    cfg_aac7_bits12_test                     STILL-HEX: Returns 1 if bit 1 or 2 (mask 6) of byte 0xaac7 set.
+    check_a8b2_negative                      STILL-HEX: Returns 1 if signed w72_8f70 < w72_a8b2; 'negative' not evidenced.
+    clear_86e0_stub                          STILL-HEX: Zeroes byte at 0x86e0.
+    clear_8fc6_stub                          STILL-HEX: Zeroes byte at 0x8fc6.
+    clear_90f5_if_c00b_bit2                  STILL-HEX: Zeroes word 0x90f5 when task_evt_flags bit 2 is set.
+    cmd_entry_forward_56f7                   POSITIONAL-FLOOR: thunk/forwarder (positional): no role beyond position; keep the address as the discriminator; list in README unresolved
+    cmd_status_9fff_lrec_load                STILL-HEX: Loads current lrec into buf only when status equals 0xA001.
+    config_blk_b2dc_init_cksum               STILL-HEX: Zeroes 0x63-byte block at b2dc, sets type 0x25, copies 6 bytes, stores checksum, clears boot flag bit2.
+    config_blk_b2dc_wr_flagged               positional / no evidence beyond the address
+    config_blk_b340_init_cksum               STILL-HEX: Zeroes 0x51-byte block at b340, sets type 0x38, copies 6 bytes, checksum, clears boot flag bit1.
+    config_blk_b340_wr_flagged               positional / no evidence beyond the address
+    desc_vtbl_stub_ff03_5003                 positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ff03_5018                 positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ff03_502a                 positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ff03_503d                 positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5001                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5002                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5011                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5012                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5013                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5014                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5015                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5016                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5017                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5026                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5027                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5028                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5029                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5038                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5039                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_503a                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_503b                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_503c                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_504b                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_504c                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_504d                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_504e                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_504f                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5050                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5051                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5052                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5053                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5054                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5055                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5056                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    desc_vtbl_stub_ret_5057                  positional floor: one slot of the descriptor vtable, no role beyond its position
+    dispatch_9032_if_c033_bit4               STILL-HEX: Dispatches event 4 only if four flag bytes have required bits set.
+    feed_20_chars                            positional / no evidence beyond the address
+    feed_next_char_ptr9097                   positional / no evidence beyond the address
+    line_relay_seq_9128_release              STILL-HEX: State-machine step releasing relay via port 0x40 clear; delegates to clear_bit1 variant in certain call states.
+    line_relay_seq_9129_release              STILL-HEX: State-machine step for second relay: clears port40 bits, waits e_c00b bit0, signals completion, resets state.
+    line_relay_seq_912a_bits_0_2             positional / no evidence beyond the address
+    line_relay_seq_912a_engage               STILL-HEX: State-machine step setting port40 bits 0-2 then clearing; delegates to set_bits_0_2 variant in certain call states.
+    o06_stub_5c5d                            POSITIONAL-FLOOR: identical one-instruction stub (positional): no role beyond position; keep the address as the discriminator; list in README unresolv
+    read_b2a3_b2a4_pair_delay                positional / no evidence beyond the address
+    ret_stub_b06_7c4f                        positional floor: an empty / return-only stub kept for its address
+    ret_stub_b06_7c50                        positional floor: an empty / return-only stub kept for its address
+    ret_stub_b12_6a09                        positional floor: an empty / return-only stub kept for its address
+    ret_stub_b4e_730b                        positional floor: an empty / return-only stub kept for its address
+    ret_stub_b5d_78a9                        positional floor: an empty / return-only stub kept for its address
+    try_func_4300_codes_82_85                positional / no evidence beyond the address
+    ui_key_event_c00d_18_hdlr                positional / no evidence beyond the address
+
+  RAM cells and ROM tables (176):
+    a_sync_hex_504f                          own-address data table / cell, no role evidence
+    b4e_event_flag_c23d                      STILL-HEX: Boolean tested in b4e event handler, combined with cba3.
+    b4e_state_c239                           STILL-HEX: Compared to 5 and passed to stub hooks in event handler; state value.
+    call_cfg_flag_aab8                       STILL-HEX: Nonzero test in call_state_machine and line relay release at call_state 0x10.
+    call_dial_flags_aab9                     STILL-HEX: Bit 0x10 tested in call select dial number
+    call_flags_9466                          own-address data table / cell, no role evidence
+    call_flags_952c                          STILL-HEX: Bit 0 tested with ram_985a==0x10 in CDR commit.
+    call_flags_9540                          STILL-HEX: Bit 1 set in dial pack, tested in CDR; bit 0 cleared on card slot event.
+    call_input_flag_987d                     STILL-HEX: Set to 1 or cleared in call state input flags dispatch
+    call_mode_9465                           STILL-HEX: Low nibble set to 0x0b on forced idle; high nibble kept; passed to fn_746d.
+    call_mode_arg_942b                       STILL-HEX: Passed with ram_b49d to a thunk in call mode select.
+    call_mode_flag_a5a2                      STILL-HEX: Boolean tested in call mode select
+    call_mode_flags_9464                     STILL-HEX: Bits 2,4,0x20 tested/set in dial class select and call mode select.
+    call_mode_flags_985c                     STILL-HEX: Bit0 tested in call mode select only
+    call_mode_flags_aabe                     STILL-HEX: Bit 2 tested in call mode select
+    call_mode_param_b49d                     STILL-HEX: Argument to thunk calls and compare in call mode select.
+    call_phase_flags_aad3                    STILL-HEX: Shifted and bit-tested (&8) in call_phase update by event.
+    call_tone_step_arg_aad5                  STILL-HEX: Passed to task_set_flags(0x18,2) in tone step handler.
+    card_dx64_tab_617f                       own-address data table / cell, no role evidence
+    card_inv_tab_607f                        own-address data table / cell, no role evidence
+    cdr_field_946e                           STILL-HEX: 2-byte source memcpy'd into CDR record in commit.
+    cdr_field_ptr_946c                       own-address data table / cell, no role evidence
+    cdr_flags_9468                           STILL-HEX: Bit 2 tested in CDR close record commit.
+    cdr_flags_98c8                           STILL-HEX: Bit 0x10 and nonzero tested in cdr close record commit
+    cdr_pending_flag_991f                    STILL-HEX: Tested then cleared in cdr close record commit
+    cdr_pending_flags_983c                   STILL-HEX: Bit 0 set/cleared/tested around CDR commit.
+    cmd_slot_b_result_cc21                   STILL-HEX;BADTAIL-FIXED(own-addr): Value for result code 0xA00B in slot b signal
+    cmd_slot_b_result_cc23                   STILL-HEX;BADTAIL-FIXED(own-addr): Value for result code 0xA00C in slot b signal
+    cmd_slot_c_result_cc1a                   STILL-HEX;BADTAIL-FIXED(own-addr): Value for result code 0xA010 in slot c signal
+    cmd_slot_c_result_cc1c                   STILL-HEX;BADTAIL-FIXED(own-addr): Value for result code 0xA012 in slot c signal
+    cmd_slot_c_result_cc1e                   STILL-HEX;BADTAIL-FIXED(own-addr): Value for result code 0xA011 in slot c signal
+    cnt_9473                                 own-address data table / cell, no role evidence
+    config_sel_aabd                          STILL-HEX: Low 3 bits validated in config_sel_aabd_validate; copied to ram_970f
+    config_sel_byte_hi_aabc                  STILL-HEX: High byte of selector in config_sel_bytes_pick; copied to ram_9781
+    config_sel_byte_lo_aabb                  STILL-HEX: Low byte of 16-bit selector in config_sel_bytes_pick; copied to ram_9788
+    craft_install_clear_987a                 STILL-HEX: Only cleared in craft_install_complete
+    crc16_tab_5344                           own-address data table / cell, no role evidence
+    dial_class_flags_942c                    STILL-HEX: Bit 0x20 tested in dial class select; read only.
+    dial_length_limit_a598                   STILL-HEX: Argument to dial_number_length_check in dial validate
+    dial_option_flags_aab6                   STILL-HEX: Bits tested in dial validate, BCD pack, class select
+    dial_pack_flag_953f                      STILL-HEX: Cleared in dial number BCD packing.
+    dial_pack_flags_9586                     STILL-HEX: Bit flags 1,4,0x10,0x80 set in dial pack; bit 4 read in b24 update.
+    dial_pack_flags_aab5                     STILL-HEX: Bit 0x80 tested in dial BCD pack
+    dial_pack_state_9582                     STILL-HEX: Set to 2 in dial number BCD packing.
+    dial_valid_flag_9476                     STILL-HEX: Set to 1 in number validate and class resolve.
+    dl_misc_byte_b55e                        STILL-HEX: Stored into byte member of local struct in download misc block fill.
+    dl_misc_word_b56f                        STILL-HEX: Stored into word member of local struct in download misc block fill.
+    dl_settings_byte_b54d                    STILL-HEX: Copied to buf[7] in download settings block.
+    dl_settings_field_b55f                   STILL-HEX: 7 bytes copied into download settings block at offset 24.
+    dl_settings_field_b566                   STILL-HEX: 4 bytes copied into download settings block at offset 31.
+    dl_settings_field_b570                   STILL-HEX: 32 bytes copied into download settings block at offset 38.
+    dl_settings_field_b590                   STILL-HEX: 6 bytes copied to start of download settings block.
+    dla_handoff_limit_a86b                   STILL-HEX: Copied into ram_9285 in dla_handoff_check; zero test
+    event_ring_phys_base_01c5                own-address data table / cell, no role evidence
+    g_b66a                                   own-address data table / cell, no role evidence
+    g_b66d                                   own-address data table / cell, no role evidence
+    hook_count_flags_b9c7                    STILL-HEX: Bit 0 tested in hook count compare.
+    hook_count_limit_b56c                    STILL-HEX: Nonzero and compared against 8044 in hook count compare.
+    isr_flag_c03c                            own-address data table / cell, no role evidence
+    latch_limit_aae4                         STILL-HEX;BADTAIL-FIXED(own-addr): Limit loaded for latch_cbcf_exceeds_limit and latch_both_below_limits.
+    latch_limit_aae5                         STILL-HEX;BADTAIL-FIXED(own-addr): Limit loaded for latch_cbce_exceeds_limit and latch_both_below_limits.
+    line_call_status_flags_b9c0              STILL-HEX: Bit 2 tested together with c00d bit 2 in line call step.
+    line_relay_seq_state_9128                STILL-HEX: Sequencer state 0..2 switched on in release and clear_bit1 routines.
+    line_relay_seq_state_9129                STILL-HEX: Sequencer state 1..2 switched on in release routine.
+    line_relay_seq_state_912a                STILL-HEX: Sequencer state 0..2 switched on in engage and set_bits routines.
+    msg_record_bytes_a0c6                    STILL-HEX: 5 bytes memcpy'd into message record in msg_record_append
+    msg_w_982b                               own-address data table / cell, no role evidence
+    n0_c205                                  own-address data table / cell, no role evidence
+    n0_c208                                  own-address data table / cell, no role evidence
+    ncc_busy_flag_970b                       STILL-HEX: Boolean set/cleared in b24 update and call request finish; tested in craft show.
+    ncc_session_flag_b4a2                    STILL-HEX: Cleared by ncc session task, tested in ncc_call_req_finish.
+    ncc_session_flag_b4a9                    STILL-HEX: Cleared by ncc session task, tested in ncc_tx_cancel.
+    periph_cmd_flag_9292                     STILL-HEX: Only ever cleared in dispatch
+    prompt_option_flags_aacd                 STILL-HEX: Bit 4 tested in prompt timeout stage b
+    prompt_threshold_a8b4                    STILL-HEX: Compared against ram_8f70 and ram_a8b2 in prompt timeout stages
+    prompt_threshold_hi_a8b2                 STILL-HEX: Compared against ram_8f70 as boundary in prompt timeout stages and rate msg display
+    provision_param_9879                     STILL-HEX: Copied from ram_aaca in provision_table_write
+    provision_percent_a577                   STILL-HEX: Multiplied by ram_86b1 and divided by 100 in provision_table_write
+    provision_table_value_b543               STILL-HEX: Assigned local value d in provision table write.
+    ram_0024                                 ROM long-constant pool cell (0L)
+    ram_0026                                 ROM long-constant pool cell (60L)
+    ram_811c                                 UNKNOWABLE: No usage in C and no comment.
+    ram_811d                                 own-address data table / cell, no role evidence
+    ram_90e8                                 own-address data table / cell, no role evidence
+    ram_927a                                 UNKNOWABLE: No C usage and no role comment.
+    ram_9432                                 UNKNOWABLE: No usage and no comment.
+    ram_947b                                 UNKNOWABLE: No usage and no comment.
+    ram_96fe                                 UNKNOWABLE: No usage and no role comment.
+    ram_byte_c092                            own-address data table / cell, no role evidence
+    ram_u16_942f                             own-address data table / cell, no role evidence
+    ram_u16_c20f                             own-address data table / cell, no role evidence
+    ram_u16_c211                             own-address data table / cell, no role evidence
+    ram_u16_c219                             own-address data table / cell, no role evidence
+    ram_u16_c21b                             own-address data table / cell, no role evidence
+    ram_u16_c21f                             own-address data table / cell, no role evidence
+    ram_u16_c221                             own-address data table / cell, no role evidence
+    ram_u16_c225                             own-address data table / cell, no role evidence
+    ram_u16_c227                             own-address data table / cell, no role evidence
+    ram_u16_c22d                             own-address data table / cell, no role evidence
+    ram_u16_c22f                             own-address data table / cell, no role evidence
+    ram_u16_c231                             own-address data table / cell, no role evidence
+    ram_u8_8020                              own-address data table / cell, no role evidence
+    ram_u8_8021                              own-address data table / cell, no role evidence
+    ram_u8_8022                              own-address data table / cell, no role evidence
+    ram_u8_8023                              own-address data table / cell, no role evidence
+    ram_u8_8024                              own-address data table / cell, no role evidence
+    ram_u8_8025                              own-address data table / cell, no role evidence
+    ram_u8_9000                              own-address data table / cell, no role evidence
+    ram_u8_90a1                              own-address data table / cell, no role evidence
+    ram_u8_90a2                              own-address data table / cell, no role evidence
+    ram_u8_90a6                              own-address data table / cell, no role evidence
+    ram_u8_90aa                              own-address data table / cell, no role evidence
+    ram_u8_90ae                              own-address data table / cell, no role evidence
+    ram_u8_92c2                              own-address data table / cell, no role evidence
+    ram_u8_92c3                              own-address data table / cell, no role evidence
+    ram_u8_9366                              own-address data table / cell, no role evidence
+    ram_u8_936c                              own-address data table / cell, no role evidence
+    ram_u8_936d                              own-address data table / cell, no role evidence
+    ram_u8_936f                              own-address data table / cell, no role evidence
+    ram_u8_9370                              own-address data table / cell, no role evidence
+    ram_u8_9596                              own-address data table / cell, no role evidence
+    ram_u8_9876                              own-address data table / cell, no role evidence
+    ram_u8_9877                              own-address data table / cell, no role evidence
+    ram_u8_a0c3                              own-address data table / cell, no role evidence
+    ram_u8_a0c5                              own-address data table / cell, no role evidence
+    ram_u8_b2a0                              own-address data table / cell, no role evidence
+    ram_u8_b2a2                              own-address data table / cell, no role evidence
+    ram_u8_b4f7                              own-address data table / cell, no role evidence
+    ram_u8_c21d                              own-address data table / cell, no role evidence
+    ram_u8_c21e                              own-address data table / cell, no role evidence
+    ram_u8_c235                              own-address data table / cell, no role evidence
+    ram_u8_c236                              own-address data table / cell, no role evidence
+    ram_u8_c23a                              own-address data table / cell, no role evidence
+    ram_u8_c23b                              own-address data table / cell, no role evidence
+    ram_u8_c23c                              own-address data table / cell, no role evidence
+    ram_u8_c23e                              own-address data table / cell, no role evidence
+    ram_u8_c23f                              own-address data table / cell, no role evidence
+    ram_word_c07e                            own-address data table / cell, no role evidence
+    ram_word_c080                            own-address data table / cell, no role evidence
+    ram_word_c086                            own-address data table / cell, no role evidence
+    ram_word_c088                            own-address data table / cell, no role evidence
+    ram_word_c08c                            own-address data table / cell, no role evidence
+    ram_word_c08e                            own-address data table / cell, no role evidence
+    rate_midcall_word_981f                   STILL-HEX: Saved/restored in midcall recalc; signed compared with msg_w_982d in mode apply.
+    rate_midcall_word_9822                   STILL-HEX: 0xffff sentinel then zeroed in midcall recalc.
+    rate_midcall_word_9826                   STILL-HEX: 0xffff sentinel then zeroed in midcall recalc.
+    rate_midcall_word_982d                   STILL-HEX: Saved/restored in midcall recalc; signed compared with msg_w_981f.
+    rate_msg_start_cond_a8d2                 STILL-HEX: Condition when ram_952a clear in rate_msg_start
+    rate_msg_start_cond_a9c2                 STILL-HEX: Condition when ram_952a set in rate_msg_start
+    rate_msg_task_arg_a8bc                   STILL-HEX: Nonzero test and arg to task_set_flags(0x1f,3) in rate msg display
+    rate_tbl_ad8b                            own-address data table / cell, no role evidence
+    rom_u8_29ac                              own-address data table / cell, no role evidence
+    rom_u8_2f06                              own-address data table / cell, no role evidence
+    rom_u8_2f1c                              own-address data table / cell, no role evidence
+    rom_u8_31e7                              own-address data table / cell, no role evidence
+    rtc_month_len_2473                       own-address data table / cell, no role evidence
+    sched_flags_c043                         own-address data table / cell, no role evidence
+    slotp_cbc1                               mixed views incl. module-private type(s) struct card_slot *, struct q5a_cs * (needs STRUCT-TAG-UNIFY into a shared types header)
+    sram_integrity_magic_9282                STILL-HEX: Compared against 0xe1f0 in sram_integrity_check_flags alongside other magic cells.
+    sram_magic_cc86                          STILL-HEX: Compared to 0xa55a in SRAM integrity check alongside other magic cells.
+    tariff_flag_bits_97e4                    STILL-HEX: Four 2-bit fields extracted by tariff_flag_bits_extract.
+    task_event_handle_c00f                   STILL-HEX: Passed as first arg to task_clear_flags in card slot handlers; also read as slot tick source. Likely task id.
+    tone_gap_start_tick_c024                 STILL-HEX: Tick from tick_get; 999 sentinel; elapsed measured against it in tone step and classifier.
+    tone_param_9878                          STILL-HEX: Copied from ram_aacb in provisioning; resident literal says heap_tone reads it
+    tone_prev_count_c018                     STILL-HEX: Cleared or assigned from z_c019 in tone step handler; saved copy of counter.
+    tone_start_tick_c022                     STILL-HEX: Tick timestamp; 999 sentinel means unset; elapsed taken then reset to 999.
+    tone_step_reserved_flag_c017             STILL-HEX: Only ever cleared in tone step handler; no other use.
+    uart1_open_cfg_c1f8                      STILL-HEX: Written 0x34 in uart1_open; address passed to dialstr_start; UART1 config block field.
+    uart1_open_cfg_c1f9                      STILL-HEX: Written constant 4 only in uart1_open; UART1 config field.
+    uart1_open_cfg_c1fb                      STILL-HEX: Written 0x34 only in uart1_open; UART1 config field.
+    uart1_open_cfg_c1fc                      STILL-HEX: Written constant 8 only in uart1_open; UART1 config field.
+    uart1_open_flag_c1ff                     STILL-HEX: Set to 1 in uart1_open; UART1 open/enable-like flag.
+    uart1_ring_buf_c056                      UNCHANGED;STILL-HEX: Name already states UART1 ring buffer; no C usage to refine; only address suffix remains.
+    uart1_ring_buf_c06a                      UNCHANGED;STILL-HEX: Name already states UART1 ring buffer; no C usage to refine.
+    ui_slot_task_arg_a88d                    STILL-HEX: Third argument to task_set_flags(0x14,4) in ui_slot_ctl
+    ui_task14_arg_a88f                       STILL-HEX: Third argument to task_set_flags(0x14,2) in periph UI task14
+
+  Hand-assembly labels named by address (ASM\*.ASI, 19):
+    B00_GAP_5083  (HWCPUINI.ASI)             positional / no evidence beyond the address
+    B00_GAP_6FB3  (SIODRV_4.ASI)             positional / no evidence beyond the address
+    B00_GAP_708F  (SIODRV_7.ASI)             positional / no evidence beyond the address
+    B03_ADD_E_IXPTR_6226  (CRC16.ASI)        positional / no evidence beyond the address
+    B03_GAP_5000  (SIONCC1.ASI)              positional / no evidence beyond the address
+    B03_GAP_5587  (HKDISP.ASI)               positional / no evidence beyond the address
+    B03_GAP_5662  (HKDISP_3.ASI)             positional / no evidence beyond the address
+    B03_GAP_5C30  (HKDISP_5.ASI)             positional / no evidence beyond the address
+    B03_GAP_6258  (BUFRING.ASI)              positional / no evidence beyond the address
+    B03_GAP_64AF  (MDMRE_19.ASI)             positional / no evidence beyond the address
+    B03_GAP_68A2  (SIOCS_11.ASI)             positional / no evidence beyond the address
+    B5D_T0_TX_DONE_CB_5C76  (CRDT1_5.ASI)    positional / no evidence beyond the address
+    B60_GAP_6C56  (FARFET_3.ASI)             positional / no evidence beyond the address
+    L_03_5B05  (HKDISP_3.ASI)                interior label of a hand-assembly block (a jump/call target inside it)
+    L_03_5B51  (HKDISP_3.ASI)                interior label of a hand-assembly block (a jump/call target inside it)
+    L_03_5E4F  (HKDISP_5.ASI)                interior label of a hand-assembly block (a jump/call target inside it)
+    L_03_5FB4  (HKDISP_7.ASI)                interior label of a hand-assembly block (a jump/call target inside it)
+    L_03_5FD8  (HKDISP_7.ASI)                interior label of a hand-assembly block (a jump/call target inside it)
+    SYSFLAG_929D_SET_MASK_BIT3  (SIOCSI_2.ASI) positional / no evidence beyond the address
+
+  Resident labels named by address (RESIDENT\*.ASM, 13):
+    bank_init_clear_cc81                     resident entry, no role evidence  (CRT0.ASM)
+    isr_dispatch_far_b03_65f7                resident entry, no role evidence  (CRT0.ASM)
+    isr_dispatch_tail_00b3                   resident entry, no role evidence  (CRT0.ASM)
+    res_03fe                                 resident entry, no role evidence  (KSCHED.ASM)
+    sched_data_table_01aa                    resident entry, no role evidence  (CRT0.ASM)
+    task_flag_arg_variants_073b              resident entry, no role evidence  (KIPC.ASM)
+    task_flags_notify_c044                   resident entry, no role evidence  (KIPC.ASM)
+    task_flags_sync_variants_07af            resident entry, no role evidence  (KIPC.ASM)
+    task_flags_variant_06eb                  resident entry, no role evidence  (KIPC.ASM)
+    task_val_notify_c044                     resident entry, no role evidence  (KIPC.ASM)
+    tbl_0bd6                                 resident data table, no role evidence  (HEAPTONE.ASM)
+    tcb_flags4_variants_08dd                 resident entry, no role evidence  (KIPC.ASM)
+    vec_trampolines_0194                     resident entry, no role evidence  (CRT0.ASM)
+
+  Window mirrors (bank-tagged copies the ROM holds in more than one window, 21):
+    apdu_op_ret_bad_arg_stub_a               bank-tagged copy (window AD): same routine in another window
+    apdu_op_ret_bad_arg_stub_b               bank-tagged copy (window AD): same routine in another window
+    call_aux_rdy_far_b24_codes               bank-tagged copy (window 24): same routine in another window
+    card_bcd_u32_pack_accum                  bank-tagged copy (window CD): same routine in another window
+    card_call_op_cb_27c_b_b6c                byte-identical window mirror of card_call_op_cb_27c_b
+    card_op_reset_bitpos_b6f                 byte-identical window mirror of card_op_reset_bitpos
+    card_read_bit_to_buf_b6f                 byte-identical window mirror of card_read_bit_to_buf
+    card_record_build_bcd_9x                 bank-tagged copy (window CD): same routine in another window
+    card_write_region_start_b6c              byte-identical window mirror of card_write_region_start
+    dial_number_pack_bcd                     bank-tagged copy (window CD): same routine in another window
+    event_timestamp_encode_bcd               bank-tagged copy (window CD): same routine in another window
+    msg_bcd_digits_from_tbl_idx              bank-tagged copy (window CD): same routine in another window
+    msg_prio_compat_check_b51                byte-identical window mirror of msg_prio_compat_check
+    packed_digits_append_bcd                 bank-tagged copy (window CD): same routine in another window
+    prt1_stop_b5a                            byte-identical window mirror of prt1_stop
+    service_mem_bad_enter                    bank-tagged copy (window AD): same routine in another window
+    table_entry_copy_20x20_b69               byte-identical window mirror of table_entry_copy_20x20
+    table_entry_copy_20x20_b6c               byte-identical window mirror of table_entry_copy_20x20
+    table_range_copy_bounded_b69             byte-identical window mirror of table_range_copy_bounded
+    table_range_copy_bounded_b6c             byte-identical window mirror of table_range_copy_bounded
+    u32_to_packed_bcd                        bank-tagged copy (window CD): same routine in another window
+
+  Duplicate far-call stub labels (4, see ALIASES.TXT):
+    hook_noop_at_hw_init                     DUPCOPY: second public label of a routine the ROM reaches through several stubs
+    hook_noop_isr_asci_tail                  DUPCOPY: second public label of a routine the ROM reaches through several stubs
+    hook_noop_isr_dtmf_poll                  DUPCOPY: second public label of a routine the ROM reaches through several stubs
+    uart1_idle_handlers_on_reset             DUPCOPY: second public label of a routine the ROM reaches through several stubs
+
+  Absolute equates still named by address (RESIDENT\ABSSYMS.ASM, 45):
+    asci1_rx_vec_c052                        RAM cell / ROM address with no name
+    asci1_tx_vec_c054                        RAM cell / ROM address with no name
+    aux_dev_91a0                             RAM cell / ROM address with no name
+    b00_gap_6e9c                             RAM cell / ROM address with no name
+    b03_gap_5f67                             RAM cell / ROM address with no name
+    b03_gap_6312                             RAM cell / ROM address with no name
+    b42_data_7652                            RAM cell / ROM address with no name
+    c654                                     RAM cell / ROM address with no name
+    card_bin_9590                            RAM cell / ROM address with no name
+    cfg_tbl_2f66                             RAM cell / ROM address with no name
+    cfg_tbl_2f6b                             RAM cell / ROM address with no name
+    config_sel_limit_2f6a                    RAM cell / ROM address with no name
+    config_tbl_2f64                          RAM cell / ROM address with no name
+    config_tbl_2f7b                          RAM cell / ROM address with no name
+    des_key_c24c                             RAM cell / ROM address with no name
+    digit_tab_00e6                           RAM cell / ROM address with no name
+    fw_str_1993                              RAM cell / ROM address with no name
+    fw_str_199a                              RAM cell / ROM address with no name
+    install_status_tbl_2465                  RAM cell / ROM address with no name
+    k_long60_001b                            RAM cell / ROM address with no name
+    key_tab_ad3b                             RAM cell / ROM address with no name
+    l0c_2f8d                                 RAM cell / ROM address with no name
+    l0c_2f91                                 RAM cell / ROM address with no name
+    ledger_aaca                              RAM cell / ROM address with no name
+    m63_prompt_tbl_5b3b                      RAM cell / ROM address with no name
+    m66_tbl_5001                             RAM cell / ROM address with no name
+    ncc_slots_8124                           RAM cell / ROM address with no name
+    pm_902f                                  RAM cell / ROM address with no name
+    pm_9297                                  RAM cell / ROM address with no name
+    ram_0014                                 RAM cell / ROM address with no name
+    ram_0023                                 RAM cell / ROM address with no name
+    ram_1c3a                                 RAM cell / ROM address with no name
+    ram_2448                                 RAM cell / ROM address with no name
+    slot_cfg_b9b1                            RAM cell / ROM address with no name
+    t1e_tab_2f2e                             RAM cell / ROM address with no name
+    tab_193e                                 RAM cell / ROM address with no name
+    tbl_194a                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
+    tbl_1953                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
+    tbl_195c                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
+    tbl_1977                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
+    tbl_1989                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
+    tbl_2f8f                                 RAM cell / ROM address with no name
+    tbl_2f93                                 RAM cell / ROM address with no name
+    tmr_w_2f8b                               RAM cell / ROM address with no name
+    v_2f3e                                   RAM cell / ROM address with no name

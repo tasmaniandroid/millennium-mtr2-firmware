@@ -1,0 +1,71 @@
+; CNUART_4.ASI: coin_uart_periodic_check @ 03:69b5 (127 B) -- hand-written routine
+_COIN_UART_PERIODIC_CHECK::
+	ld	a,(_coin_task_flag)
+	and	a,2h
+	ret	nz
+	ld	a,(_coin_link_ack_flag)
+	inc	a
+	ld	(_coin_link_ack_flag),a
+	cp	a,32h
+	jr	nc,L099c7
+	ret
+L099c7:
+	xor	a,a
+	ld	(_coin_link_ack_flag),a
+	in0	a,(0e3h)
+	cp	a,3h
+	jr	nz,L09a21
+	in0	a,(0e5h)
+	and	a,10h
+	jr	nz,L09a21
+	in0	a,(0e4h)
+	and	a,10h
+	jr	nz,L09a21
+	in0	a,(0e1h)
+	ld	b,a
+	and	a,0ch
+	jr	nz,L09a21
+	ld	a,b
+	and	a,1h
+	jr	z,L09a21
+	di
+	in0	a,(0e1h)
+	and	a,2h
+	ld	b,a
+	ld	a,(_coin_task_flag)
+	and	a,1h
+	xor	a,b
+	ei
+	jp	po,L09a21
+	di
+	ld	a,83h
+	out0	(0e3h),a
+	in0	a,(0e0h)
+	ld	b,a
+	cp	a,80h
+	jr	nz,L09a1c
+	in0	a,(0e1h)
+	ld	b,a
+	cp	a,2h
+	jr	nz,L09a1c
+	ld	a,3h
+	out0	(0e3h),a
+	ei
+	jr	L09a33
+L09a1c:
+	ld	a,3h
+	out0	(0e3h),a
+L09a21:
+	di
+	ld	a,(_coin_task_flag)
+	set	1h,a
+	ld	(_coin_task_flag),a
+	ei
+	ld	l,1bh
+	ld	de,800h
+	call	_task_post_evt_nodata
+L09a33:
+	ret
+	.extern	_coin_task_flag
+	.extern	_coin_link_ack_flag
+	.extern	_task_post_evt_nodata

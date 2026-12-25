@@ -1,0 +1,35 @@
+; CRDT1_5.ASI: b5d_t0_tx_done_cb_5c76 @ 5d:5c76 (52 B) -- hand-written routine: bank 5d 5c76-5ca9, 52 B)  hand-asm, transcribed the transcription step
+;------------------------------------------------------------------------------
+; b5d_t0_tx_done_cb_5c76  (bank 5d 5c76-5ca9, 52 B)  hand-asm, transcribed the transcription step
+; Local labels L5d<addr> = branch targets; calls resolve via the labels tables.
+;------------------------------------------------------------------------------
+_B5D_T0_TX_DONE_CB_5C76::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	(_card_t0_ctx),hl
+	ld	hl,(_card_t0_ctx)
+	push	hl
+	ld	a,(hl)
+	or	8h
+	pop	hl
+	ld	(hl),a
+	ld	hl,0h
+	push	hl
+	ld	de,(_card_t0_ctx)
+	ld	c,l
+	ld	b,h
+	ld	hl,14h
+	add	hl,de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ld	l,c
+	ld	h,b
+	call	__callde
+	pop	hl
+	pop	ix
+	ret
+	.extern	__callde

@@ -1,0 +1,36 @@
+; CFGEEP_3.ASI: eeprom_send_cmd @ 06:79fc (60 B) -- hand-written routine
+_EEPROM_SEND_CMD::
+	ld	h,a
+	xor	a,a
+	srl	c
+	srl	c
+	rra
+	srl	c
+	rra
+	ld	l,a
+	ld	a,h
+	or	a,c
+	ld	h,a
+	di
+	call	_eeprom_sk_low
+	ld	a,(_port40_out_shadow)
+	or	a,40h
+	ld	(_port40_out_shadow),a
+	out0	(40h),a
+	di
+	ld	a,(_port41_out_shadow)
+	and	a,0feh
+	ld	(_port41_out_shadow),a
+	out0	(41h),a
+	call	_eeprom_clock_bit
+	ld	a,1h
+	ld	b,a
+	call	_EEPROM_SHIFT_OUT_BITS
+	call	_EEPROM_SHIFT_OUT_WORD
+	ld	a,2h
+	ld	b,a
+	ld	h,l
+	jp	X7a3a
+	.extern	_port40_out_shadow
+	.extern	_port41_out_shadow
+	.extern	X7a3a

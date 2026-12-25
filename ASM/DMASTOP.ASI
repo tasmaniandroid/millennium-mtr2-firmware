@@ -1,0 +1,9 @@
+; DMASTOP.ASI: dma0_stop @ 03:6936 (14 B) -- hand-written routine
+_DMA0_STOP::
+	call	_isr_enter_save_regs
+	in0	a,(30h)
+	and	a,0abh
+	out0	(30h),a
+	jp	_isr_exit_restore_regs
+	.extern	_isr_enter_save_regs
+	.extern	_isr_exit_restore_regs

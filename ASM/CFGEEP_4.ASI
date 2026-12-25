@@ -1,0 +1,6 @@
+; CFGEEP_4.ASI: eeprom_shift_out_word @ 06:7a38 (6 B) -- hand-written routine
+_EEPROM_SHIFT_OUT_WORD::
+	ld	b,8h
+	xor	a,a
+	rl	h
+	adc	a,a

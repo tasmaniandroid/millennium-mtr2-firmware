@@ -1,0 +1,13 @@
+; VFDDRV_2.ASI: vfd_write_cursor @ 03:6a47 (19 B) -- hand-written routine
+_VFD_WRITE_CURSOR::
+	call	__di
+	ld	a,(_eeprom_ctrl_shadow)
+	or	a,20h
+	and	a,0bfh
+	out	(42h),a
+	out0	(60h),l
+	call	_crit_exit_keep_ix
+	ret
+	.extern	__di
+	.extern	_eeprom_ctrl_shadow
+	.extern	_crit_exit_keep_ix

@@ -1,0 +1,13 @@
+; VFDDRV.ASI: vfd_write_byte @ 03:6a34 (19 B) -- hand-written routine
+_VFD_WRITE_BYTE::
+	call	__di
+	ld	a,(_eeprom_ctrl_shadow)
+	and	a,0dfh
+	and	a,0bfh
+	out	(42h),a
+	out0	(60h),l
+	call	_crit_exit_keep_ix
+	ret
+	.extern	__di
+	.extern	_eeprom_ctrl_shadow
+	.extern	_crit_exit_keep_ix

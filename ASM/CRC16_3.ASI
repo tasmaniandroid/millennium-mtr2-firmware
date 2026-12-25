@@ -1,0 +1,18 @@
+; CRC16_3.ASI: crc16_update_byte_tbl4660 @ 03:623e (26 B) -- hand-written routine
+_CRC16_UPDATE_BYTE_TBL4660::
+	ld	a,(ix+1h)
+	xor	a,e
+	ld	l,a
+	ld	h,0h
+	add	hl,hl
+	ld	bc,_crc16_ccitt_tbl_bank51
+	add	hl,bc
+	ld	b,(hl)
+	ld	a,(ix+0h)
+	ld	(ix+0h),b
+	inc	hl
+	ld	b,(hl)
+	xor	a,b
+	ld	(ix+1h),a
+	ret
+	.extern	_crc16_ccitt_tbl_bank51

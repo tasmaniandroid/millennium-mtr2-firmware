@@ -1,0 +1,33 @@
+; HWCPUINI.ASI: b00_gap_5083 @ 00:5083 (60 B) -- hand-written routine
+_B00_GAP_5083::
+	ld	a,0h
+	ld	(_ram_u8_9877),a
+	ld	(_ram_u8_9876),a
+	call	_boot_state_init
+	call	_wdog_strobe
+	ld	a,0h
+	out0	(0ch),a
+	ld	a,3h
+	out0	(0dh),a
+	ld	a,0ffh
+	out0	(0eh),a
+	ld	a,2h
+	out0	(0fh),a
+	ld	a,11h
+	out0	(10h),a
+	ld	a,74h
+	out0	(32h),a
+	xor	a,a
+	ld	(_crit_nest),a
+	ld	a,1h
+	ld	i,a
+	ei
+	call	_clear_86e0_stub
+	call	_wdog_strobe
+	ret
+	.extern	_ram_u8_9877
+	.extern	_ram_u8_9876
+	.extern	_boot_state_init
+	.extern	_wdog_strobe
+	.extern	_crit_nest
+	.extern	_clear_86e0_stub

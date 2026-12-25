@@ -1,0 +1,39 @@
+; MDMRE_20.ASI: modem_reg_write @ 03:64bf (69 B) -- hand-written routine
+_MODEM_REG_WRITE::
+	sla	l
+	sla	l
+	sla	l
+	sla	l
+	call	__di
+	ld	a,(_port41_out_shadow)
+	set	2h,a
+	and	a,0efh
+	and	a,0dfh
+	and	a,0bfh
+	or	a,l
+	ld	b,8h
+L094d8:
+	srl	e
+	jr	nc,L094e0
+	res	0h,a
+	jr	L094e2
+L094e0:
+	set	0h,a
+L094e2:
+	set	1h,a
+	out0	(41h),a
+	res	1h,a
+	out0	(41h),a
+	ld	(_port41_out_shadow),a
+	djnz	L094d8
+	res	3h,a
+	set	1h,a
+	out0	(41h),a
+	set	3h,a
+	out0	(41h),a
+	ld	(_port41_out_shadow),a
+	call	_crit_exit_keep_ix
+	ret
+	.extern	__di
+	.extern	_port41_out_shadow
+	.extern	_crit_exit_keep_ix

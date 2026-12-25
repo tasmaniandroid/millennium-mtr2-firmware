@@ -1,0 +1,13 @@
+; BUFRIN_5.ASI: io_port_store_byte @ 03:6312 (21 B) -- hand-written routine: ROM: 03:6312 (was b03_gap_6312)
+; ROM: 03:6312 (was b03_gap_6312)
+_IO_PORT_STORE_BYTE::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	e,(ix+6h)
+	ld	d,(ix+7h)
+	pop	ix
+	ld	b,h
+	ld	c,l
+	out	(c),e
+	ret

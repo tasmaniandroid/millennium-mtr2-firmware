@@ -1,0 +1,8 @@
+; SIOCSI_5.ASI: csio_state_reset @ 03:66ba (16 B) -- hand-written routine: (entry label _csio_state_reset:: and the final ret come from the C wrapper)
+; (entry label _csio_state_reset:: and the final ret come from the C wrapper)
+	ld	hl,9370h
+	ld	(hl),0h
+	ld	hl,936dh
+	ld	(hl),0h
+	ld	hl,936ch
+	ld	(hl),0h

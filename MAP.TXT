@@ -1,0 +1,1020 @@
+MAP.TXT -- MTR2 FW 2.11 source map
+
+SUBSYSTEM INDEX
+  -- CONST pool: CPHEAD.C, CPMID.C
+  -- other: CARDIO.C
+  APD APDU protocol (card command layer): APDSEND.C, APDTAB.C, APDTPL.C, APDSESS.C
+  AUX auxiliary device: AUXDEV.C
+  BLK block queues: BLKQUEUE.C
+  BMP bitmap and bus-lock: BMPBUS.C
+  BUF buffers, rings, chains: BUFRING.C, BUFCHAIN.C
+  BYT byte/BCD/endian conversion: BYTECVT.C
+  CAL call engine (state, phase, route, charge): CALLOOP.C, CALSTATE.C, CALEVENT.C, CALACT.C, CALDIAL.C,
+        CALALLOC.C, CALSTEP.C, CALPHSET.C, CALTONE.C, CALSLOT.C, CALRTINI.C, CALROUTE.C, CALDIGCP.C, CALPOST.C,
+        CALEVDSP.C, CALENDCK.C, CALWTMR.C, CALMODCH.C, CALPHNRM.C, CALREC.C, CALCLTBL.C, CALEV44.C, CALCDRPF.C,
+        CALGATE.C, CALSHOW.C, CALWINDW.C, CALFRIDL.C, CALTYPE.C, CALPHVAL.C, CALCLIDX.C, CALCHALW.C, CALMSG.C,
+        CALMSGAP.C, CALACCT.C, CALTEST.C
+  CDR call detail records: CDRRESET.C, CDRREC.C, CDRSUM.C
+  CFG configuration and EEPROM config block: CFGDEF.C, CFGLOAD.C, CFGEEP.C, CFGSEL.C, CFGPOLL.C, CFGW2DC.C,
+        CFGBIT.C
+  CMD command tables: CMDTAB.C, CMDRANGE.C
+  CN coin hardware: CNUART.C, CNUINIT.C, CNHOOK.C
+  CRC CRC16 and range helpers: CRC16.C, CRCRNG.C
+  CRD smartcard (ASCI0, T=0/T=1, ATR, card ops): CRDEXPRY.C, CRDTYPE.C, CRDSLOT.C, CRDCALL.C, CRDTABLE.C,
+        CRDT1.C, CRDATR.C, CRDMODE.C, CRDREQ.C, CRDOP5D.C, CRDBITS.C, CRDOP6C.C, CRDOP6F.C, CRDOPRST.C,
+        CRDBCD.C, CRDCMD.C, CRDREPLY.C
+  CRF craft/installer menu and operations: CRFCOANS.C, CRFMENU.C, CRFOPS.C, CRFPROMP.C, CRFSCARD.C, CRFCMD.C,
+        CRFCHK.C
+  DES DES tables: DESSPTBL.C
+  DIA dialling (digits, strings, parse): DIANUM.C, DIAALT.C, DIASTR.C, DIAPARSE.C, DIAVALID.C
+  DIG packed-digit helpers: DIGBUF.C, DIGBPACK.C, DIGPACK.C
+  DLA DLA hand-off: DLAHAND.C, DLASCHED.C
+  DMA DMA channels: DMASTOP.C
+  DSC descriptor pool/vtables: DSCVTBL.C, DSCPOOL.C
+  DTM DTMF: DTMPOLL.C, DTMSESS.C, DTMEVT.C
+  ERR error counters: ERRCTR.C
+  EVT events and event log: EVTFLAG.C, EVTMORE.C, EVTLOG.C
+  FAR far-bank accessors and wrappers: FARGET29.C, FARTBLAC.C, FARWRB24.C, FARFETCH.C
+  HK hook tables: HKINIT.C, HKNOP.C, HKDISP.C, HKSTATE.C
+  HW hardware and boot (ports, board, CPU setup): HWINIT.C, HWCPUINI.C, HWLINPOL.C, HWBOOT.C, HWBTSTAT.C,
+        HWBRDINI.C, HWBRDRET.C, HWP40B3.C, HWPORTC3.C, HWC3TGL.C, HWIOLIN.C
+  LIN line control and line events: LINCTL.C, LINEND.C, LINDIAL.C, LINFLAGS.C
+  LRC line record state: LRCSTATE.C
+  MDM modem chip: MDMREG.C, MDMDEF.C
+  MSG UI messages and queue: MSGQ.C, MSGREQ.C, MSGSW12.C
+  NCC NCC network link: NCCL2.C, NCCSESS.C
+  NV NV store: NVSTORE.C
+  OPC opcode buffer: OPCBUF.C
+  PCH protocol channels A/B: PCHOPTHK.C, PCHAMAIN.C, PCHASESS.C, PCHBMAIN.C
+  PER peripheral link, queue and tasks: PERLINK.C, PERTXQ.C, PERMAIN.C, PERMSG.C
+  PLK protocol link layer (bank 4E): PLKFRAME.C, PLKSIG29.C, PLKTXQ.C, PLKXFRBG.C, PLKABORT.C, PLKTAIL.C
+  PRM prompt tables (by language): PRMEN.C, PRMFR.C, PRMES.C, PRMB6C.C
+  PRV provisioning: PRVTAB.C
+  RAT rates and tariff: RATMSG.C, RATTARIF.C, RATADJ.C
+  RNG ring records: RNGREC.C, RNGCHK.C
+  RTC real-time clock: RTCCMP.C, RTCCAL.C, RTCMONTH.C, RTCDATE.C
+  SAT saturating increments: SATINC.C
+  SIO serial I/O (ASCI, CSIO): SIOISR1.C, SIODRV1.C, SIONCC1.C, SIOCSIO.C
+  SPC speech: SPCITC.C, SPCSTRB.C
+  STA statistics: STABLOCK.C, STACLOSE.C
+  STB stubs: STBRET03.C, STBNOP06.C, STBCL86E.C, STBRET42.C, STBCL8FC.C, STBRET78.C
+  SVC service handles: SVCHDL.C, SVC5CLS.C, SVC5OWN.C
+  SVM service mode UI: SVMUI.C
+  SWP card swipe: SWPCTL.C, SWPSTATE.C, SWPTRK2.C
+  TBL table copy: TBLCOPY.C
+  TMR timers: TMRSLOT.C, TMRUPTM.C, TMRSTAMP.C
+  TRC trace ring: TRCRING.C
+  UI user interface (screens, state, tasks): UIMODE.C, UICLMAIN.C, UISTATE.C, UITASK.C, UIEVT.C, UICLINPT.C,
+        UIDISP.C, UISLOT.C
+  UTL utilities: UTLFMT32.C, UTLCONV.C
+  VFD VFD driver: VFDDRV.C
+
+ALSO FOUND IN (routines placed in another subsystem's object by the ROM's layout)
+  error_report: fatal-error report routine: PERTXQ.C, PRVTAB.C
+  rtc_*: RTC / calendar arithmetic: EVTFLAG.C, RTCCAL.C, RTCCMP.C, RTCDATE.C, TMRSLOT.C
+  watchdog: watchdog service: TMRSLOT.C
+
+Resident (linked first, 0x0000-0x4FFF): RESIDENT\CRT0.ASM, RESIDENT\KSCHED.ASM, RESIDENT\KISR.ASM, RESIDENT\KIPC.ASM, RESIDENT\KTIME.ASM, RESIDENT\KUTIL.ASM, RESIDENT\HEAPTONE.ASM, RESIDENT\SLE4406.ASM, RESIDENT\INT1BODY.ASM, SC180.LIB, MMU180 + far-call entries
+
+---- window 00 (BBR 00, logical 5000-7FFF) ----
+MODULES\HWINIT.C   5000-5082  Hardware init: clears RAM at startup (hw_init_clear_ram).
+      hw_init_clear_ram
+MODULES\HWCPUINI.C   5083-50BE  CPU/ASCI/CSIO port setup and interrupt enable after reset (b00_gap_5083, named by role, not a pad).
+      stubs/pads: b00_gap_5083
+MODULES\RTCCMP.C   50BF-5108  Wrap-aware u32 compare for RTC values (rtc_u32_compare_wrap).
+      rtc_u32_compare_wrap
+MODULES\TMRSLOT.C   5109-5AC0  Software timer slots: start/cancel/expire scan and clock-adjust rescheduling.
+      timer_slot_start, timer_find_or_cancel_match, timer_cancel, timer_cancel_by_key, timer_expire_dispatch,
+      timer_list_expire_scan, clock_adjust_and_reschedule, rtc_increment_second, uptime_tick_watchdog_signal
+MODULES\RTCCAL.C   5AC1-6390  RTC calendar maths: leap-year bits, epoch<->datetime, round-down to unit.
+      rtc_year_leap_bits, date_leap_year_offset, rtc_days_mul_helper, rtc_round_down_to_unit_u32,
+      rtc_epoch_to_datetime, rtc_datetime_to_epoch, rtc_epoch_to_field_core, rtc_field_to_epoch_core,
+      rtc_epoch_to_field_0, rtc_epoch_to_field_1, rtc_epoch_to_field_2, rtc_epoch_to_field_4,
+      seconds_to_duration3, rtc_epoch_to_field_3, rtc_epoch_to_field_5, rtc_field_to_epoch_0,
+      rtc_field_to_epoch_1, rtc_field_to_epoch_2, duration3_to_seconds, rtc_field_to_epoch_3,
+      rtc_field_to_epoch_5
+MODULES\TMRUPTM.C   6391-6402  Uptime tick service and EEPROM commit delay.
+      uptime_tick_service, eeprom_commit_delay
+MODULES\CPHEAD.C   const-only object (CONST pool part)
+MODULES\UTLFMT32.C   6403-67EC  Small bank-00 helpers: gap block and u32 decimal formatter.
+      delay_loop_hl, fmt_u32_to_decimal_buf
+MODULES\HWLINPOL.C   67ED-68EB  Line-signal polls on port P41 (bit7 and 0x2c).
+      line_signal_poll_p41_bit7, line_signal_poll_p41_2c
+MODULES\DTMPOLL.C   68EC-6E7C  DTMF code poll and DTMF timeout polls.
+      dtmf_code_poll, dtmf_timeout_poll_a, dtmf_timeout_poll_b
+MODULES\SIOISR1.C   6E7D-6F02  ASCI1 status ISR, error/rx hook calls and active/idle handler install.
+      asci_stat1_isr, asci_err_hook_call, asci1_rx_idle_handler, asci_rx_hook_call,
+      uart1_install_active_handlers, uart1_install_idle_handlers
+      stubs/pads: b00_gap_6ec0
+MODULES\HKINIT.C   6F03-6F06  ASCI hook table initialisation (asci_hook_table_init).
+      asci_hook_table_init
+MODULES\SIODRV1.C   6F07-7AFA  ASCI1 UART driver: tx next byte, rx ISR byte, configure, open/write, rx ring put, reset state.
+      uart1_ring_pointers_init, asci1_tx_next_byte, asci_hook_countdown_call, asci1_rx_isr_byte,
+      asci1_configure, uart1_reset_state, uart1_open, reset_clear_pending, uart1_write, uart1_rx_ring_put,
+      uart1_event_handler
+      stubs/pads: b00_gap_6fb3, b00_gap_708f
+---- window 03 (BBR 03, logical 5000-7FFF) ----
+MODULES\SIONCC1.C   5000-5545  ASCI1 tx-int enable/next byte and rate config, NCC rx parse/timeout, CRC16 byte update (bank-03 copy).
+      asci1_tx_int_enable, modem_asci1_tx_next_byte, ncc_rx_timeout_reset_state, ncc_rx_parse_byte,
+      ncc_rx_err_post_code7, asci1_set_rate_cfg, crc16_update_byte, crc16_table_calc
+      stubs/pads: b03_gap_5000
+MODULES\HKNOP.C   5546-5586  No-op hook stub; default hook table init (ROM-pinned object: its declaration order is fixed). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      hook_table_init_default
+      stubs/pads: hook_noop_stub
+MODULES\HKDISP.C   5587-6008  ASCI1 ISR hook dispatch, hook call/countdown, hook table reset default.
+      asci1_isr_hook_dispatch, hook_call, hook_countdown_call, rx_ring_pop_record, hook_table_reset_default,
+      reg_hl_high_to_a, reg_hl_low_to_a
+      stubs/pads: b03_gap_5587, b03_gap_5662, b03_gap_5c30
+MODULES\STBRET03.C   6009-6025  Bank-03 return-value stub functions (ret / ret0).
+      stubs/pads: bank03_stub_ret_6009, bank03_stub_ret0_600a, bank03_stub_ret0_6018
+MODULES\CRC16.C   6026-6257  CRC16-CCITT (Kermit) table and byte-update, plus two IX-pointer add helpers.
+      b03_add_e_ixptr_6226, ixptr_add_de, crc16_update_byte_tbl4660
+MODULES\BUFRING.C   6258-632C  Ring buffer push/pop byte, a gap block and port_in helper.
+      ringbuf_pop_byte, ringbuf_push_byte_stkarg, ringbuf_push_byte, io_port_store_byte, port_in
+      stubs/pads: b03_gap_6258
+MODULES\MDMREG.C   632D-65D8  Modem chip register access: init, CR0/CR1/CR3 writes, receive/transmit mode.
+      modem_pulse_reg1, modem_regs_init_full, modem_opt_write, modem_write_cr0_1b, modem_set_receive,
+      modem_write_cr1_08_cr0_1b, modem_set_transmit, modem_set_tx_var_b, modem_set_tx_var_c, modem_write_cr4_05,
+      modem_write_cr4_0d, modem_set_mode_5b, modem_write_cr1_08_cr0_5b, modem_write_cr3_00, modem_write_cr3_80,
+      modem_cr3_set_nib_cr0_bit1, modem_cr3_keep_hi_cr0_clear, modem_reg_read, modem_reg_write,
+      modem_probe_variant, modem_signal_debounce_tick
+      stubs/pads: b03_gap_64af
+MODULES\SPCITC.C   65D9-6649  ITC INT0 enable/disable and speech queue drain step.
+      itc_enable_int0, itc_disable_int0, speech_queue_drain_step
+MODULES\SIOCSIO.C   664A-6935  CSIO serial bus: idle signal, state reset, bus release/abort, P40 bit7 pulse step.
+      sig929d_clear_bits, sysflag_929d_set_mask_bit3, csio_idle_signal_80, call_input_pending_dec,
+      csio_state_reset, csio_release_bus, csio_abort_reset, csio_p40_bit7_pulse_step, csio_peer_link_fsm,
+      csio_transfer_isr, csio_transfer_step
+      stubs/pads: b03_gap_68a2
+MODULES\DMASTOP.C   6936-6959  DMA0 stop and DMA1 stop-and-post.
+      dma0_stop, dma1_stop_post
+MODULES\CNUART.C   695A-6A33  Coin UART rx event post, tx irq enable/next/disable, periodic check.
+      coin_uart_rx_event_post, coin_uart_tx_irq_enable, coin_uart_tx_next_or_dis, coin_uart_periodic_check
+MODULES\VFDDRV.C   6A34-6D1F  VFD low-level driver: byte write, status read, put char/int, cursor, clear screen.
+      vfd_write_byte, vfd_write_cursor, vfd_status_read, mem_fill_20_from_first, vfd_put_char, vfd_put_int_base,
+      put_nibble_glyph, vfd_set_cursor, vfd_col_save, vfd_col_restore, vfd_clear_screen, vfd_clear_line,
+      vfd_last_char_reset, vfd_ctrl_cmd
+MODULES\FARGET29.C   6D20-6DCB  Far table accessor: tbl8d70 stride-0x29 get and put. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      far_tbl8d70_stride29_get, far_tbl8d70_stride29_put
+MODULES\FARTBLAC.C   6DCC-7078  Far RAM-table get/put/restore accessors (strides 0x14/0x1d/0x08) and two return-0 stubs. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      far_tbl8c68_stride8_get, far_tbl8c68_stride8_put, far_tbl88c8_stride1d_get, far_tbl88c8_stride1d_put,
+      far_tbl8528_stride1d_get, far_tbl8528_restore, far_tbl8000_stride14_get, far_tbl8000_stride14_put
+      stubs/pads: bank03_stub_ret0_705d, bank03_stub_ret0_706b
+MODULES\HWBOOT.C   7079-7AC1  Warm-boot init, SRAM integrity check/repair, install mode, hardware input sense.
+      stat_flags_update_by_op, hw_input_sense, nibble_array_put_next, tbl_entry_find_by_key, get_install_mode,
+      sram_integrity_check_flags, sram_integrity_chk_repair, boot_warm_init, record_sum8_mismatch,
+      event_flag_tables_update, nvram_time_window_adjust, boot_nvram_restore_q_init
+---- window 06 (BBR 06, logical 5000-7FFF) ----
+MODULES\EVTFLAG.C   5000-5B77  Event flags: set/clear/counted update, startup counters, RTC time sync apply.
+      rtc_time_sync_apply, startup_alarm_tmr_rearm, startup_event_cnt_update, event_flag_update,
+      event_flag_set_counted, event_flag_clear, ncc_status_flags_merge, provision_flags_sync
+MODULES\RTCMONTH.C   5B78-5C5C  Month abbreviation copy.
+      month_abbrev_copy
+MODULES\STBNOP06.C   5C5D-5C5D  Bank-06 one-byte RET stub (o06_stub_5c5d).
+      stubs/pads: o06_stub_5c5d
+MODULES\PRVTAB.C   5C5E-6B5A  Provisioning table load/audit/verify and VFD bring-up step.
+      ram_table_audit_step, ncc_slot_table_reinit_mismatch, verify_sum8_record, provision_table_load,
+      provision_tables_load_all, error_report_gated, vfd_bringup_step
+MODULES\HKSTATE.C   6B5B-7211  Hook-state (807c) dispatch and hook count/compare handlers, startup state handler.
+      startup_state_handler, hook_boot_stage_dispatch, hook_boot_stage_clr_check, hook_count_match_event_flag,
+      hook_count_compare, hook_count_done_reset_cfg
+MODULES\CFGDEF.C   7212-72D1  Config default constants and ROM const accessors.
+      cfg_default_byte3_get
+      stubs/pads: write_pair_21_43_stub
+MODULES\CFGLOAD.C   72D2-75A2  Config load and boot stage advance.
+      config_load, boot_stage_flags_raise
+MODULES\CFGEEP.C   75A3-7A52  EEPROM/config block access: save, verify, range read, validate, deselect.
+      config_save, config_verify_word, config_read_range, config_validate, config_block_rw, eeprom_read_words,
+      eeprom_deselect, eeprom_clock_bit, eeprom_sk_low, eeprom_send_cmd, eeprom_shift_out_word,
+      eeprom_shift_out_bits
+MODULES\HWBTSTAT.C   7A53-7C21  Boot state-variable init (b06_boot_state_init, formerly gap 0x7a53).
+      boot_state_init
+MODULES\STBCL86E.C   7C22-7C26  Bank-06 stub: clears variable 0x86e0 (clear_86e0_stub).
+      stubs/pads: clear_86e0_stub
+MODULES\MDMDEF.C   7C27-7C4E  Modem register default initialisation.
+      modem_regs_init_defaults
+MODULES\HWBRDINI.C   7C4F-7CCC  Board init: IO latches, card power lines off.
+      card_power_lines_off, board_io_latches_init
+      stubs/pads: ret_stub_b06_7c4f, ret_stub_b06_7c50
+MODULES\CNUINIT.C   7CCD-7D0E  Coin-validator UART init (ROM-pinned object).
+      state_vars_init
+MODULES\HWBRDRET.C   7D0F-7EDC  Board-init return stubs.
+      coin_uart_state_init, coin_uart_init_16550
+---- window 09 (BBR 09, logical 5000-7FFF) ----
+MODULES\SVMUI.C   5000-59FD  Service/limited-service mode UI entry/leave, terminal status, service messages, all-clear.
+      terminal_status_commit, service_limited_enter, service_limited_ui_suspend, service_limited_ui_resume,
+      service_msg_by_mode, service_msg_display, service_msg_language_cycle, service_mem_bad_enter,
+      service_oos_enter, service_oos_leave, service_ui_enable_apply, service_degrade_enter,
+      service_degrade_leave, service_op_mode_recalc, eeprom_wr_done_stat_refresh, term_all_clear_pending_set,
+      all_clear_pending_clear, all_clear_event_post, try_func_4300_codes_82_85
+      stubs/pads: service_noop_stub
+MODULES\CRFCOANS.C   59FE-5E35  Craft CO answer-test task.
+      craft_co_answer_test_task
+---- window 0C (BBR 0C, logical 5000-7FFF) ----
+MODULES\CRFMENU.C   5000-73FA  Craft menu tree: node/item access, PIN entry, key wait, maintenance gates and list events. ROM object (pinned, one object); mixed by the original, not split.
+      menu_cur_item_id_get, menu_cur_node_get, menu_disarm, menu_group_done_hook, menu_node_access_code,
+      menu_node_pin_entry, menu_node_keywait, menu_node_opcode_number, call_state_reset_post_103,
+      menu_gate_maint_list, menu_gate_maint_key, menu_node_home, menu_gate_install, task11_reinit_status,
+      task11_clear_lo4_flags, maint_state_regs_setup, menu_leave_hook_install_maint, task11_post_state_arm_tmo,
+      call_state_post, ncc_maint_queue_scan, craft_op_fix_tel_number, craft_op_fix_ncc_number,
+      craft_op_fix_string, craft_op_fix_amp, list_cursor_step_11b, config_table_find_by_id, list_item_action,
+      menu_list_event, dispatch_menu_or_list_event, menu_task_handler, key_event_disp_by_code,
+      dispatch_9032_if_c033_bit4, line_event_menu_notify
+---- window 0F (BBR 0F, logical 5000-7FFF) ----
+MODULES\CRFOPS.C   5000-7327  Craft op-codes: digit entry, number write/show, line/display/dialpad/answer checks, op run. ROM object (pinned, one object); mixed by the original, not split.
+      craft_digit_entry_handler, craft_digit_entry_prompt, craft_op_check_co_line, craft_op_answer_detection,
+      craft_op_check_display, craft_vfd_put_bytes, emit_digit_char_dash_fmt, install_wizard_digit_entry,
+      craft_tel_number_write, craft_amp_number_write, craft_string_write, craft_serial_number_write,
+      craft_ncc_number_write, craft_tel_number_show, craft_ncc_number_show, craft_amp_number_show,
+      craft_string_show, craft_op_run_shared_finish, craft_op_run_shared, craft_op_vfd_brightness,
+      craft_op_out_of_service, craft_install_complete, craft_op_check_memory, craft_op_fw_version,
+      craft_op_output_debug
+      stubs/pads: craft_op_check_dialpad
+MODULES\CRFPROMP.C   7328-74A7  Craft prompt-and-set-entry helper; craft make-answer-call operation. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      craft_op_make_answer_call, craft_prompt_and_set_entry_mode
+MODULES\CRFSCARD.C   74A8-77D4  Craft smartcard check: state, poll step, result and failure reporting; craft smartcard result signal. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      craft_smartcard_result_sig, craft_op_728_check_smartcard, craft_smartcard_start_check,
+      craft_smartcard_state_log, craft_smartcard_state_validate, craft_smartcard_poll_step,
+      craft_smartcard_fail_report, craft_smartcard_result_sig_b
+MODULES\CFGSEL.C   77D5-7FDD  Config selection tables: lookup, pick effective, current code, advance.
+      config_sel_table_lookup, config_sel_table_lookup_b, config_sel_bytes_pick, config_sel_index_consistent,
+      config_sel_pick_effective, config_sel_current_code, config_sel_needs_advance, config_sel_refresh_state,
+      config_sel_count_allowed, config_sel_tbl_self_consist, config_sel_count_validate,
+      config_sel_aabd_validate, config_sel_index_lt4, config_sel_index_lt_limit, config_apply_default_sel,
+      config_sel_cycle_next, config_sel_init_from_image, config_sel_pick_first, config_sel_mask_set,
+      config_sel_table_rebuild, config_sel_load_default, config_sel_cycle_next_b, config_sel_cycle_next_sel0,
+      config_sel_init_b, config_sel_init_default, config_sel_pick_first_b
+MODULES\CPMID.C   const-only object (CONST pool part)
+---- window 12 (BBR 12, logical 5000-7FFF) ----
+MODULES\UIMODE.C   5000-5666  UI call-screen mode select/enter and key-event handlers.
+      ui_screen_state_init, ui_mode_select_and_enter, ui_call_screen_enter_mode, ui_screen_poll_dispatch,
+      ui_key_event_2_handler, ui_post_result_to_task10, ui_key_event_c00d_18_hdlr
+MODULES\UICLMAIN.C   5667-6406  UI call-screen: allowed check, slot show, wait/timer expiry, main handler.
+      ui_call_screen_allow_chk, ui_call_screen_slot_show, ui_mode_is_3_or_10, ui_event_2_show_msg_b_or_3e,
+      ui_call_wait_timeout_check, ui_call_timer_expire_check, ui_call_screen_main_handler
+MODULES\UISTATE.C   6407-6A08  UI state reset/switch, mode-start handlers and event handler.
+      ui_screen_reset_to_1, ui_screen_enter_idle_by_sel, ui_mode_start_dispatch, ui_swipe_stat_screen_sel,
+      ui_event_handler
+MODULES\UITASK.C   6A09-6C32  UI task 19/1a/1e helpers: start/clear/reset blocks, cancel timer, return stub.
+      ui_cancel_timer_1a, ui_tasks_19_1e_start_blkd, ui_task_block_19_1e_clear, ui_task_19_block_clear_byte6,
+      ui_task_1e_signal_or_byte6, ui_task_1e_block_clear_byte6, ui_tasks_19_1e_or_byte6_40, ui_task_19_1e_reset,
+      ui_task_1a_start_or_b6_20, ui_task_block_1a_clear, ui_task_1a_or_byte6_20, ui_task_1a_reset
+      stubs/pads: ret_stub_b12_6a09
+MODULES\UIEVT.C   6C33-740B  UI input event handler, idle status refresh, call charge display update, show-msg; uI show-message 1b/32 by mode. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      ui_input_event_handler_large, ui_show_msg_0f_2, ui_idle_status_refresh, ui_call_charge_disp_update,
+      ui_show_msg_1b_or_32_by_thr
+---- window 15 (BBR 15, logical 5000-7FFF) ----
+MODULES\UICLINPT.C   5000-5E87  UI call-screen input/event handlers and prompt timeout stages.
+      ui_call_screen_input_hdlr, ui_timer_expire_show_msg_26, ui_call_screen_event_hdlr,
+      ui_prompt_timeout_stage_a, ui_prompt_timeout_stage_b
+MODULES\DIANUM.C   5E88-650B  Pending-call check, dial number validate/length/pack and display line writes.
+      call_pending_check_mode8, call_pending_post, dial_number_validate, dial_number_length_check,
+      display_write_fill_line, display_write_line_20_chars, dial_number_pack_bcd, digit_pairs_pack_nibbles,
+      dial_class_select, dial_class_resolve_flags, dial_class_entry_lookup_by_type
+MODULES\RATMSG.C   650C-6FCA  Rate-message display task: start/stop/advance, char feed, plus message buffer init.
+      rate_msg_next_index, rate_msg_advance_task_1f, rate_msg_start, rate_msg_stop, feed_20_chars,
+      rate_msg_display_handler_large, feed_next_char_ptr9097, rate_msg_format_amount_line,
+      msgq_init_buf_set_cursor
+MODULES\MSGQ.C   6FCB-7304  Message priority check, dial-digit formatting, route select and message queue put.
+      msg_prio_compat_check, dial_digits_format_merge, route_dig_merge_flags, msgq_reset_put_dial_digits
+---- window 18 (BBR 18, logical 5000-7FFF) ----
+MODULES\UIDISP.C   5000-7A46  Display helpers and UI slot init/reset (packed nibbles, time digits, text lines).
+      display_put_packed_nibbles, amount_print_dollars, display_class_text_line20, display_format_time_digits,
+      ui_slots_reset_task13, ui_slot_b_reset, ui_slot_init, ui_slot_fill_template, ui_primary_slot_set,
+      ui_state_post_notify, ui_render_slots, ui_state_set_ex, ui_state_set, display_text_line_from_tbl,
+      display_text_line_ab08_tbl, ui_state_set_notify, ui_task_start_reset, ui_secondary_slot_set,
+      ui_secondary_state_set, ui_state_set_clear_aux, ui_task_handler
+---- window 1B (BBR 1B, logical 5000-7FFF) ----
+MODULES\LINCTL.C   5000-5741  Line control via port 40 bit set/clear, line relay sequences.
+      p40_set_bits_0_1_2, port40_clear_bits_0_2, p40_clear_bits_0_1_sync_p43, port40_set_bits_0_1,
+      p40_set_bit0_clear_bit2, p40_clear_bit0_clear_bit2, line_relay_seq_9129_release,
+      line_relay_seq_912a_engage, line_relay_seq_912a_bits_0_2, line_relay_seq_9128_release,
+      line_relay_seq_clear_bits12, slot_arm, slot_disarm, line_timeout_200tick_check
+MODULES\RATTARIF.C   5742-6F00  Tariff table load/normalise/scan and amount-to-time accumulation.
+      tariff_table_fsm_step, tariff_load_by_mode, tariff_table_normalize, tariff_amount_to_time_accum,
+      tariff_rate_table_scan, tariff_rate_lookup, tariff_table_sum_zero_check, tariff_interval_compute_div,
+      tariff_period_len_query, tariff_period_charge_query, tariff_flag_bits_extract_by_idx,
+      tariff_nibble_extract_by_index, tariff_load_record_by_index, tariff_load_table_from_cmd,
+      tariff_default_block_select, tariff_load_rec_time_window, tariff_step_fetch_normalize,
+      tariff_table_commit_locked, tariff_table_init, tariff_mode_apply_by_type
+      stubs/pads: tariff_lookup_time_window_retry
+---- window 1E (BBR 1E, logical 5000-7FFF) ----
+MODULES\PERLINK.C   5000-6976  Peripheral link: reset, tx bytes, phase request push, coin enable table send.
+      periph_link_reset, periph_tx_bytes, periph_cmd_arg_dispatch, periph_state_clear3,
+      periph_phase_request_push, coin_enable_table_send_next, periph_mask_test, coin_escrow_refund_seq_step,
+      periph_cmd_start_by_bits, coin_escrow_collect_seq_step, periph_handshake_start, periph_coin_event,
+      coin_fault_debounce, periph_sub_handshake, periph_timer_post_and_arm, periph_frame_buf_push,
+      periph_rx_cmd_dispatch, periph_handshake_reset_evt, periph_link_phase_dispatch, periph_poll_main_handler,
+      periph_rx_cmd_done_handler, coin_accept_mode_update, periph_charge_credit_update
+MODULES\NCCL2.C   6977-7192  NCC layer-2 task step, rx record dispatch, tx frame finalise, reset.
+      ncc_l2_task_step_main, ncc_l2_rx_dispatch_recs, ncc_l2_tx_finalize_frame, ncc_conn_update, ncc_l2_reset
+---- window 21 (BBR 21, logical 5000-7FFF) ----
+MODULES\NCCSESS.C   5000-6AEF  NCC session task: tx record build, record append, provisioning table write, link events; dL timer cancel/reset. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      ncc_queue_slot_flag80_test, msg_record_append, ncc_session_task, ncc_tx_record_build,
+      provision_table_write, ncc_tx_next_type_select, ncc_link_event, ncc_session_reset, ncc_queue_slot_alloc,
+      ncc_queue_slot_ack_pop, ncc_queue_slot_matches, ncc_queue_find_free_slot, ncc_queue_slot_finalize,
+      ncc_queue_slot_crc, ncc_queue_reset, ncc_queue_rebuild_pointers, ncc_queue_pending,
+      seq_counter_next_nonzero, read_b2a3_b2a4_pair_delay, ncc_diag_inc, sched_timer_snapshot_setup,
+      dl_schedule_timer_arm, ncc_table5e_code_download, dl_timer_cancel_reset
+MODULES\LINEND.C   6AF0-6DE7  Call-end cleanup, line teardown, stats bucket increment, line event notify.
+      call_end_cleanup_signal, modem_set_receive_then_cr3_80, stats_bucket_inc_by_threshold, line_event_notify,
+      line_tdown_tone_stop_slots, modem_write_cr0_1b_cr3_00
+MODULES\LINDIAL.C   6DE8-75D8  Line call step, dial string prepare, dial number select/load.
+      line_call_step, line_call_prep_dial_string, call_select_dial_number, dial_number_load_by_flag,
+      dial_cnt_thresh_flag_update
+---- window 24 (BBR 24, logical 5000-7FFF) ----
+MODULES\DLAHAND.C   5000-624B  DLA hand-off: try complete/idle check/finish call, call result dispatch.
+      dla_handoff_try_complete, dla_handoff_try_idle_check, ncc_pending_mask, dla_handoff_clear_state,
+      dla_handoff_finish_call, line_call_state_update, line_call_result_disp_fin, dla_request_by_mode,
+      ncc_call_req_finish, ncc_tx_cancel, ncc_call_req_cancel_forced, dla_timer_request, ncc_tx_select,
+      dla_handoff_check, config_checksum_verify, config_checksum_store, dl_request_block_build,
+      dl_block_fill_settings, dl_block_fill_misc, dl_block_fill_status, dla_session_end_arm, dla_window_switch
+MODULES\DLASCHED.C   624C-625E  DLA schedule request.
+      dla_schedule_request
+MODULES\UISLOT.C   625F-6739  UI slot control, message request, peripheral UI event task, speech prompt state reset.
+      speech_prompt_state_reset, ui_slot_ctl, ui_msg_request, periph_task14_clear_notify, ui_slot_ctl_post_0x11,
+      periph_ui_event_handler_task14
+MODULES\SPCSTRB.C   673A-679C  Speech phrase strobe.
+      speech_phrase_strobe
+MODULES\HWP40B3.C   679D-67BB  Port 40 bit3 clear.
+      p40_clear_bit3
+MODULES\MSGREQ.C   67BC-6B30  UI message request and message table select/expand.
+      ui_msg_request_4_a0, msg_table_expand_entry, msg_table_select_and_expand
+MODULES\ERRCTR.C   6B31-6BA8  Error counters clear (split out of MSGREQ: diagnostics, not UI messaging).
+      error_counters_clear
+MODULES\PERTXQ.C   6BA9-7863  Peripheral tx queue: full check, put bytes/char, flush frame.
+      error_report, periph_txq_free_slots, periph_txq_check_full, periph_txq_put_bytes, periph_txq_put_char,
+      periph_txq_put_byte_flag10, periph_txq_flush_frame, periph_rx_frame_handle, periph_txq_get_error_report,
+      periph_rxq_drain, periph_state_machine, periph_cmd_disp_large, periph_task_a_start_tmr_4b,
+      task10_clear_evt_and_flags
+MODULES\PERMAIN.C   7864-7DDA  Peripheral main task handler.
+      periph_main_task_handler
+---- window 27 (BBR 27, logical 5000-7FFF) ----
+MODULES\CALLOOP.C   5000-54F6  Call input event loop.
+      call_input_event_loop
+MODULES\CALSTATE.C   54F7-6018  Call state dispatch/adjust/step, status query, state vars reset.
+      call_state_dispatch_sub, call_state_adjust_a, call_state_adjust_b, call_state_adjust_c, call_status_query,
+      call_state_step, call_state_vars_reset, call_session_buffers_clear, call_reset_to_idle,
+      call_enter_idle_reset, call_event_dispatch_switch
+MODULES\CALEVENT.C   6019-67E2  Call event entry/secondary events, setup compare, hold toggle.
+      call_event_entry_not_st12, call_event_entry, call_event_secondary, call_setup_compare,
+      call_dial_reset_decode, call_hold_toggle_check
+MODULES\CALACT.C   67E3-6E01  Call release, carrier-code resolve, enter-active and state 3/11 entry.
+      call_release, call_carrier_code_resolve, call_enter_active, call_27_release_route_select,
+      call_27_release_pre_route, call_enter_state_3_or_11, call_route_dispatch, call_27_route_by_rate_mode,
+      call_setup_commit_and_route
+MODULES\CALDIAL.C   6E02-76CF  Call dial start/setup/commit and dial compare/mark steps.
+      call_flag_mode_unrouted, call_dial_start_dispatch, call_setup_dialed_number, call_commit_dialed_number,
+      call_dial_sel_rate_mode_start, call_dial_compare_step2, call_dial_set_nibble8_step0,
+      call_save_dial_buf_by_type, call_dial_complete_route, call_cond_line_flg_bit3_set,
+      call_cond_line_flg_bit3_clr, call_rate_not2_or_flag_chk, call_cfg_flag_by_coinbox,
+      call_gate_by_cls_rate_mode, call_gate_ok_mode_bit1_cfg_bit5, call_alloc_route_code_gate
+MODULES\CALALLOC.C   76D0-78C1  Call alloc wrapper and class-prefix redecode.
+      call_alloc_wrapper, call_class_prefix_redecode
+---- window 2A (BBR 2A, logical 5000-7FFF) ----
+MODULES\CALSTEP.C   5000-61E9  Call step advance/save, step-table run, call state machine, type gating.
+      call_step_advance_save, call_step_table_run_P2a, call_state_machine, call_dial_pack_entry_check,
+      call_type_is_special, call_type_gate
+MODULES\CALPHSET.C   61EA-627B  Call phase set, state-3 enter signal, type/task clear.
+      call_phase_set1_clear_tasks, call_state_enter_3_sig_task, call_type_clr_cur_task_flg
+MODULES\CNHOOK.C   627C-6465  Coin hook return.
+      stubs/pads: coin_hook_return
+MODULES\CALTONE.C   6466-6B3E  Call tone-state select, flag bit test, dial buffer assemble and dial marker build; call dial record flags assemble. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_tone_state_select, call_dial_buffer_assemble, call_flag_bit_test, call_dial_marker_build,
+      call_dial_rec_flags_build
+MODULES\EVTMORE.C   6B3F-6B6E  Event need-more check. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      event_need_more
+MODULES\CALSLOT.C   6B6F-6D22  Line-record plain test, slot start/busy check; call slot select. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_line_rec_plain_test, call_slot_start_or_busy_context, call_line_slot_select_start
+MODULES\CALRTINI.C   6D23-6DCB  Gap block and call route buffers init.
+      call_route_buffers_init
+      stubs/pads: b2a_gap_6d23
+MODULES\CALROUTE.C   6DCC-72CE  Call route translate/select/build dial string/finalise; call route rebuild string. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_route_translate, call_route_translate_tail, call_route_select_byte, route_select_by_rate_mode,
+      call_route_select_index, call_build_dial_string, call_route_finalize, call_route_rebuild_string
+MODULES\CALDIGCP.C   72CF-73C5  Route digit copy and teardown task-slot clear; call teardown then idle state. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_route_copy_digits, call_teardown_clr_tsk_slots, call_teardown_idle_state
+MODULES\CALPOST.C   73C6-7481  Call state post-dispatch.
+      call_state_post_disp
+MODULES\CALEVDSP.C   7482-78E2  Call state event dispatch and end check dispatch; call charge commit sequence. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_charge_commit_seq, call_state_event_dispatch, call_end_disp_by_flag_arg
+MODULES\CALENDCK.C   78E3-793F  Call end far-b03 check.
+      call_end_periph_ph_teardown
+MODULES\FARWRB24.C   7940-7943  Far wrapper for bank-24 routine at 0x67bc.
+      ui_msg_request_4_a0_wrapper
+MODULES\CALWTMR.C   7944-79AA  Gap block at 0x7944 and wait-timer 9462/12 signal.
+      speech_prompt_reset_on_wait, call_wait_tmr_poll_tariff
+MODULES\CALMODCH.C   79AB-7B21  Call mode change by b49d; call mode 8f6e bit2 set/disable. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_mode_set_bit2_dispatch, call_mode_chg_by_new_mode
+---- window 2D (BBR 2D, logical 5000-7FFF) ----
+MODULES\CALPHNRM.C   5000-6585  Call phase 9462 downgrade/normalise, wait timer, end-request post, timing begin, state 9462 handler.
+      call_sub_state_demote_34_35, call_sub_state_norm_group, call_end_request_post,
+      call_tariff_prime_remaining, call_timing_begin, call_substate_timing_begin, call_credit_remain_clock,
+      call_charge_load_record, call_card_substate20_charge_upd, call_card_period_debit,
+      call_charge_pending_commit, call_card_state23_enter, call_card_state22_hdlr,
+      call_card_period_finish_commit, call_card_state23_hdlr, call_card_substate_20_hdlr,
+      call_substate_event_sw, call_substate_00_hdlr, call_ui_events_disp_substate, call_phase_update_by_event,
+      snapshot_save_or_restore, call_record_snapshot_save
+      stubs/pads: call_wait_event_retry_3x
+MODULES\CALREC.C   6586-68F5  Call record setup/build/publish; call slot busy far-b3c check. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_slot_busy_check, call_record_setup, call_record_build, call_record_publish
+MODULES\CALCLTBL.C   68F6-6B93  Call class table scan/lookup, term checks, timing fetch, state-11 enter, event-code by 9xxx.
+      call_wait_in_substate_23, call_timing_fetch, term_check_b, term_check_a, call_class_table_scan,
+      call_class_table_lookup, call_state_enter_11, call_evcodes_29_2a_28_arg
+MODULES\CALEV44.C   6B94-6C13  Call event codes 44/46 by 9xxx.
+      call_evcode_44_46_by_arg
+MODULES\CALCDRPF.C   6C14-7B30  Call CDR pending flag arm, tone, answer established, status codes; call phase epilogue. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_phase_epilogue, call_cdr_pending_flag_arm, call_tone, call_tone_step_event_handler,
+      call_port40_bit0_set, pulse_interval_classify, call_answer_estab_open, call_status_code
+---- window 30 (BBR 30, logical 5000-7FFF) ----
+MODULES\DTMSESS.C   5000-5695  DTMF session init/poll/capture/teardown.
+      dtmf_sess_entry_init, dtmf_sess_teardown_if_st3, dtmf_sess_poll, dtmf_sess_start_capture_a,
+      dtmf_sess_start_capture_b, dtmf_sess_entry_state_check, dtmf_sess_signal_done
+MODULES\DTMEVT.C   5696-5972  Status update plus DTMF session reset and event handler.
+      dtmf_event_flags_update, dtmf_sess_reset_state, dtmf_sess_event_flags_hdlr, dtmf_event_handler
+MODULES\SWPCTL.C   5973-59A0  Swipe active/enable/disable helpers and gap blocks.
+      swipe_is_active, swipe_rx_set_enable, swipe_disable, task16_flags_reset, task16_block
+MODULES\SWPSTATE.C   59A1-68D1  Swipe state machine: run/idle/transition/clear and buffer checks.
+      swipe_state_run_if_active, swipe_state_idle, swipe_state_machine, swipe_buffer_empty_check,
+      swipe_state_transition, swipe_char_buf_reset, swipe_state_clear, swipe_dma1_setup_wrapper,
+      swipe_dma0_setup, swipe_dma1_setup, swipe_dma1_stop, swipe_rx_dma0_stop_all, dma1_stop, swipe_dma1_start,
+      swipe_rx_dma0_start_int, dma1_start_int, swipe_sample_setup, swipe_sensors_read, track2_symbol_accept,
+      track2_symbol_validate, track2_parity_check, track2_classify_event, track2_single_bit_repair,
+      swipe_reset_restart_dma, line_current_loss_cnt_tick, track2_collect_compare
+MODULES\SWPTRK2.C   68D2-78E7  Track-2 parse, expiry YYMM, digit pack, Luhn check, swipe session begin/run.
+      luhn_check, pack_nibbles_to_bytes, track2_parse_expiry_yymm, track2_pack_digits, swipe_session_run,
+      swipe_begin, swipe_bufs_init, swipe_session_state_reset, call_hold_request_by_state,
+      call_dial_followup_by_state
+MODULES\CRDEXPRY.C   78E8-7FFF  Card expiry compare against RTC, plus card type table find by prefix (card_type_find_by_prefix).
+      expiry_compare_rtc, card_type_nibble_match, expiry_vs_rtc_check, expiry_tab_match,
+      card_type_tbl_find_prefix
+---- window 33 (BBR 33, logical 5000-7FFF) ----
+MODULES\STABLOCK.C   5000-5549  Stats block rebuild/commit/flush, alarm LED update, counter add.
+      stats_report_block_rebuild, stats_blk86a4_set_adj_sum, stats_record_clear_and_seal, b33_clear_8f9f_50da,
+      stats_block_commit_to_backup, stats_blk_accum_and_commit, stats_alarm_leds_update,
+      stats_counter_add_by_index, stats_block_flush_if_dirty
+MODULES\CALGATE.C   554A-57AB  Coin vend threshold, call event-flag gate, forced-idle and gate dispatch.
+      coin_vend_threshold_check, call_event_flag_gate, call_force_idle_state, call_gate_dispatch_check,
+      call_gate_tail
+MODULES\CRDTYPE.C   57AC-5E10  Card type match/prefix lookup and SCard DES key check/encrypt.
+      card_type_match_lookup, card_type_scard_des_check, card_type_match_nibble_table,
+      card_type_prefix_match_e0, card_type_prefix_match_1f, scard_des_encrypt, scard_des_key_is_ready,
+      scard_des_key_cache_clear, scard_key_table_addr, scard_des_key_setup
+MODULES\CALSHOW.C   5E11-60D2  Call status display select/show variants, lrec current id thunk.
+      ui_tariff_rate_load_reset, lrec_current_id_thunk, call_status_display_select, call_status_show_40_7,
+      call_status_show_3_0d, call_status_show_2_a2_3_0d, call_stat_via_tariff_lkup, call_active_substate0_test,
+      coin_mode_check_call_flag_ok, coin_escrow_event_handler
+MODULES\CALWINDW.C   60D3-6534  Call state input-flag dispatch, task-20 signal window, time-window clipping.
+      call_state_input_flags_dispatch, timer20_window_arm_wrapper, task20_signal_window_ok,
+      task20_signal_window_fail, time_window_clip_u32_pairs, clear_90f5_if_c00b_bit2
+MODULES\CALFRIDL.C   6535-65B5  Call forced-idle signal.
+      call_forced_idle_signal
+---- window 36 (BBR 36, logical 5000-7FFF) ----
+MODULES\DESSPTBL.C   5000-7981  DES S-P tables (des_sp_5000...).
+      des_key_permute_pc1, des_key_permute_pc2, des_permute_move_bit, shl32_with_delay, des_byte_parity_bit,
+      des_key_check_odd_parity, des_key_schedule, des_initial_permutation, des_final_permutation,
+      des_rounds_encrypt, des_rounds_decrypt, des_encrypt_block, des_decrypt_block
+---- window 39 (BBR 39, logical 5000-7FFF) ----
+MODULES\AUXDEV.C   5000-664C  Auxiliary device state/option flags, ready/bit tests and input sampling.
+      aux_dev_state_init, ui_dial_flag0_test, aux_dev_bit1_test, aux_dev_bit2_test, aux_dev_ready_test,
+      aux_dev_gate_not_mode1_sub9, aux_dev_sample_input_bit2, hw_latch43_test_bit6_w39b, aux_dev_latch43_reset,
+      aux_dev_reset_list, aux_dev_mode_not3_test, hw_latch43_set_bit6_w39b, call_timer_start_task_26,
+      aux_dev_shutdown_clear_bufs, call_aux_rdy_far_b24_codes, call_aux_display_update, call_display_msg_48,
+      call_display_msg_4b_dcond, call_display_msg_4b_variant, opt0_latched_set_if_on, opt_flag_set_bit7_cond,
+      call_task26_tmr_or_cleanup, call_task26_byte6_cleanup, call_enter_state3_943f_bit1,
+      aux_dev_buffers_reinit, aux_dev_capture_rearm, aux_dev_nums_to_dial_buf, aux_dev_number_to_card_buf,
+      aux_dev_num_card_bufs_cls, aux_dev_num_append_dial_rec, dial_buf_format_and_stage_rec,
+      cdr_num_done_enter_state_b, cdr_number_ready_flag_check, hw_latch43_set_bit4, hw_latch43_clear_bit4,
+      call_star_a_key_message, aux_dev_number_snapshot, call_aux_count, call_state_event_handler_large,
+      aux_dev_hw_status_pack, hw_latch43_set_bits_6_7, hw_latch43_clear7_set6, hw_latch43_clear6_set7,
+      card_num_post_dial_digits
+MODULES\CALTYPE.C   664D-746C  Call setup type/class resolve, dial finish/restart, coin accept.
+      call_enter_state9_set_substate, call_dial_finish, call_setup_type_cls_resolve, call_type_code_from_class,
+      coin_accept, call_type_code_resolve_pub, call_dial_restart, call_dial_driver, call_enter_state9_prepare,
+      call_dial_digit_append, dial_buf_repack_rec_to_work
+MODULES\CDRRESET.C   746D-75C3  CDR accumulated fields reset; cDR flag filter. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      cdr_flag_filter, cdr_accum_fields_reset
+MODULES\CDRREC.C   75C4-7CF5  CDR open/close record commit and call record build; cDR open-record stage. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      cdr_open_record_stage, cdr_open_record_commit, cdr_call_record_build, stats_flags_active_test,
+      cdr_close_record_commit
+---- window 3C (BBR 3C, logical 5000-7FFF) ----
+MODULES\STACLOSE.C   5000-54BC  Stats close-time calc and refresh scheduling.
+      stats_close_time_calc, call_stats_close_time_calc, stats_close_time_fixed_args, call_stats_sched_refresh
+MODULES\CALPHVAL.C   54BD-5F49  Call phase nibble validate; call phase set from slot. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_phase_set_from_slot, call_phase_nibble_validate
+MODULES\CALCLIDX.C   5F4A-5F89  Call class index get.
+      call_class_idx_get
+MODULES\CDRSUM.C   5F8A-6B12  CDR summary event handler/build/CRC and pending-bank checks.
+      cdr_summary_event_handler, cdr_summary_accumulate_b, cdr_slot_find_by_key, cdr_slots_shift_and_clear,
+      cdr_summary_by_req, call_idle_state_check, cdr_summary_build_active, cdr_slot_build_rec, cdr_room_for,
+      cdr_pending_bank_busy, cdr_summary_slot_crc, cdr_summary_timer_rearm, cdr_slots_post_all,
+      cdr_summary_tmr_select, cdr_post_commit
+MODULES\DIGBUF.C   6B13-6B8D  Digit buffer: quad copy, populated check. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      digit_quad_copy_by_mode, digit_buf_populated_check
+MODULES\DIGBPACK.C   6B8E-6C3F  Digit buffer pack, pack-if-ready, enter alt-dial digits. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      digit_buf_pack, digit_buf_pack_if_ready, call_enter_alt_dial_digits
+MODULES\DIAALT.C   6C40-7130  Alternate dial, dial restart, digit display start/loop.
+      call_alt_dial, call_dial_restart_reset, alt_dial_end_clr_task_flags, call_digits_display_start,
+      call_digits_display_loop, alt_dial_begin_arm_timer, alt_dial_finish_to_state_0d
+MODULES\EVTLOG.C   7131-7429  Event log post, BCD timestamp encode and event ring zero fill.
+      bcd_encode_byte, event_ring_zero_fill, event_timestamp_encode_bcd, event_log_post
+MODULES\PERMSG.C   742A-7FED  Peripheral message pool, slot release/transmit, byte-pair swaps, subsystem init modes. ROM object (pinned, one object); mixed by the original, not split.
+      periph_slot_table_reset, periph_msg_pool_release_others, swap_byte_pair, swap_two_byte_pairs,
+      periph_reply_alloc, periph_msg_slot_release, periph_msg_release_payload_desc, periph_msg_transmit,
+      periph_msg_disp_by_id, peripheral_cmd_result_handler, periph_subsys_init_mode0, periph_subsys_init_mode1,
+      periph_subsys_init_mode2
+---- window 3F (BBR 3F, logical 5000-7FFF) ----
+MODULES\DSCVTBL.C   5000-5057  Descriptor vtable return stubs (desc_vtbl_stub_*).
+      stubs/pads: periph_stub_noop_0, desc_vtbl_stub_ret_5001, desc_vtbl_stub_ret_5002,
+      desc_vtbl_stub_ff03_5003, desc_vtbl_stub_ret_5011, desc_vtbl_stub_ret_5012, desc_vtbl_stub_ret_5013,
+      desc_vtbl_stub_ret_5014, desc_vtbl_stub_ret_5015, desc_vtbl_stub_ret_5016, desc_vtbl_stub_ret_5017,
+      desc_vtbl_stub_ff03_5018, desc_vtbl_stub_ret_5026, desc_vtbl_stub_ret_5027, desc_vtbl_stub_ret_5028,
+      desc_vtbl_stub_ret_5029, desc_vtbl_stub_ff03_502a, desc_vtbl_stub_ret_5038, desc_vtbl_stub_ret_5039,
+      desc_vtbl_stub_ret_503a, desc_vtbl_stub_ret_503b, desc_vtbl_stub_ret_503c, desc_vtbl_stub_ff03_503d,
+      desc_vtbl_stub_ret_504b, desc_vtbl_stub_ret_504c, desc_vtbl_stub_ret_504d, desc_vtbl_stub_ret_504e,
+      desc_vtbl_stub_ret_504f, desc_vtbl_stub_ret_5050, desc_vtbl_stub_ret_5051, desc_vtbl_stub_ret_5052,
+      desc_vtbl_stub_ret_5053, desc_vtbl_stub_ret_5054, desc_vtbl_stub_ret_5055, desc_vtbl_stub_ret_5056,
+      desc_vtbl_stub_ret_5057
+MODULES\TRCRING.C   5058-5F6E  Trace ring, card-route pair table, periph reset/init modes, card_msg_task, descriptor state lookup. ROM object (pinned, one object); mixed by the original.
+      trace_ring_clear, trace_ring_post_fill, trace_ring_post_marker_cc, trace_ring_post_marker_dd,
+      trace_ring_log_message, card_route_pair_table_reset, periph_reset_and_init_mode0,
+      periph_reset_and_init_mode1, periph_reset_and_init_mode2, card_route_link_state_step,
+      card_route_check_pair_state, card_route_defer_and_signal, stat_counter_read_by_index,
+      route_pend_msg_trace_clear, periph_stack_reinit, desc_state_lookup, dispatch_fail, desc_state_invalid,
+      card_route_filter_and_defer, card_msg_task
+MODULES\DSCPOOL.C   5F6F-710F  Descriptor pool: templates, find slot, acquire/lookup/mark used; descriptor pool expire sweep. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      find_slot_by_id, desc_pool_gate, desc_pool_lookup_valid32, desc_slot_mark_used, desc_slot_table_clear,
+      desc_tag_counter_incr, desc_pool_free_by_owner, desc_free_slot, desc_init_stamp_tick, desc_pool_init_all,
+      desc_lookup_valid_restamp, desc_pool_acquire, desc_pool_release, desc_slot_get_field_0a,
+      desc_lookup_set_deadline, desc_slot_get_field_0c, desc_set_payload, desc_index_valid_check,
+      desc_pool_expire_sweep
+---- window 42 (BBR 42, logical 5000-7FFF) ----
+MODULES\BUFCHAIN.C   5000-6122  Buffer chain: segment copy, extend, seek, advance, far read/write.
+      bufchain_segment_copy_bounded, bufchain_extend_to_length, bufchain_seek_cursor, bufchain_advance_next_blk,
+      bufchain_note_write_end, bufchain_write_from_farmem, bufchain_read_farmem, bufchain_read_to_buf,
+      bufchain_fill_bytes, bufchain_cursor_step_bytes, bufchain_write_stream_ext, bufchain_read_via_callback,
+      bufchain_write_seq, bufchain_read_seq, bufchain_fill_seq, bufchain_copy_seq
+MODULES\SVCHDL.C   6123-62C8  Service handle validate and slot find-free.
+      svc_handle_validate, svc_slot_find_free
+MODULES\SVC5CLS.C   62C9-634A  Service-5 close handle; service-5 slot find-free. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      svc5_slot_find_free, svc5_close_handle
+MODULES\SVC5OWN.C   634B-64B0  Service-5 owner id set/get and descriptor slot owner clear.
+      svc5_set_owner_id, desc_slot_clear_owner_id, svc5_get_owner_id
+MODULES\BLKQUEUE.C   64B1-68C2  Block queue push/pop head/tail and service-6 queue create/enqueue.
+      blkq_push_tail, blkq_push_head, blkq_pop_head, svc6_enqueue_with, svc6_queue_create, svc6_enqueue_tail,
+      svc6_enqueue_head, svc6_dequeue_head, svc6_drain_queue, svc6_handle_reset
+MODULES\STBRET42.C   68C3-68DB  Return-0xFFFF and return-0 stubs in bank 42.
+      stubs/pads: pchan_mgr_noop_stub, pchan_mgr_stub_ret0
+MODULES\PCHOPTHK.C   68DC-7979  Protocol-channel op thunks for channels A and B (open, get params, send queue, flush, close).
+      pchan_op_open_a_thunk, pchan_op_open_b_thunk, pchan_op_get_params_a_thunk, pchan_op_get_params_b_thunk,
+      pchan_op_close_a_thunk, pchan_op_close_b_thunk, pchan_op_flush_a_thunk, pchan_op_flush_b_thunk,
+      pchan_op_send3_a_thunk, pchan_op_send3_b_thunk, pchan_op_send4_a_thunk, pchan_op_send4_b_thunk,
+      pchan_mgr_init_mode, pchan_mgr_send_status_rpt, bank42_state_defaults_reset, pchan_mgr_open_channel_exec,
+      pchan_mgr_close_link_finish, pchan_mgr_ep_cmd_validate, pchan_mgr_cmd_phase1_disp, pchan_mgr_init_mode0,
+      pchan_mgr_init_mode1, pchan_mgr_init_mode2, pchan_mgr_endpoint_handler, pchan_mgr_status_evt_hdlr,
+      pchan_mgr_cmd_state_step, pchan_mgr_tx_line_or_drop, pchan_mgr_rd_chain_cmd_hdlr,
+      pchan_mgr_rx_chan_or_drop
+---- window 45 (BBR 45, logical 5000-7FFF) ----
+MODULES\PCHAMAIN.C   5000-769C  Protocol channel A: status/inq/outq templates, ops thunks, sync and session handling.
+      pchan_a_op_fwd_rd_chain_cmd, b45_thunk_5028, pchan_a_enqueue_tx_and_signal, pchan_a_queue_commit,
+      pchan_a_queue_drain, crc16_update_table_a, pchan_a_escape_byte, pchan_a_escape_encode_buf,
+      hex_byte_to_ascii_pair, pchan_a_hex_encode_buf, hex_ascii_pair_to_byte, pchan_a_hex_decode_buf,
+      pchan_a_dequeue_next_rx, pchan_a_rx_parse_header, pchan_a_rx_frame_decode, pchan_a_send_template_msg,
+      pchan_a_build_send_frame, pchan_a_state_init, pchan_a_clear_wait_flags, pchan_a_close_link,
+      card_msg_0f09_send_wait, pchan_a_build_data_frame, pchan_a_cmd_send_tmpl_259, pchan_a_send_zrqinit_hex,
+      pchan_a_cmd_03_4args, pchan_a_cmd_04_and_data, pchan_a_cmd_08_no_args, pchan_a_cmd_0a_4args,
+      pchan_a_cmd_0b_4args, pchan_a_cmd_10_no_args, pchan_a_cmd_send_tmpl_25c, pchan_a_purge_outq4,
+      pchan_a_open_request, pchan_a_get_params, pchan_a_close_request, pchan_a_flush_request,
+      pchan_a_send_queue3, pchan_a_send_queue4, pchan_a_task_main
+---- window 48 (BBR 48, logical 5000-7FFF) ----
+MODULES\PCHASESS.C   5000-7051  Protocol channel A session start-up, stream window send and session commands.
+      pchan_a_stream_window_send, pchan_a_session_startup_handler, pchan_a_sess_cmd5_7_hdlr,
+      pchan_a_sess_cmd2_hdlr_large, pchan_a_sess_cmd_sw_hdr_cp, pchan_session_cmd3_close,
+      pchan_a_sess_event_disp
+---- window 4B (BBR 4B, logical 5000-7FFF) ----
+MODULES\PCHBMAIN.C   5000-6A32  Protocol channel B: status/event/inq/outq templates, ops thunks.
+      pchan_b_op_fwd_rd_chain_cmd, b4b_wrap_36e8_5028, pchan_b_enqueue_tx_and_signal, pchan_b_queue_commit,
+      pchan_b_queue_drain, pchan_b_unescape_byte, pchan_b_unescape_buf, pchan_b_dequeue_next_rx,
+      pchan_b_rx_parse_header, pchan_b_rx_commit_frame, pchan_b_rx_frame_decode, pchan_b_state_init,
+      pchan_b_clear_wait_flags, pchan_b_close_link, pchan_b_submit_outq3, pchan_b_submit_outq4,
+      card_msg_0f09_send_wait_b, pchan_b_open_request, pchan_b_params_fill_mode2, pchan_b_close_request,
+      pchan_b_flush_request, pchan_b_send_queue3, pchan_b_send_queue4, pchan_b_task_main
+      stubs/pads: b4b_gap_5062
+---- window 4E (BBR 4E, logical 5000-7FFF) ----
+MODULES\PLKFRAME.C   5000-6C23  Protocol link layer: header verify, tx escape, stream process.
+      pchan_b_read_hdr_verify5, link_tx_escape_byte, link_tx_escape_copy, pchan_b_tx_stream_proc_large,
+      pchan_b_tx_flow_release_owner, desc_request_submit, pchan_b_rx_pull_respond, pchan_b_rx_flow_ack_peer,
+      pchan_b_sess_cmd0_hdlr, pchan_b_sess_cmd1_hdlr_large, pchan_b_sess_cmd1_rx_large,
+      pchan_b_sess_cmd3_4_close, pchan_b_sess_event_disp
+MODULES\PLKSIG29.C   6C24-6C94  Link-layer task-29 signal functions 01/04/10 (b4e_split_signal_29_*); link-layer reset to mode 8 (b4e_split_reset_to_mode8). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      pchan_b_split_sig29_01, pchan_b_split_sig29_04, pchan_b_split_sig29_10, pchan_b_split_reset_mode8
+MODULES\PLKTXQ.C   6C95-6D5B  Link tx queue reserve record.
+      link_txq_reserve_record
+MODULES\PLKXFRBG.C   6D5C-6E26  Link transfer begin: start transfer of Xc223 length and set tx state (b4e_split_6df6; role inferred from asm, unnamed); link rx end: commit received length, signal task 29 or clear (b4e_split_6d5c; role inferred from asm, unnamed). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      b4e_split_6d5c, b4e_split_6df6
+MODULES\PLKABORT.C   6E27-7204  Link-layer abort by state (b4e_split_abort_by_state); bank-4E event handler (C00D). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      pchan_b_event_hdlr, pchan_b_split_abort_by_state
+MODULES\PLKTAIL.C   7205-731D  Bank-4E tail: descriptor table, pointer pairs, banner, void/ret stubs and gap blocks.
+      b4e_split_72b1
+      stubs/pads: periph_noop_one_arg_stub, b4e_stub_void_72d4, b4e_stub_void_72df, b4e_stub_void_72ea,
+      b4e_stub_void_72f5, b4e_stub_void_7300, ret_stub_b4e_730b, periph_empty_stub_a, periph_empty_stub_b,
+      periph_empty_stub_c, periph_empty_stub_d, pchan_b_stub_ret_ff
+MODULES\HWPORTC3.C   731E-7580  Port C3 bit control, card async session events, PRT1 start/reload, task block wait.
+      card_async_sess_event_hdlr, portc3_clear_bit3, portc3_set_bit3, portc3_release_signal_task,
+      portc3_release_seq, card_async_task27_notify, prt1_start_reload, prt1_stop
+MODULES\HWC3TGL.C   7581-75B3  Port C3 bit1 toggle.
+      portc3_toggle_bit1
+---- window 51 (BBR 51, logical 5000-7FFF) ----
+MODULES\DIASTR.C   5000-5BA6  Dial-string engine: start/abort/end states and state machine.
+      dialstr_start, dialstr_get_state, dialstr_clear_state, dialstr_abort_starting, dialstr_end_state3,
+      dialstr_end_any, dialstr_state_machine, dialstr_answer_detect_check, dialstr_sm_chk,
+      dialstr_select_variant, dialstr_prefix_append_variant, dialstr_prefix_load_simple,
+      dialstr_begin_rst_snap_ledger, dtmf_sess_full_teardown, dtmf_sess_tdown_sig_nvram, dialstr_set_state
+MODULES\CRCRNG.C   5BA7-5FED  CRC16-CCITT calc/table (bank 51) and range clip/overlap helpers.
+      crc16_calc_buf_bank51, crc16_table_lookup_bank51, range_clip_distance
+      stubs/pads: range_overlap_gap_calc
+MODULES\DIAPARSE.C   5FEE-64FC  Dial-string prefix parse and node push/pop/advance.
+      msg_prio_compat_check_b51, dialstr_parse_prefix, dialstr_advance_node, dialstr_push_node_state,
+      dialstr_push_node_flags, dialstr_pop_node
+MODULES\DIAVALID.C   64FD-79AB  Dial-string char validate, nibble decode/copy, node init/clear.
+      dialstr_validate_chars, dialstr_copy_digits_nibbles, nibble_find, dialstr_node_bit6_clear,
+      dialstr_node_init, dial_class_match_route, dialstr_nibble_decode_pair, dialstr_pattern_tbl_scan,
+      dialstr_build_terminated, dialstr_check_and_flag, dialstr_reparse_matched_entry,
+      dialstr_input_event_encode, dialstr_ctx_reset, dialstr_parse_from_buf, dialstr_input_event_decode,
+      dialstr_stack_top_check
+---- window 54 (BBR 54, logical 5000-7FFF) ----
+MODULES\DIGPACK.C   5000-58E5  Packed-digit and nibble helpers: unpack/append/copy/count/convert.
+      nibble_unpack, nibbles_unpack_count, packed_digits_append_keyed, ctrl_code_translate_copy,
+      packed_digits_append_bcd, nibble_copy_range, nibble_count_to_terminator, nibble_append_bounded,
+      nibble_insert_bounded, packed_digit_code_convert
+MODULES\CALCHALW.C   58E6-5AC3  Call charge-allowed state and charge tick.
+      call_state_charge_allowed_check, call_charge_tmr_key_fsm
+MODULES\CALMSG.C   5AC4-62F1  Call message display/entry advance/line build.
+      call_msg_display_fsm, call_msg_entry_advance, call_msg_line_build_by_selector,
+      msg_bcd_digits_from_tbl_idx, call_msg_append_ctl_char_next
+MODULES\CALMSGAP.C   62F2-637F  Call message append control char.
+      call_msg_append_ctl_char
+MODULES\RATADJ.C   6380-7132  Rate adjust (card/class/midcall), rate scaling, coin accounting totals.
+      rate_adj_card_or_cls_apply, rate_adjust_recalc_midcall, coin_acct_update_if_enabled, rate_time_limit_gate,
+      rate_value_scale_adjust, coin_acct_reset_totals, rate_tables_upd, rate_tables_adjust_signed,
+      rate_table_copy_9_bytes, rate_update_dispatch_by_mode, rate_adjust_from_issuer_entry,
+      rate_modes_both_table_index, rate_adjust_recalc_needed, rate_tod_period_lookup, call_class_nibble,
+      rate_index_by_class, rate_condition_flag_check, coin_acct_update_core
+MODULES\STBCL8FC.C   7133-7137  Bank-54 stub: clears variable 0x8fc6 (clear_8fc6_stub).
+      stubs/pads: clear_8fc6_stub
+MODULES\CRFCMD.C   7138-7B14  Craft command result set, coin-unit check, value compare; craft op cleanup task 11. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      craft_cmd_result_set, craft_op_check_coin_unit, craft_value_cmp_code_62_63, craft_op_cleanup_task_11
+MODULES\CRFCHK.C   7B15-7FCC  Craft op checks: 9035 and card reader; craft op task-11 flag set. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      craft_op_msg_or_task11_flag, craft_op_check_cardreader, craft_op_task11_flag_set
+---- window 57 (BBR 57, logical 5000-7FFF) ----
+MODULES\CFGPOLL.C   5000-5151  CDR pending poll, timer status poll and config block checksum init.
+      cdr_list_pending_poll, poll_72_timer_status_out, config_blk_b340_init_cksum, config_blk_b2dc_init_cksum
+MODULES\CFGW2DC.C   5152-5201  Config block b2dc write flag; config block b340 write flag. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      config_blk_b340_wr_flagged, config_blk_b2dc_wr_flagged
+MODULES\UTLCONV.C   5202-5659  Config flush-if-stale, fixed-width ultoa, strtoul translate, nibble-code converters.
+      config_blk_flush_if_stale, str_ultoa_fixed_width, str_translate_strtoul, nibble_codes_to_digit_codes,
+      nibble_codes_to_chars
+---- window 5A (BBR 5A, logical 5000-7FFF) ----
+MODULES\CRDSLOT.C   5000-531D  Card slot scan/register/acquire/release/state query and buffer clear.
+      card_slot_start_scan_pend, card_slot_register, card_slot_acquire, card_slot_release,
+      card_slot_state_query, card_buffers_clear
+MODULES\CRDCALL.C   531E-605E  Card bus/power set, slot ctl bits, card call-slot callback, task signals.
+      card_bus_set, card_power_set, card_slot_ctl_bit_set, p43_clear_bit_by_index, card_call_slot_cb_274,
+      card_task_signal_23_evt4, card_task_signal_25_evt4, card_task_event_dispatch,
+      card_sel_proto_hdlr_dispatch, card_proto_h1, card_proto_h2, card_reset_seq_dispatch, card_reset_seq_h1,
+      card_reset_seq_h2, card_slot_hw_sequence, card_slot_not_busy, card_slot_claim_ctx, card_slot_state_parked,
+      card_slot_state_idle, card_slot_handler_enter, card_slot_handler_wait_ack, card_slot_handler_finish,
+      card_slot_state_atr_run, card_slot_set_idle_handler, card_slot_finish_clear_busy,
+      card_slot_fin_reset_state, card_slot1_event_handler, card_slot2_event_handler, card_slot2_init
+MODULES\CRDTABLE.C   605F-63D9  Card lookup tables (pow2/inv/dx64/fbaud), PRT1 period, handler table set.
+      prt1_start_period, prt1_stop_b5a, card_calc_rate_fi_di, card_pow2_tab_mul80_plus1,
+      card_clock_rate_div_ticks, card_dx_tab_scale_div_rate, card_byte_inverse_convert, card_set_handler_table
+      stubs/pads: ret_1_if_ff_else_2
+MODULES\APDSEND.C   63DA-6760  APDU send/build/get-response/select and slot request build.
+      card_apdu_send, card_apdu_build, card_slot_request_build, card_apdu_get_response, card_apdu_hdr_build_c0,
+      card_apdu_select
+---- window 5D (BBR 5D, logical 5000-7FFF) ----
+MODULES\CRDT1.C   5000-6C19  Card ASCI0 driver and T=1 protocol engine; card T=1 tx done. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      card_asci0_rx_start, card_asci0_rx_stop, card_asci0_tx_start, card_asci0_tx_stop,
+      card_asci0_tx_int_disable, card_asci0_disable, card_asci0_isr_dispatch, card_jump_via_8a07_handler,
+      card_asci0_set_format, card_asci0_set_errmask_0x20, card_asci0_configure, card_call_timeout_cb,
+      card_asci0_timeout_tick, card_atr_tck_required, card_atr_rx_store_byte, card_atr_rx_tck_byte,
+      card_atr_rx_historical_byte, card_atr_rx_interface_byte, card_atr_rx_t0_byte, card_atr_rx_ts_byte,
+      card_atr_rx_byte_dispatch, card_atr_rx_flag_check_dispatch, card_atr_rx_timeout, card_slot_init_dir_ts,
+      card_t0_after_store, card_t0_rx_store_byte, card_t0_rx_ack_byte, card_t0_tx_wait_count_next,
+      card_t0_ack_all, card_t0_rx_procedure_byte, card_t0_tx_wait_count_setup_buf, card_t0_send_header,
+      card_t0_clear_rxlen_variant, card_t0_ctx_set_send_header, card_t0_rx_byte_dispatch, card_t0_tx_next_byte,
+      b5d_t0_tx_done_cb_5c76, card_t1_xchg_done_clr_ctx30, card_t1_epilogue_is_crc,
+      card_t1_ck_clear_and_no_flag8, card_t1_checksum_update, card_t1_rx_prologue_byte, card_t1_rx_inf_byte,
+      card_t1_rx_epilogue_byte, card_t1_tx_byte, card_t1_tx_block_start, card_t1_send_s_block,
+      card_t1_send_s_block_with_inf, card_t1_send_r_block, card_t1_send_i_block, card_t1_send_first_i_block,
+      card_t1_resend_block, card_t1_rx_s_block_handler, card_t1_rx_i_block_handler, card_t1_rx_finish,
+      card_t1_exchange_ctx_init, card_t1_next_rx_len, card_t1_rx_done_callback, card_t1_set_rx_len_from_cmd,
+      card_t1_wait_count_next_state, card_t1_timer_expiry_by_mode, card_t1_start_exchange,
+      card_t1_rx_byte_dispatch_direct, card_t1_rx_byte_dispatch_inv, card_t1_tx_state_call,
+      card_t1_tx_state_call_inverse, card_t1_tx_done
+      stubs/pads: card_t1_error_retry
+MODULES\CRDATR.C   6C1A-73F3  Card protocol T0/T1 test, ATR historical bytes, rate table, power probe, event mask.
+      card_protocol_is_t0_or_t1, asci0_baud_rate_valid, card_atr_historical_bytes_copy, card_set_rate_table_ptr,
+      slot_activate, card_power_probe_clear_c2_bit3, card_event_mask_handler_start, card_call_op_cb_27c_a,
+      card_slot_activate_a0_13_a, card_slot_activate_a0_13_b, card_reset_state_signal_25,
+      card_power_probe_clear_c2, card_event_post, card_task_signal_0x23, card_op_status_post_event_8,
+      card_slots_init
+      stubs/pads: card_op_return_zero
+MODULES\CRDMODE.C   73F4-7473  Bank-5D mode action (0x73f8); card op stub ff06 (0x73f4). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      card_mode_action_by_flags
+      stubs/pads: card_op_cb_return_pending_b
+MODULES\CRDREQ.C   7474-763F  Card request handler (b5d_card_req_handler, formerly gap 0x74ed); bank-5D slot activate. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      card_slot_activate_report, card_req_handler
+MODULES\CRDOP5D.C   7640-7935  Card op callbacks: state clear variants, response set, verify, command dispatch f0, ret stubs.
+      card_call_op_cb_27c_b, card_op_state_clear, card_op_state_clear_far_a, card_op_state_clear_far_b,
+      card_response_set_simple_bits, card_slot_verify_response_set, card_cmd_dispatch_f0, card_call_op_cb_27c_c,
+      card_op_state_clear_alt, card_op_state_clr_alt_far_a, card_op_state_clr_alt_far_b
+      stubs/pads: card_op_nop_ret, card_op_cb_stub_return_zero, card_op_cb_return_pending, ret_stub_b5d_78a9
+---- window 60 (BBR 60, logical 5000-7FFF) ----
+MODULES\NVSTORE.C   5000-67C5  NV store: far write, record locate, chain header fill/link fetch, usage stats clear.
+      nv_far_write_ladd_zero, stats_add_counter, nv_usage_stats_clear, nv_chain_hdr_fill, dma_post_check,
+      nv_record_locate, nv_chain_link_fetch, nv_chain_verify_all_types, nv_chain_repair_by_mask,
+      nv_chain_find_head_tail, nv_record_append, nv_record_delete_unlink, nv_record_write, nv_record_read,
+      nv_store_format_init, nv_header_magic_ok, nv_store_recover, nv_status_map_recover, nv_store_init_recover,
+      nv_store_init_far, nv_cmd_dispatch
+MODULES\FARFETCH.C   67C6-6D5F  Far fetch helpers: language message rows/half, rate element, NPA/NXX rate, key, route, copy-to-cursor; preceded by DMA0 memory transfer start and return stub (DMAB60 absorbed).
+      dma0_start_2byte_xfer, dma0_start_mem_xfer, far_lang_msg_rows_fetch, msgtab_fetch,
+      far_lang_msg_half_fetch, far_rate_elt_fetch, call_rec_tmp_nv_byte_copy, far_npa_nxx_rate_fetch,
+      far_npa_key_fetch, entry_fetch, call_route_fetch, far_copy_to_cursor
+      stubs/pads: dma0_stub_empty, b60_gap_6c56
+MODULES\OPCBUF.C   6D60-7BD1  Opcode buffer load/read dispatch, chunked far write, far CRC16 region, flag byte set.
+      far_write_chunked_100, opcode_buf_load_dispatch, crc16_region_dma_chunked, region_chunk_scan,
+      opcode_buf_read_dispatch, opcode_flag_byte_set, opcode_data_ptr_by_class, opcode_len_by_class,
+      ctl_table_scan_hij_flags, buf_fill_space_chunked, table_scan_400_uv_copy
+---- window 63 (BBR 63, logical 5000-7FFF) ----
+MODULES\TBLCOPY.C   5000-550C  Table far-copy DMA setup, BCD nibble compare range, line flags 010.
+      dma_block_copy_farmem, table_far_copy_dma_setup, bcd_nibble_compare_range, line_flags_bits_010
+MODULES\LINFLAGS.C   550D-57C7  Line flags 011 and call mode 9465 select.
+      line_flags_bits_011, call_mode_9465_select
+MODULES\CALACCT.C   57C8-5B39  Call accounting reset, partial and full variants; call 1-second tick countdown. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      call_acct_reset_partial, call_accounting_reset_full, call_tick_1s_countdown
+MODULES\PRMEN.C   5B3A-7AF5  English prompt table, record copy and region read.
+      prompt_en_record_copy, prompt_en_region_read
+---- window 66 (BBR 66, logical 5000-7FFF) ----
+MODULES\PRMFR.C   5000-6FBB  French prompt table plus 20x20 entry and bounded range copy helpers.
+      table_entry_copy_20x20, table_range_copy_bounded
+---- window 69 (BBR 69, logical 5000-7FFF) ----
+MODULES\PRMES.C   5000-6FE5  Spanish prompt table plus table entry/range copy helpers.
+      table_entry_copy_20x20_b69, table_range_copy_bounded_b69
+---- window 6C (BBR 6C, logical 5000-7FFF) ----
+MODULES\PRMB6C.C   5000-6FBB  Bank-6C prompt table plus table entry/range copy helpers.
+      table_entry_copy_20x20_b6c, table_range_copy_bounded_b6c
+MODULES\CRDBITS.C   6FBC-7889  Card bit-level read/compare/write/scan routines.
+      card_read_bytes, card_compare_bytes, card_read_bit_to_buf, card_write_bits_run, card_bit_scan_zeros,
+      card_write_cont_reply_status, card_bit_scan_status_check, card_bit_scan_rearm,
+      card_write_cont_arm_prog_timer, card_read_verify_region, card_write_region_start_b6c, card_counter_op,
+      card_flag8_reset_state, card_cmd_handler
+MODULES\CRDOP6C.C   788A-794A  Card op poll/reset callbacks (bank 6C).
+      card_op_poll, card_call_op_cb_27c_b_b6c, card_op_reset_bitpos, card_op_reset_prog_ticks_1,
+      card_op_reset_wrapper
+---- window 6F (BBR 6F, logical 5000-7FFF) ----
+MODULES\CARDIO.C   5000-593D  Card byte/bit read-compare, seek callbacks, region read/write steps.
+      card_read_bytes_into_buf, card_compare_bytes_to_buf, card_read_bit_to_buf_b6f, card_cb_seek_done,
+      card_cb_seek_start, card_read_region_step, card_write_bits_step, card_cb_read_region, card_cb_write_bits,
+      card_cmd_set_param_div, card_cmd_seek_bit_start_op, card_read_verify, card_write_region_start,
+      card_cmd_set_read_range, card_cmd_write_bytes, card_op_done_cb, dev1_card_cmd
+MODULES\CRDOP6F.C   593E-59F1  Card op complete callbacks and bit-position reset (bank 6F). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      card_op_complete, card_call_op_cb_27c_d, card_op_reset_bitpos_b6f
+MODULES\CRDOPRST.C   59F2-5A6E  Card op state reset: ready check, wrapper, rec12 table (bank 6F). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      card_op_state_reset_ready, card_op_state_reset_wrapper
+MODULES\CRDBCD.C   5A6F-6703  Card BCD pack/decode, record build.
+      bcd_u32_to_packed, digit_value_to_code, card_u8_to_bcd3_5c06, card_bcd_u32_pack_accum,
+      card_value_decode_4b_table, card_value_decode_times, card_record_build_bcd_9x, card_record_copy_pair_0_7,
+      card_rec_build_match_type, card_sec_bitmap_build, card_sec_bm_even_inv_out, card_sec_bm_odd_inv_out,
+      card_security_next_set_idx, card_sec_verify_cmp_large, card_sec_bitmap_apply_cmp
+MODULES\CRDCMD.C   6704-67FA  Card command precheck, slot ready, context word, swipe sensors wrapper, reply status. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      card_flags_bit3_test, card_slot_ready, card_ctx_get_word_at_2, card_cmd_precheck,
+      swipe_sensors_read_wrapper, card_reply_status
+MODULES\CRDREPLY.C   67FB-6982  Card reply clear/build, line release, cursor reset, power prepare, seek. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+      card_op_reply_clear_post, card_slot_reply_build, card_line_release, card_cursor_reset, card_power_prepare,
+      card_seek
+---- window 72 (BBR 72, logical 5000-7FFF) ----
+MODULES\RNGREC.C   5000-6C16  Ring record write/read/validate/commit/flush.
+      ring_poll_pending_flush, ring_commit_slot, ring_reset_desc_state, ring_rec_write_with_header,
+      ring_record_header_write, ring_record_validate_read, ring_record_read, ring_flush_all_entries,
+      ring_rec_addr_calc_copy, ring_index_table_update, ring_entry_rec_tail_write, ring_entry_guard_write,
+      ring_entry_rec_tbl_write, ring_append_record, ring_post_pend_c38_idx_img, ring_post_pending_class25,
+      ring_header_init, index_image_rebuild_seal, ring_rec_commit_and_notify
+MODULES\RTCDATE.C   6C17-6DBF  Warm-jump DLA, gap, RTC date compare and date-to-struct read.
+      dla_warm_jump, date_compare_vs_rtc_a, date_compare_vs_rtc_b, rtc_read_date_to_struct
+      stubs/pads: periph_empty_stub_e
+MODULES\SATINC.C   6DC0-6E56  Saturating u8/u16/u32 increments.
+      u8_inc_saturate, u16_inc_saturate, u32_inc_saturate
+MODULES\CFGBIT.C   6E57-6E72  Config aac7 bit tests.
+      cfg_aac7_bits12_test, cfg_aac7_bit0_test
+MODULES\CALTEST.C   6E73-6F45  Call state/flag tests, return 0xFFFF stubs, a8b2 negative check.
+      call_state_is_1_or_13, is_dial_mode_8, call_mode_flags_test_0c_eq4, call_flag_9463_bit0_test,
+      call_mode_flags_bits4_5_any, check_a8b2_negative
+MODULES\RNGCHK.C   6F46-6F9C  CDR ring room check and ring flush-allowed check.
+      cdr_ring_has_room_for_two, call_ring_flush_allow_chk
+MODULES\BYTECVT.C   6F9D-7A9C  BCD unpack to ASCII/digit bytes, Luhn check digit, digit count; heap free-and-clear; big/little-endian 2/3/4-byte <-> u32 conversions; u32 to packed BCD and BCD digit accumulate step.
+      bcd_unpack_to_ascii, bcd_unpack_to_digit_bytes, bcd_luhn_check_digit, bcd_count_digits,
+      heap_free_and_clear_ptr, bytes4_be_to_u32, bytes3_be_to_u32, bytes2_be_to_u32, u32_to_bytes4_be,
+      u32_to_bytes3_be, u32_to_bytes2_be, bytes4_le_to_u32, bytes3_le_to_u32, bytes2_le_to_u32,
+      u32_to_bytes4_le, u32_to_bytes3_le, u32_to_bytes2_le, u32_to_packed_bcd, bcd_digit_accum_step
+---- window 75 (BBR 75, logical 5000-7FFF) ----
+MODULES\LRCSTATE.C   5000-59ED  Line record state reset/save/restore, card-slot waitcard/event handling.
+      lrec_state_reset, cardslot_enter_waitcard, lrec_save_current_to_prev, lrec_mark_valid, lrec_clear,
+      cardslot_event_handler, lrec_nvram_restore_block, cardslot_ack_or_clear, cardslot_activate_and_notify,
+      lrec_number_differs_from_prev, cardslot_find_by_id_activate, cardslot_ready_check,
+      cardslot_compare_expiry_u32, cardslot_rdy_copy_ids_lock, cardslot_ack_release_copy,
+      cardslot_tstamp_validate, cardslot_copy_result_on_ok, cardslot_clear_tsvalid_call, slot_find_first_active,
+      lrec_cur_id_if_source_is_1, lrec_get, cardslot_time_ref_get, lrec_current_equals_prev,
+      lrc_latch_b_exceeds_limit, lrc_latch_a_exceeds_limit, latch_both_below_limits, lrec_current_differs_prev,
+      lrc_latch_a_update, lrc_latch_b_update, lrec_load_current
+      stubs/pads: lrec_noop_stub
+MODULES\CMDTAB.C   59EE-6DF2  Command table reset/walk/dispatch, modem reg init all, line cfg.
+      cmd_table_reset, modreg_init_all, cmd_table_walk_dispatch, cmd_walk_by_param, cmd_table_step_by_mode,
+      modreg_state_reset, cmd_cursor_state_update, card_slot_report, cmd_queue_start_first_active,
+      cmd_queue_dispatch_entry, cmd_finish_by_sel, cmd_queue_finish_entry, cmd_entry_call_handler_4,
+      cmd_entry_forward_56f7, cmd_entry_call_handler_8, cmd_clear_state_bit2, cardslot_idle_event_check,
+      cmd_cursor_reset_and_update, line_cfg_b1_get, line_cfg_b2_get, line_cfg_b3_get, cmd_table_scan_from_start,
+      cmd_table_scan_handler_c, cmd_table_next_after_c, cmd_cursor_rescan_hdlr_0e, cmd_table_scan_handler_e,
+      cmd_table_next_after_e, cmd_slot_invoke_by_idx_a, cmd_slot_invoke_b_copy, cmd_slot_result_check_b,
+      cmd_slot_invoke_c_copy, cmd_slot_result_check_c, cmd_slot_invoke_d_copy, cmd_slot_result_check_d,
+      cmd_slot_b_result_task_signal, cmd_slot_c_result_task_signal, cmd_slot_d_result_task_signal,
+      modreg_cursor_offset_start, cmd_status_9fff_lrec_load, cmd_cursor_update_wrapper_arg,
+      cmd_cursor_update_wrapper, cmd_state_update_cursor, cmd_bus_lock_dispatch_hdlr
+MODULES\BMPBUS.C   6DF3-70EB  Bitmap cc4c set/clear/test, bus lock acquire/handshake, find first byte mask.
+      bitmap_cc4c_clear_checked, bitmap_cc4c_set_bits, bitmap_cc4c_clear_bits, cmd_bus_lock_acquire,
+      bitmap_cc4c_set_or_clear_bit, cmd_bus_handshake_wait, bitmap_find_first_byte_mask, bitmap_b4c1_test_bit
+MODULES\TMRSTAMP.C   70EC-7345  Timestamp advance-next-window and pair resolve default.
+      timestamp_advance_next_window, timestamp_pair_resolve_default
+MODULES\CMDRANGE.C   7346-7806  Cardslot-allowed flag, rec6 table init, command range table append/insert/pop and length check.
+      cardslot_allowed_flag, rec6_table_init, cmd_range_table_append_unique, cmd_range_table_insert_checked,
+      cmd_range_table_pop_last, cmd_len_bounds_check
+MODULES\MSGSW12.C   7807-794B  Reply SW1/SW2 getters (BE/swapped).
+      msg_reply_sw1_get, msg_reply_sw2_get, msg_reply_sw_get_be, msg_reply_sw_get_swapped
+MODULES\HWIOLIN.C   794C-7C98  IO lines 86-8b control, mode state step, on/off by selector.
+      io_lines_86_8b_ctl_by_mode, io_line_mode_state_step, io_line_ctl_by_mode_variant, io_lines_86_8b_off,
+      io_line_off_by_sel_86_8b, io_line_on_by_sel_86_8b, io_line_a5_off, io_line_a5_on
+---- window 78 (BBR 78, logical 5000-7FFF) ----
+MODULES\APDTAB.C   5000-5817  APDU protocol table, open dispatch, table walk/advance, begin by class.
+      apdu_proto_open_dispatch, apdu_table_walk_call_handlers, apdu_table_advance_and_walk,
+      apdu_cmd_begin_by_class, apdu_table_dispatch_cmd_hdlrs, apdu_resp_send_wrap, apdu_resp_continue_or_finish,
+      apdu_table_find_next_cls, apdu_proto_drive_slot5, apdu_route_sel_token_by_sw, apdu_proto_drive_slot7,
+      apdu_route_select_by_sw, apdu_proto_drive_slot9, apdu_handler_check, apdu_proto_drive_slotb,
+      apdu_proto_reset, apdu_slotd_handler_call, apdu_cmd_forward_to_ctx, apdu_cmd_dispatch_by_type,
+      apdu_cur_handler_get
+MODULES\APDTPL.C   5818-60D8  APDU templates, response status build, step copy templates.
+      apdu_resp_status_build, apdu_step_copy_template_a, apdu_step_copy_template_b, apdu_step_copy_template_c,
+      apdu_step_far6f_template, apdu_session_proc_a, apdu_session_proc_b, apdu_session_clear_ctx,
+      apdu_ok_reply_if_sess4, apdu_session_state_machine, apdu_session_step_current, apdu_session_step_1,
+      apdu_sess_start_u32_check, apdu_session_step_2, apdu_session_step_4
+MODULES\APDSESS.C   60D9-6130  APDU session state clear aliases, ctl dispatch and ret stubs.
+      apdu_session_state_clear, apdu_sess_state_clear_alias_a, apdu_sess_state_clear_alias_b,
+      apdu_session_ctl_dispatch
+      stubs/pads: apdu_op_return_sw_ok_stub, apdu_op_ret_0_stub_c, apdu_op_ret_0_stub_a
+MODULES\STBRET78.C   6131-617B  Bank-78 return-value stubs and gap block (ret/ret0/ff03/nop).
+      stubs/pads: bank78_stub_ret_6131, bank78_stub_ret_6132, bank78_stub_ret_6133,
+      apdu_stub_return_zero_void_args, apdu_op_ret_bad_arg_stub_a, bank78_stub_ret_6144,
+      apdu_op_ret_bad_arg_stub_b, bank78_stub_ret_6153, apdu_stub_return_zero_one_arg, apdu_stub_return_zero_u8,
+      nop_stub, nop_stub_one_arg, apdu_empty_stub_void, bank78_empty_stub
+
+HAND-ASSEMBLY FRAGMENT INDEX (file -> routine -> window:address -> module)
+  (fragment labels are upper-case in ASM\*.ASI: SASM folds case; C names them in lower case)
+  ASM\HWINIT.ASI    hw_init_clear_ram                  00:5000  HWINIT.C
+  ASM\HWCPUINI.ASI  b00_gap_5083                       00:5083  HWCPUINI.C
+  ASM\TMRUPTM.ASI   uptime_tick_service                00:6391  TMRUPTM.C
+  ASM\TMRUPT_2.ASI  eeprom_commit_delay                00:63FA  TMRUPTM.C
+  ASM\UTLFMT32.ASI  delay_loop_hl                      00:6403  UTLFMT32.C
+  ASM\SIOISR1.ASI   asci_stat1_isr                     00:6E7D  SIOISR1.C
+  ASM\SIOISR_2.ASI  asci_err_hook_call                 00:6E98  SIOISR1.C
+  ASM\SIOISR_3.ASI  asci1_rx_idle_handler              00:6E9C  SIOISR1.C
+  ASM\SIOISR_4.ASI  asci_rx_hook_call                  00:6EBC  SIOISR1.C
+  ASM\SIOISR_5.ASI  b00_gap_6ec0                       00:6EC0  SIOISR1.C
+  ASM\SIOISR_6.ASI  uart1_install_active_handlers      00:6EE5  SIOISR1.C
+  ASM\HKINIT.ASI    asci_hook_table_init               00:6F03  HKINIT.C
+  ASM\SIODRV1.ASI   uart1_ring_pointers_init           00:6F07  SIODRV1.C
+                      uart1_tx_start                     (entry inside SIODRV1.ASI)
+  ASM\SIODRV_2.ASI  asci1_tx_next_byte                 00:6F6C  SIODRV1.C
+  ASM\SIODRV_3.ASI  asci_hook_countdown_call           00:6F9C  SIODRV1.C
+  ASM\SIODRV_4.ASI  b00_gap_6fb3                       00:6FB3  SIODRV1.C
+  ASM\SIODRV_5.ASI  asci1_rx_isr_byte                  00:6FC5  SIODRV1.C
+  ASM\SIODRV_6.ASI  asci1_configure                    00:7052  SIODRV1.C
+  ASM\SIODRV_7.ASI  b00_gap_708f                       00:708F  SIODRV1.C
+  ASM\SIONCC1.ASI   b03_gap_5000                       03:5000  SIONCC1.C
+  ASM\SIONCC_2.ASI  modem_asci1_tx_next_byte           03:502F  SIONCC1.C
+  ASM\SIONCC_3.ASI  ncc_rx_timeout_reset_state         03:507A  SIONCC1.C
+  ASM\SIONCC_4.ASI  ncc_rx_parse_byte                  03:50C0  SIONCC1.C
+  ASM\SIONCC_5.ASI  ncc_rx_err_post_code7              03:5284  SIONCC1.C
+  ASM\SIONCC_6.ASI  asci1_set_rate_cfg                 03:5297  SIONCC1.C
+  ASM\SIONCC_7.ASI  crc16_update_byte                  03:52B5  SIONCC1.C
+  ASM\SIONCC_8.ASI  crc16_table_calc                   03:52CF  SIONCC1.C
+                      crc16_table_calc_accum             (entry inside SIONCC_8.ASI)
+  ASM\HKNOP.ASI     hook_table_init_default            03:5546  HKNOP.C
+  ASM\HKDISP.ASI    b03_gap_5587                       03:5587  HKDISP.C
+  ASM\HKDISP_2.ASI  asci1_isr_hook_dispatch            03:564F  HKDISP.C
+  ASM\HKDISP_3.ASI  b03_gap_5662                       03:5662  HKDISP.C
+                      L_03_5b05                          (entry inside HKDISP_3.ASI)
+                      L_03_5b51                          (entry inside HKDISP_3.ASI)
+  ASM\HKDISP_4.ASI  hook_call                          03:5C2C  HKDISP.C
+  ASM\HKDISP_5.ASI  b03_gap_5c30                       03:5C30  HKDISP.C
+                      L_03_5e4f                          (entry inside HKDISP_5.ASI)
+  ASM\HKDISP_6.ASI  hook_countdown_call                03:5F50  HKDISP.C
+  ASM\HKDISP_7.ASI  rx_ring_pop_record                 03:5F67  HKDISP.C
+                      L_03_5fb4                          (entry inside HKDISP_7.ASI)
+                      L_03_5fd8                          (entry inside HKDISP_7.ASI)
+  ASM\HKDISP_8.ASI  reg_hl_high_to_a                   03:6005  HKDISP.C
+  ASM\HKDISP_9.ASI  reg_hl_low_to_a                    03:6007  HKDISP.C
+  ASM\CRC16.ASI     b03_add_e_ixptr_6226               03:6226  CRC16.C
+  ASM\CRC16_2.ASI   ixptr_add_de                       03:622E  CRC16.C
+  ASM\CRC16_3.ASI   crc16_update_byte_tbl4660          03:623E  CRC16.C
+  ASM\BUFRING.ASI   b03_gap_6258                       03:6258  BUFRING.C
+                      ring_has_room_u8                   (entry inside BUFRING.ASI)
+  ASM\BUFRIN_2.ASI  ringbuf_pop_byte                   03:6298  BUFRING.C
+  ASM\BUFRIN_3.ASI  ringbuf_push_byte_stkarg           03:62CB  BUFRING.C
+  ASM\BUFRIN_4.ASI  ringbuf_push_byte                  03:62DB  BUFRING.C
+  ASM\BUFRIN_5.ASI  io_port_store_byte                 03:6312  BUFRING.C
+  ASM\BUFRIN_6.ASI  port_in                            03:6327  BUFRING.C
+  ASM\MDMREG.ASI    modem_pulse_reg1                   03:632D  MDMREG.C
+  ASM\MDMREG_2.ASI  modem_regs_init_full               03:6348  MDMREG.C
+  ASM\MDMREG_3.ASI  modem_opt_write                    03:6373  MDMREG.C
+  ASM\MDMREG_4.ASI  modem_write_cr0_1b                 03:6382  MDMREG.C
+  ASM\MDMREG_5.ASI  modem_set_receive                  03:638A  MDMREG.C
+  ASM\MDMREG_6.ASI  modem_write_cr1_08_cr0_1b          03:6392  MDMREG.C
+  ASM\MDMREG_7.ASI  modem_set_transmit                 03:63A1  MDMREG.C
+  ASM\MDMREG_8.ASI  modem_set_tx_var_b                 03:63B0  MDMREG.C
+  ASM\MDMREG_9.ASI  modem_set_tx_var_c                 03:63C6  MDMREG.C
+  ASM\MDMRE_10.ASI  modem_write_cr4_05                 03:63DC  MDMREG.C
+  ASM\MDMRE_11.ASI  modem_write_cr4_0d                 03:63E4  MDMREG.C
+  ASM\MDMRE_12.ASI  modem_set_mode_5b                  03:63EC  MDMREG.C
+  ASM\MDMRE_13.ASI  modem_write_cr1_08_cr0_5b          03:63FB  MDMREG.C
+  ASM\MDMRE_14.ASI  modem_write_cr3_00                 03:640A  MDMREG.C
+  ASM\MDMRE_15.ASI  modem_write_cr3_80                 03:6412  MDMREG.C
+  ASM\MDMRE_16.ASI  modem_cr3_set_nib_cr0_bit1         03:641A  MDMREG.C
+  ASM\MDMRE_17.ASI  modem_cr3_keep_hi_cr0_clear        03:643E  MDMREG.C
+  ASM\MDMRE_18.ASI  modem_reg_read                     03:645B  MDMREG.C
+  ASM\MDMRE_19.ASI  b03_gap_64af                       03:64AF  MDMREG.C
+  ASM\MDMRE_20.ASI  modem_reg_write                    03:64BF  MDMREG.C
+  ASM\MDMRE_21.ASI  modem_probe_variant                03:6504  MDMREG.C
+  ASM\MDMRE_22.ASI  modem_signal_debounce_tick         03:653B  MDMREG.C
+  ASM\SPCITC.ASI    speech_queue_drain_step            03:65F7  SPCITC.C
+  ASM\SIOCSIO.ASI   sig929d_clear_bits                 03:664A  SIOCSIO.C
+                      sig929d_set_bits                   (entry inside SIOCSIO.ASI)
+  ASM\SIOCSI_2.ASI  sysflag_929d_set_mask_bit3         03:6685  SIOCSIO.C
+  ASM\SIOCSI_3.ASI  csio_idle_signal_80                03:669D  SIOCSIO.C
+  ASM\SIOCSI_4.ASI  call_input_pending_dec             03:66B0  SIOCSIO.C
+                      periph_txq_empty_flag_inc          (entry inside SIOCSI_4.ASI)
+  ASM\SIOCSI_5.ASI  csio_state_reset                   03:66BA  SIOCSIO.C
+  ASM\SIOCSI_6.ASI  csio_release_bus                   03:66CA  SIOCSIO.C
+  ASM\SIOCSI_7.ASI  csio_p40_bit7_pulse_step           03:66F1  SIOCSIO.C
+  ASM\SIOCSI_8.ASI  csio_peer_link_fsm                 03:6729  SIOCSIO.C
+  ASM\SIOCSI_9.ASI  csio_transfer_isr                  03:6806  SIOCSIO.C
+  ASM\SIOCS_10.ASI  csio_transfer_step                 03:680F  SIOCSIO.C
+  ASM\SIOCS_11.ASI  b03_gap_68a2                       03:68A2  SIOCSIO.C
+  ASM\DMASTOP.ASI   dma0_stop                          03:6936  DMASTOP.C
+  ASM\DMASTO_2.ASI  dma1_stop_post                     03:6944  DMASTOP.C
+  ASM\CNUART.ASI    coin_uart_rx_event_post            03:695A  CNUART.C
+  ASM\CNUART_2.ASI  coin_uart_tx_irq_enable            03:6987  CNUART.C
+  ASM\CNUART_3.ASI  coin_uart_tx_next_or_dis           03:6999  CNUART.C
+  ASM\CNUART_4.ASI  coin_uart_periodic_check           03:69B5  CNUART.C
+  ASM\VFDDRV.ASI    vfd_write_byte                     03:6A34  VFDDRV.C
+  ASM\VFDDRV_2.ASI  vfd_write_cursor                   03:6A47  VFDDRV.C
+  ASM\VFDDRV_3.ASI  vfd_status_read                    03:6A5A  VFDDRV.C
+  ASM\VFDDRV_4.ASI  mem_fill_20_from_first             03:6A6E  VFDDRV.C
+  ASM\CFGDEF.ASI    cfg_default_byte3_get              06:72AE  CFGDEF.C
+  ASM\CFGEEP.ASI    eeprom_read_words                  06:78F6  CFGEEP.C
+                      eeprom_read_words_rel              (entry inside CFGEEP.ASI)
+                      eeprom_write_word                  (entry inside CFGEEP.ASI)
+  ASM\CFGEEP_2.ASI  eeprom_deselect                    06:79BF  CFGEEP.C
+  ASM\CFGEEP_3.ASI  eeprom_send_cmd                    06:79FC  CFGEEP.C
+  ASM\CFGEEP_4.ASI  eeprom_shift_out_word              06:7A38  CFGEEP.C
+  ASM\CFGEEP_5.ASI  eeprom_shift_out_bits              06:7A3E  CFGEEP.C
+  ASM\PERTXQ.ASI    error_report                       24:6BA9  PERTXQ.C
+  ASM\SWPTRK2.ASI   swipe_begin                        30:6FD3  SWPTRK2.C
+  ASM\TRCRING.ASI   trace_ring_clear                   3F:505A  TRCRING.C
+  ASM\TRCRIN_2.ASI  card_route_check_pair_state        3F:5A26  TRCRING.C
+  ASM\TRCRIN_3.ASI  route_pend_msg_trace_clear         3F:5C9A  TRCRING.C
+  ASM\PCHOPTHK.ASI  pchan_mgr_rd_chain_cmd_hdlr        42:7652  PCHOPTHK.C
+  ASM\PCHAMAIN.ASI  b45_thunk_5028                     45:5028  PCHAMAIN.C
+  ASM\PCHBMAIN.ASI  b4b_gap_5062                       4B:5062  PCHBMAIN.C
+  ASM\DIAPARSE.ASI  dialstr_push_node_state            51:6222  DIAPARSE.C
+  ASM\DIAPAR_2.ASI  dialstr_push_node_flags            51:62D7  DIAPARSE.C
+  ASM\DIAVALID.ASI  dial_class_match_route             51:67E9  DIAVALID.C
+  ASM\DIAVAL_2.ASI  dialstr_build_terminated           51:6C51  DIAVALID.C
+  ASM\CRDT1.ASI     card_atr_rx_ts_byte                5D:5469  CRDT1.C
+  ASM\CRDT1_2.ASI   card_t0_rx_ack_byte                5D:5796  CRDT1.C
+  ASM\CRDT1_3.ASI   card_t0_tx_wait_count_setup_buf    5D:5A1E  CRDT1.C
+  ASM\CRDT1_4.ASI   card_t0_ctx_set_send_header        5D:5B74  CRDT1.C
+  ASM\CRDT1_5.ASI   b5d_t0_tx_done_cb_5c76             5D:5C76  CRDT1.C
+  ASM\CRDT1_6.ASI   card_t1_xchg_done_clr_ctx30        5D:5DAA  CRDT1.C
+  ASM\CRDT1_7.ASI   card_t1_rx_prologue_byte           5D:5E5D  CRDT1.C
+  ASM\CRDT1_8.ASI   card_t1_tx_byte                    5D:5FD7  CRDT1.C
+  ASM\CRDT1_9.ASI   card_t1_send_i_block               5D:6229  CRDT1.C
+  ASM\CRDT1_10.ASI  card_t1_rx_i_block_handler         5D:656E  CRDT1.C
+  ASM\CRDATR.ASI    slot_activate                      5D:6CF9  CRDATR.C
+  ASM\NVSTORE.ASI   dma_post_check                     60:51F4  NVSTORE.C
+  ASM\FARFETCH.ASI  dma0_start_2byte_xfer              60:67C6  FARFETCH.C
+                      dma0_start_to_e                    (entry inside FARFETCH.ASI)
+                      dma0_start_2byte_copy              (entry inside FARFETCH.ASI)
+  ASM\FARFET_2.ASI  dma0_start_mem_xfer                60:6833  FARFETCH.C
+                      dma0_start_mem_xfer_tail           (entry inside FARFET_2.ASI)
+  ASM\FARFET_3.ASI  b60_gap_6c56                       60:6C56  FARFETCH.C
+  ASM\RTCDATE.ASI   dla_warm_jump                      72:6C17  RTCDATE.C

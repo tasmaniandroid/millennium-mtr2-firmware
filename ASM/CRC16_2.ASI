@@ -1,0 +1,13 @@
+; CRC16_2.ASI: ixptr_add_de @ 03:622e (16 B) -- hand-written routine: bank 03 622e-623d, 16 B)  hand-asm, transcribed the transcription step
+;------------------------------------------------------------------------------
+; ixptr_add_de  (bank 03 622e-623d, 16 B)  hand-asm, transcribed the transcription step
+; Local labels L03<addr> = branch targets; calls resolve via the labels tables.
+;------------------------------------------------------------------------------
+_IXPTR_ADD_DE::
+	ld	l,(ix+0h)
+	ld	h,(ix+1h)
+	ld	d,0h
+	add	hl,de
+	ld	(ix+0h),l
+	ld	(ix+1h),h
+	ret

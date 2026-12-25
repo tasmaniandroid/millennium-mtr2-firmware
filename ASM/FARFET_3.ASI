@@ -1,0 +1,124 @@
+; FARFET_3.ASI: b60_gap_6c56 @ 60:6c56 (266 B) -- hand-written routine
+_B60_GAP_6C56::
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	ld	a,(hl)
+	jp	L66cd6
+L66c68:
+	ld	l,(ix+8h)
+	ld	h,(ix+9h)
+	push	hl
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	push	hl
+	call	_far_copy_to_cursor
+	pop	hl
+	pop	hl
+	jp	L66d3d
+L66c7e:
+	ld	l,(ix+8h)
+	ld	h,(ix+9h)
+	push	hl
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	push	hl
+	call	_far_copy_to_cursor
+	pop	hl
+	pop	hl
+	jp	L66d3d
+L66c94:
+	ld	l,(ix+8h)
+	ld	h,(ix+9h)
+	push	hl
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	push	hl
+	call	_far_copy_to_cursor
+	pop	hl
+	pop	hl
+	jp	L66d3d
+L66caa:
+	ld	l,(ix+8h)
+	ld	h,(ix+9h)
+	push	hl
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	push	hl
+	call	_far_copy_to_cursor
+	pop	hl
+	pop	hl
+	jp	L66d3d
+L66cc0:
+	ld	l,(ix+8h)
+	ld	h,(ix+9h)
+	ld	c,l
+	ld	b,h
+	ld	hl,(_ncc_provision_rec_len)
+	ex	de,hl
+	ld	l,(ix+6h)
+	ld	h,(ix+7h)
+	ldir
+	jr	L66d3d
+L66cd6:
+	cp	a,49h
+	jp	z,L66c7e
+	cp	a,55h
+	jp	z,L66c68
+	cp	a,56h
+	jp	z,L66c68
+	cp	a,5ch
+	jp	z,L66c94
+	cp	a,88h
+	jp	z,L66caa
+	cp	a,89h
+	jp	z,L66caa
+	cp	a,8ah
+	jp	z,L66caa
+	cp	a,8bh
+	jp	z,L66caa
+	cp	a,8ch
+	jp	z,L66caa
+	cp	a,8dh
+	jp	z,L66caa
+	cp	a,8eh
+	jp	z,L66caa
+	cp	a,8fh
+	jp	z,L66caa
+	cp	a,90h
+	jp	z,L66caa
+	cp	a,91h
+	jp	z,L66caa
+	cp	a,92h
+	jp	z,L66caa
+	cp	a,93h
+	jp	z,L66caa
+	cp	a,94h
+	jp	z,L66caa
+	cp	a,95h
+	jp	z,L66caa
+	cp	a,9ah
+	jp	z,L66caa
+	cp	a,9bh
+	jp	z,L66caa
+	jp	L66cc0
+L66d3d:
+	ld	l,(ix+0ah)
+	ld	h,(ix+0bh)
+	ld	a,l
+	or	a,h
+	jr	z,L66d57
+	ld	l,(ix+8h)
+	ld	h,(ix+9h)
+	ld	de,(_ncc_provision_rec_len)
+	add	hl,de
+	ld	(_ncc_provision_rec_len),hl
+	jr	L66d5d
+L66d57:
+	ld	hl,0h
+	ld	(_ncc_provision_rec_len),hl
+L66d5d:
+	pop	ix
+	ret

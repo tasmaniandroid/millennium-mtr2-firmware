@@ -1,0 +1,14 @@
+; VFDDRV_3.ASI: vfd_status_read @ 03:6a5a (20 B) -- hand-written routine
+_VFD_STATUS_READ::
+	call	__di
+	ld	a,(_eeprom_ctrl_shadow)
+	or	a,20h
+	and	a,0bfh
+	out	(42h),a
+	in0	a,(60h)
+	ld	l,a
+	call	_crit_exit_keep_ix
+	ret
+	.extern	__di
+	.extern	_eeprom_ctrl_shadow
+	.extern	_crit_exit_keep_ix

@@ -1,0 +1,16 @@
+; PCHAMAIN.ASI: b45_thunk_5028 @ 45:5028 (22 B) -- hand-written routine: bank 45 5028-503d, 22 B)  hand-asm, transcribed the transcription step
+;------------------------------------------------------------------------------
+; b45_thunk_5028  (bank 45 5028-503d, 22 B)  hand-asm, transcribed the transcription step
+; Local labels L45<addr> = branch targets; calls resolve via the labels tables.
+;------------------------------------------------------------------------------
+; (entry label _b45_thunk_5028:: and the final ret come from the C wrapper)
+	push	ix
+	ld	ix,0h
+	add	ix,sp
+	ld	l,(ix+4h)
+	ld	h,(ix+5h)
+	push	hl
+	call	_pchan_mgr_tx_line_or_drop
+	pop	hl
+	pop	ix
+	.extern	_pchan_mgr_tx_line_or_drop

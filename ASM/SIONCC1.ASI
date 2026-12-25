@@ -1,0 +1,18 @@
+; SIONCC1.ASI: b03_gap_5000 @ 03:5000 (31 B) -- hand-written routine
+_B03_GAP_5000::
+	call	_isr_enter_save_regs
+	in0	a,(5h)
+	ld	e,a
+	and	a,0f0h
+	jr	z,L08012
+	in0	a,(9h)
+	ld	l,a
+	call	_NCC_RX_PARSE_BYTE
+L08012:
+	in0	a,(5h)
+	and	a,3h
+	cp	a,3h
+	call	z,_MODEM_ASCI1_TX_NEXT_BYTE
+	jp	_isr_exit_restore_regs
+	.extern	_isr_enter_save_regs
+	.extern	_isr_exit_restore_regs

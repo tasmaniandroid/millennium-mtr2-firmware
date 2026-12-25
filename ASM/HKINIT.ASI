@@ -1,0 +1,5 @@
+; HKINIT.ASI: asci_hook_table_init @ 00:6f03 (4 B) -- hand-written routine
+_ASCI_HOOK_TABLE_INIT::
+	ld	a,l
+	ld	(_asci1_hook_reload),a
+	.extern	_asci1_hook_reload

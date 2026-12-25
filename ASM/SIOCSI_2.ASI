@@ -1,0 +1,17 @@
+; SIOCSI_2.ASI: sysflag_929d_set_mask_bit3 @ 03:6685 (24 B) -- hand-written routine
+_SYSFLAG_929D_SET_MASK_BIT3::
+	push	de
+	ld	e,80h
+	call	_tcb_or_flags6_by_id
+	pop	de
+	ld	a,e
+	ld	hl,929dh
+	call	__di
+	or	a,(hl)
+	ld	(hl),a
+	call	_crit_exit_keep_ix
+	ld	hl,9366h
+	set	3h,(hl)
+	.extern	_tcb_or_flags6_by_id
+	.extern	__di
+	.extern	_crit_exit_keep_ix

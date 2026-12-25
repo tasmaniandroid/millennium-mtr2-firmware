@@ -1,0 +1,27 @@
+; CNUART.ASI: coin_uart_rx_event_post @ 03:695a (45 B) -- hand-written routine
+_COIN_UART_RX_EVENT_POST::
+	ld	d,a
+	in0	e,(0e0h)
+	ld	a,d
+	and	a,1eh
+	jr	nz,L09975
+	ld	hl,8fefh
+	call	_ringbuf_push_byte
+	or	a,a
+	jr	nz,L0997e
+	ld	l,1bh
+	ld	de,100h
+	call	_task_post_evt_nodata
+	ret
+L09975:
+	ld	l,1bh
+	ld	de,200h
+	call	_task_post_evt_nodata
+	ret
+L0997e:
+	ld	l,1bh
+	ld	de,400h
+	call	_task_post_evt_nodata
+	ret
+	.extern	_ringbuf_push_byte
+	.extern	_task_post_evt_nodata

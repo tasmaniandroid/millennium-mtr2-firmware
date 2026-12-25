@@ -1,0 +1,4 @@
+; SIOISR_2.ASI: asci_err_hook_call @ 00:6e98 (4 B) -- hand-written routine
+_ASCI_ERR_HOOK_CALL::
+	ld	hl,(_asci1_rx_vec_c052)
+	jp	(hl)

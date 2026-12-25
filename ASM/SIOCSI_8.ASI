@@ -1,0 +1,110 @@
+; SIOCSI_8.ASI: csio_peer_link_fsm @ 03:6729 (221 B) -- hand-written routine
+_CSIO_PEER_LINK_FSM::
+	ld	HL,9370h
+	ld	A,(HL)
+	cp	0h
+	jr	Z,L674e
+	cp	3h
+	jp	Z,L67e4
+	cp	4h
+	jp	Z,L67e4
+	cp	2h
+	jr	Z,L67b6
+	cp	1h
+	jr	Z,L6796
+	cp	5h
+	jp	Z,L67e8
+	cp	6h
+	jp	Z,L67ef
+	ret
+L674e:
+	ld	HL,9366h
+	bit	3h,(HL)
+	jp	NZ,L6805
+	in0	A,(41h)
+	bit	6h,A
+	jr	NZ,L6765
+	ld	HL,9370h
+	ld	(HL),1h
+	jp	L6805
+L6765:
+	ld	A,(9368h)
+	or	a,A
+	jp	Z,L6805
+	ld	HL,92c2h
+	call	_ringbuf_pop_byte
+	inc	H
+	jp	Z,L67f6
+	in0	A,(0ah)
+	or	a,50h
+	out0	(0ah),A
+	ld	A,L
+	ld	HL,936eh
+	ld	(HL),A
+	out0	(0bh),A
+	ld	HL,9370h
+	ld	(HL),3h
+	ld	HL,936dh
+	ld	(HL),1h
+	ld	HL,936fh
+	ld	(HL),1h
+	ret
+L6796:
+	in0	A,(41h)
+	bit	6h,A
+	jr	NZ,L67b3
+	ld	HL,92a0h
+	ld	A,20h
+	sub	a,(HL)
+	cp	0eh
+	jr	C,L6805
+	ld	HL,9370h
+	ld	(HL),2h
+	ld	A,5h
+	ld	(9367h),A
+	jr	L6805
+L67b3:
+	ld	(HL),0h
+	ret
+L67b6:
+	in0	A,(41h)
+	bit	6h,A
+	jr	NZ,L67e0
+	ld	HL,9367h
+	dec	(HL)
+	jr	NZ,L6805
+	in0	A,(0ah)
+	or	a,60h
+	out0	(0ah),A
+	ld	A,0h
+	out0	(0bh),A
+	ld	HL,9370h
+	ld	(HL),4h
+	ld	HL,936ch
+	ld	(HL),1h
+	ld	HL,936fh
+	ld	(HL),1h
+	ret
+L67e0:
+	ld	(HL),0h
+	jr	L6805
+L67e4:
+	call	_CSIO_P40_BIT7_PULSE_STEP
+	ret
+L67e8:
+	call	_csio_abort_reset
+	call	_CSIO_IDLE_SIGNAL_80
+	ret
+L67ef:
+	call	_csio_abort_reset
+	call	_CSIO_IDLE_SIGNAL_80
+	ret
+L67f6:
+	ld	HL,4042h
+	push	HL
+	call	_error_report
+	db	0e1h,2eh,0bh,1eh,80h,0cdh,85h,66h
+L6805:
+	ret
+	.extern	_ringbuf_pop_byte
+	.extern	_error_report

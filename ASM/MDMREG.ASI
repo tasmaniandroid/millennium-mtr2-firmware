@@ -1,0 +1,14 @@
+; MDMREG.ASI: modem_pulse_reg1 @ 03:632d (27 B) -- hand-written routine
+_MODEM_PULSE_REG1::
+	ld	e,4h
+	ld	l,1h
+	call	_MODEM_REG_WRITE
+	ld	hl,1f4h
+	call	_delay_loop
+	ld	e,0h
+	ld	l,1h
+	call	_MODEM_REG_WRITE
+	ld	hl,3e8h
+	call	_delay_loop
+	ret
+	.extern	_delay_loop

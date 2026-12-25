@@ -1,0 +1,18 @@
+; SIOISR_3.ASI: asci1_rx_idle_handler @ 00:6e9c (32 B) -- hand-written routine: ROM: 00:6e9c (was b00_gap_6e9c)
+; ROM: 00:6e9c (was b00_gap_6e9c)
+; (entry label _asci1_rx_idle_handler:: and the final ret come from the C wrapper)
+	in0	a,(9h)
+	ld	l,a
+	call	_ncc_rx_parse_byte
+	ret
+	in0	a,(9h)
+	ld	l,a
+	call	_bank03_stub_ret_6009
+	ret
+	in0	a,(9h)
+	ld	l,a
+	call	_asci1_isr_hook_dispatch
+	ret
+	in0	a,(9h)
+	ld	l,a
+	call	_asci1_rx_isr_byte

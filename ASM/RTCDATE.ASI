@@ -1,0 +1,16 @@
+; RTCDATE.ASI: dla_warm_jump @ 72:6c17 (29 B) -- hand-written routine
+_DLA_WARM_JUMP::
+	or	a,a
+	jr	nz,L78c27
+	ld	a,(_card_c0_shadow)
+	and	a,0f8h
+	or	a,1h
+	out0	(0c0h),a
+	jp	90h
+L78c27:
+	ld	a,(_card_c0_shadow)
+	and	a,0f8h
+	or	a,2h
+	out0	(0c0h),a
+	jp	90h
+	.extern	_card_c0_shadow

@@ -1,0 +1,17 @@
+; HKDISP_6.ASI: hook_countdown_call @ 03:5f50 (23 B) -- hand-written routine
+_HOOK_COUNTDOWN_CALL::
+	ld	hl,(_hook_countdown)
+	ld	a,l
+	or	a,h
+	jr	z,L08f63
+	ld	hl,(_hook_countdown)
+	dec	hl
+	ld	(_hook_countdown),hl
+	ld	a,l
+	or	a,h
+	jr	z,L08f63
+	ret
+L08f63:
+	ld	hl,(_hook_vec_ptr_1)
+	jp	(hl)
+	.extern	_hook_countdown

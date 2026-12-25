@@ -1,0 +1,9 @@
+; MDMREG_6.ASI: modem_write_cr1_08_cr0_1b @ 03:6392 (15 B) -- hand-written routine
+_MODEM_WRITE_CR1_08_CR0_1B::
+	ld	e,8h
+	ld	l,1h
+	call	_MODEM_REG_WRITE
+	ld	e,1bh
+	ld	l,0h
+	call	_MODEM_REG_WRITE
+	ret
