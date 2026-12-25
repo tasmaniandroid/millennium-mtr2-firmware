@@ -85,7 +85,23 @@ FREE WINDOW TAILS (reference image; bank, last code address, free bytes, last mo
   78    617c       7812   STBRET78
   total free: 117,061 B across 41 windows; all tails are genuine erase fill.
 
+BUILD SWITCH
+  BUILD.BAT reads the DOS environment variable MODS.  Unset, it is the reference build and FW.BIN is byte-identical
+  to the ROM.  SET MODS=SLE4442 adds -DMODS_SLE4442 to every SC180 line (the common flags live in CF), and the
+  feature's modules, listed in FW.LNK at the end of window 57 (the largest free tail, 10,662 B) and compiled on
+  every build, get their content; without the switch they compile to nothing, so the reference link is unchanged
+  (SLINK does not nest command files, hence no separate object list).  Feature edits inside
+  existing modules sit under #ifdef MODS_<FEATURE>; new RAM cells take a pad in RAMCELLS.C under the same guard.
+
+  SLE4442 (MODS=SLE4442)                                                     modules   SLE4442.C  SLEHOOK.C
+    transport for the SLE4442 protected-memory card on the prepaid reader's contacts; hooks: the region read of
+    both reader modules (CRDBITS.C, CARDIO.C) is served from the card's main memory when an SLE4442 answers, and
+    APDTPL.C's value and debit calls go through SLEHOOK.C (balance at main[16..17]); prepaid cards fall through
+    to the original code.  Cells sle_card_active, sle_card_atr[4] in the 95c4 pad.  Design and bench notes in
+    MODS\SLE4442\; the native-tree integration record is MODS\SLE4442\INTEGRATION.md.
+
 STATUS
-  Branch cut 2026-12-25 at f2f1ac48 (fw-2.11-nka1x02). Design and bench material imported; no feature integrated yet.
-  Build scripts for the mod sources are to be re-expressed as BUILD.BAT switches against this tree (the earlier
-  stand-alone build scripts targeted a pre-release tree and were not imported).
+  Branch rebased onto the 2.11 release commit b3b10481. Build switch in place; reference build byte-identical.
+  SLE4442: transport + hooks integrated and gated (0 collateral, see MODS\SLE4442\INTEGRATION.md); behaviour not yet
+  exercised -- next: an emulator card session through the hooks, the counter-stage no-ops after a debit, then hardware.
+  SDPROV: design and bench material imported; not yet integrated.

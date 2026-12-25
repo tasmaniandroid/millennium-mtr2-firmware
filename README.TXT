@@ -19,6 +19,7 @@ linker) with DOS4GW.EXE and the kit's SC180.LIB -- other versions change the cod
 Build (DOS / dosemu / DOSBox-X, Softools 1.60d kit):
   copy SC180.EXE SASM.EXE SLINK.EXE DOS4GW.EXE SC180.LIB into this directory,
   copy the kit's INCLUDE\*.H into SYSINC\, then run BUILD.BAT. No other step.
+  (Feature builds on the mods-2.11 branch: SET MODS=<feature> first; see MODS.TXT. Unset = this reference build.)
   Output: FW.BIN = the complete 512 KB flash image (524,288 bytes, written by SLINK; the erased-flash 0FFh tail
           comes from RESIDENT\ROMFILL.ASM), FW.MAP (banked map), BUILD.LOG, LINK.LOG.
   Reference ROM (FW 2.11 NKA1X02, U2 ST M29F040B, 524,288 B) sha256:

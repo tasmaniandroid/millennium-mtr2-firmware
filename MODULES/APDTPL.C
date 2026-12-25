@@ -9,6 +9,13 @@
 	.public	_apdu_session_proc_b
 #endasm
 
+#ifdef MODS_SLE4442
+/* SLE4442 mod: the value and debit calls below go through SLEHOOK.C, which answers for an SLE4442 and falls
+   through to the CRDBCD.C originals otherwise; the declarations below then take the hook names */
+#include "SLEHOOK.H"
+#define card_value_decode_times    sle_card_value
+#define card_sec_verify_cmp_large  sle_card_debit
+#endif
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
