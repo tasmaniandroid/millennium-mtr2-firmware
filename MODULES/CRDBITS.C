@@ -2,6 +2,9 @@
  * Window 6c, logical 6FBC-7889; 14 C function(s).
  */
 #include "TYPES.H"
+#ifdef MODS_SLE4442
+#include "SLEHOOK.H"   /* SLE4442 mod: read-region hook */
+#endif
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
@@ -260,6 +263,12 @@ uint16_t card_write_cont_arm_prog_timer(void)
 uint16_t card_read_verify_region(uint16_t addr, uint8_t count, uint16_t *out_count, uint8_t *buf)
 {
     uint8_t tries = 2;
+#ifdef MODS_SLE4442
+    if (sle_card_read_region(addr, count, buf)) { /* an SLE4442 answered: served by the mod   */
+        *out_count = count;
+        return SW_OK;
+    }
+#endif
     card_reset();                                 /* 0x0cfd: reset/init the card to bit 0    */
     do {
         card_seek_alt2(addr * 8);                      /* far_b6f_6948: advance the bit cursor         */

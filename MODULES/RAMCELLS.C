@@ -718,7 +718,13 @@ extern uint8_t swipe_same_count_agree;
 extern uint8_t *swipe_sample_rd_ptr;
 extern uint8_t *swipe_char_wr_ptr;
 extern uint8_t swipe_sample_buf[0xff];
+#ifdef MODS_SLE4442
+extern uint8_t sle_card_active;
+extern uint8_t sle_card_atr[4];
+extern uint8_t pad_95c9[35];
+#else
 extern uint8_t pad_95c4[40];
+#endif
 extern uint8_t swipe_char_buf[0x28];
 extern uint8_t swipe_rx_status_code;
 extern uint8_t swipe_rx_enable;
@@ -1735,7 +1741,13 @@ uint8_t pad_9599[1];                         /* 9599: unused RAM 9599-9599 */
 uint8_t swipe_rx_enable;                     /* 959a: 1 = receiver armed */
 uint8_t swipe_rx_status_code;                /* 959b */
 uint8_t swipe_char_buf[0x28];                /* 959c: decoded 5-bit chars (4 data + parity) */
+#ifdef MODS_SLE4442
+uint8_t sle_card_active;                     /* 95c4: SLE4442 mod: 1 = an SLE4442 answered the last read-region probe */
+uint8_t sle_card_atr[4];                     /* 95c5: SLE4442 mod: its answer-to-reset */
+uint8_t pad_95c9[35];                        /* 95c9: unused RAM 95c9-95eb */
+#else
 uint8_t pad_95c4[40];                        /* 95c4: unused RAM 95c4-95eb */
+#endif
 uint8_t swipe_sample_buf[0xff];              /* 95ec: DMA destination: 1 sample per byte (bit0) */
 uint8_t *swipe_char_wr_ptr;                  /* 96eb: cursor into swipe_char_buf */
 uint8_t *swipe_sample_rd_ptr;                /* 96ed: cursor into swipe_sample_buf */

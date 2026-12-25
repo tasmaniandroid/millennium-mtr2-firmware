@@ -2,6 +2,9 @@
  * Window 6f, logical 5000-593D; 17 C function(s).
  */
 #include "TYPES.H"
+#ifdef MODS_SLE4442
+#include "SLEHOOK.H"   /* SLE4442 mod: read-region hook */
+#endif
 
 #include "TCB.H"
 #include "REC33.H"
@@ -230,6 +233,12 @@ uint16_t card_read_verify(uint16_t addr, uint8_t n, uint16_t *out_n, uint8_t *bu
 {
     uint8_t tries = 2;
 
+#ifdef MODS_SLE4442
+    if (sle_card_read_region(addr, n, buf)) {     /* an SLE4442 answered: served by the mod */
+        *out_n = n;
+        return SW_OK;
+    }
+#endif
     card_reset();
     do {
         card_seek(addr * 8);

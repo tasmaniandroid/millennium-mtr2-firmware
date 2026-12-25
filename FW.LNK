@@ -213,6 +213,9 @@ OBJ\CRFCHK
 OBJ\CFGPOLL
 OBJ\CFGW2DC
 OBJ\UTLCONV
+; ---- feature-mod modules (mods-2.11, MODS.TXT): always linked here; without their switch they compile to nothing
+OBJ\SLE4442
+OBJ\SLEHOOK
 (B5ACODE=CODE,banked)   ; forced bank break (next-fit would pack 5a's first module into the previous tail)
 ; ---- window 5a
 OBJ\CRDSLOT
