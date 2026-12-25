@@ -1,6 +1,6 @@
 ; SIOCSI_7.ASI: csio_p40_bit7_pulse_step @ 03:66f1 (56 B) -- hand-written routine
 _CSIO_P40_BIT7_PULSE_STEP::
-	ld	hl,936fh
+	ld	hl,_ram_u8_936f
 	ld	a,(hl)
 	cp	a,0h
 	jr	z,L09728
@@ -30,3 +30,4 @@ L0971b:
 L09728:
 	ret
 	.extern	_port40_out_shadow
+	.extern	_ram_u8_936f

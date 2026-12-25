@@ -158,11 +158,7 @@ uint8_t ncc_rx_state;                        /* 8121 */
 uint8_t ncc_rx_retry_count;                  /* 8122 */
 uint8_t ncc_nack_count;                      /* 8123 */
 uint8_t ncc_slots_8124[3][0x107];            /* 8124: , byte +6 = slot index */
-
-/* --- HW: hardware and boot (ports, board, CPU setup) --- */
 union asci1_b03_tx_len_u { uint16_t w; struct { uint8_t lo, hi; } b; } asci1_b03_tx_len; /* 8439 */
-
-/* --- NCC: NCC network link --- */
 uint8_t asci1_b03_tx_param;                  /* 843b */
 uint8_t asci1_b03_tx_cur;                    /* 843c */
 uint8_t asci1_b03_tx_abort;                  /* 843d: ram:???? [low inferred] - ADDRESS UNRESOLVED (set in ncc_l2_reset); place via linker/unknown */

@@ -1037,7 +1037,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   CBA7  dial_prefix_work_buf                 uint8_t[0x18]          DIASTR
   CBBF  dial_string_state                    uint8_t                DIASTR
   CBC0  dial_string_step                     uint8_t                DIASTR
-  CBC1  slotp_cbc1                           struct q5a_cs          CRDCALL
+  CBC1  card_slot_ctl_ptr                    union card_slot_ctl_ptr_view CRDCALL
   CBC3  card_asci0_rdr_copy                  uint8_t                CRDT1
   CBC4  card_asci0_errmask                   uint8_t                CRDT1
   CBC5  card_asci0_stat_copy                 uint8_t                CRDT1

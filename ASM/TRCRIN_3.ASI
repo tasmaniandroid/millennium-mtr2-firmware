@@ -44,7 +44,7 @@ L44cd6:
 	add	hl,hl
 	ld	c,e
 	ld	b,d
-	ld	de,0c86ch
+	ld	de,_route_pair
 	add	hl,de
 	inc	hl
 	ld	a,(bc)
@@ -59,7 +59,7 @@ L44cd6:
 	add	hl,hl
 	ld	c,e
 	ld	b,d
-	ld	de,0c86ch
+	ld	de,_route_pair
 	add	hl,de
 	ld	a,(bc)
 	ld	(hl),a
@@ -73,7 +73,7 @@ L44d0a:
 	ld	l,a
 	ld	h,0h
 	add	hl,hl
-	ld	de,0c86ch
+	ld	de,_route_pair
 	add	hl,de
 	inc	hl
 	ld	a,0fh
@@ -84,7 +84,7 @@ L44d0a:
 	ld	l,a
 	ld	h,0h
 	add	hl,hl
-	ld	de,0c86ch
+	ld	de,_route_pair
 	add	hl,de
 	ld	a,0fh
 	ld	(hl),a
@@ -96,7 +96,7 @@ L44d31:
 	ld	l,a
 	ld	h,0h
 	add	hl,hl
-	ld	de,0c86ch
+	ld	de,_route_pair
 	add	hl,de
 	ld	a,(hl)
 	cp	a,0fh

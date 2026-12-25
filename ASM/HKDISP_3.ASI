@@ -65,7 +65,7 @@ L086a9:
 	ld	(_hook_vec_ptr_2),hl
 	ld	a,e
 	dec	a
-	ld	hl,0c23bh
+	ld	hl,_ram_u8_c23b
 	cp	a,(hl)
 	jr	z,L08702
 	ld	a,e
@@ -146,7 +146,7 @@ L0877c:
 	cp	a,1ah
 	jr	z,L087f8
 	ld	bc,(_ram_u16_c219)
-	ld	hl,0c20dh
+	ld	hl,_hook_vec_ptr_2
 	or	a,a
 	sbc	hl,bc
 	jr	c,L087aa
@@ -154,12 +154,12 @@ L0877c:
 	ld	hl,(_ram_u16_c219)
 	jr	L087b9
 L087aa:
-	ld	hl,0c20bh
+	ld	hl,_b4e_link_txq_base
 	ld	bc,(_ram_u16_c211)
 	or	a,a
 	sbc	hl,bc
 	jr	z,L08812
-	ld	hl,0c20bh
+	ld	hl,_b4e_link_txq_base
 L087b9:
 	ld	a,e
 	ld	(_ram_u16_c227+1),a
@@ -170,7 +170,7 @@ L087b9:
 	or	a,a
 	sbc	hl,bc
 	jp	z,L08812
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	call	_crc16_update_byte_tbl4660
 	ld	hl,3e8h
 	ld	(_hook_countdown),hl
@@ -192,7 +192,7 @@ L087f1:
 	ret
 L087f8:
 	ld	e,e
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	call	_crc16_update_byte_tbl4660
 	ld	hl,(_ram_u16_c21f)
 	dec	hl
@@ -247,7 +247,7 @@ L08838:
 	or	a,a
 	sbc	hl,bc
 	jp	z,L08812
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	call	_crc16_update_byte_tbl4660
 	ld	hl,3e8h
 	ld	(_hook_countdown),hl
@@ -280,7 +280,7 @@ L0889a:
 	or	a,a
 	sbc	hl,bc
 	jp	z,L08812
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	call	_crc16_update_byte_tbl4660
 	ld	hl,3e8h
 	ld	(_hook_countdown),hl
@@ -322,7 +322,7 @@ L08903:
 	ret
 	and	a,70h
 	jp	nz,L08812
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	call	_crc16_update_byte_tbl4660
 	ld	hl,3e8h
 	ld	(_hook_countdown),hl
@@ -343,7 +343,7 @@ L0892b:
 	ld	(hl),e
 	inc	hl
 	ld	(_ram_u16_c219),hl
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	call	_crc16_update_byte_tbl4660
 	ld	hl,3e8h
 	ld	(_hook_countdown),hl
@@ -371,7 +371,7 @@ L08958:
 	ret
 	and	a,70h
 	jp	nz,L08812
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	ld	l,(ix+0h)
 	ld	h,(ix+1h)
 	ld	ix,(_ram_u16_c219)
@@ -535,7 +535,7 @@ _L_03_5B05::
 	jr	z,L08b4e
 	ld	a,1h
 	ld	(_ram_u8_c236),a
-	ld	hl,0c20bh
+	ld	hl,_b4e_link_txq_base
 	ld	(_b4e_txq_write_ptr),hl
 	ld	(_b4e_txq_read_ptr),hl
 	ld	de,2h
@@ -689,3 +689,4 @@ L08c0c:
 	.extern	_b4e_state_c239
 	.extern	_ram_u8_c23a
 	.extern	_ram_u16_c221
+	.extern	_b4e_link_txq_base

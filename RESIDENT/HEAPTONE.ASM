@@ -21,6 +21,8 @@
 	.extern	_panic_dispatch
 	.extern	_realloc
 	.extern	_evt_bcast_pending_set
+	.extern	_call_tone_state_b
+	.extern	_tone_param_9878
 
 ;----------------------------------------------------------------------------------------------
 ; heap_realloc_wrappers  (0b74h, 36 B)  JP realloc; calloc-style alloc+memset wrapper (0b77), calloc/zero wrappers (0b81..)
@@ -110,7 +112,7 @@ _tbl_0bd6::
 _call_tone_state_b_set_flag::
 	ld	(9124h),hl
 	ld	a,1h
-	ld	(9123h),a
+	ld	(_call_tone_state_b),a
 	ret
 
 ;----------------------------------------------------------------------------------------------
@@ -119,14 +121,14 @@ _call_tone_state_b_set_flag::
 _tone_seq_stop::
 	call	_modem_cr3_keep_hi_cr0_clear
 	ld	a,0h
-	ld	(9123h),a
+	ld	(_call_tone_state_b),a
 	ret
 
 ;----------------------------------------------------------------------------------------------
 ; tone_seq_tick  (0bf8h, 117 B)  9123 state machine stepping a 0-terminated tone string via far calls (0xC6D tail)
 ;----------------------------------------------------------------------------------------------
 _tone_seq_tick::
-	ld	a,(9123h)
+	ld	a,(_call_tone_state_b)
 	cp	0h
 	jr	z,L0c7c
 	cp	1h
@@ -138,7 +140,7 @@ _tone_seq_tick::
 	cp	4h
 	jr	z,L0c5e
 	ld	a,0h
-	ld	(9123h),a
+	ld	(_call_tone_state_b),a
 	ld	hl,2030h		; CONST pool 2030
 	push	hl
 	call	_error_report
@@ -157,7 +159,7 @@ L0c21:
 	ld	l,(hl)
 	call	_modem_cr3_set_nib_cr0_bit1
 	ld	a,2h
-	ld	(9123h),a
+	ld	(_call_tone_state_b),a
 	ld	a,(_provision_param_9879)
 	ld	(9122h),a
 	jr	L0c7c
@@ -165,15 +167,15 @@ L0c3d:
 	ld	a,0c8h
 	ld	(9122h),a
 	ld	a,4h
-	ld	(9123h),a
+	ld	(_call_tone_state_b),a
 	jr	L0c7c
 L0c49:
 	ld	hl,9122h
 	dec	(hl)
 	jr	nz,L0c7c
 	ld	a,3h
-	ld	(9123h),a
-	ld	a,(9878h)
+	ld	(_call_tone_state_b),a
+	ld	a,(_tone_param_9878)
 	ld	(9122h),a
 	call	_modem_cr3_keep_hi_cr0_clear
 	ret
@@ -189,7 +191,7 @@ L0c5e:
 	and	a
 	jr	nz,L0c21
 	ld	a,0h
-	ld	(9123h),a
+	ld	(_call_tone_state_b),a
 	ld	l,4h
 	call	_evt_bcast_pending_set
 L0c7c:

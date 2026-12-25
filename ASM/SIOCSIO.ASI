@@ -13,13 +13,13 @@ _SIG929D_CLEAR_BITS::
 	pop	de
 	ld	a,e
 	cpl
-	ld	hl,929dh
+	ld	hl,_periph_main_cmd_flags
 	call	__di
 	and	a,(hl)
 	ld	(hl),a
 	call	_crit_exit_keep_ix
 	ret	nz
-	ld	hl,9366h
+	ld	hl,_ram_u8_9366
 	res	3,(hl)
 	ret
 _SIG929D_SET_BITS::
@@ -32,3 +32,5 @@ _SIG929D_SET_BITS::
 	.extern	_tcb_clear_flags6_by_id
 	.extern	__di
 	.extern	_crit_exit_keep_ix
+	.extern	_periph_main_cmd_flags
+	.extern	_ram_u8_9366

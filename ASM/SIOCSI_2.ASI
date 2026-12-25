@@ -5,13 +5,15 @@ _SYSFLAG_929D_SET_MASK_BIT3::
 	call	_tcb_or_flags6_by_id
 	pop	de
 	ld	a,e
-	ld	hl,929dh
+	ld	hl,_periph_main_cmd_flags
 	call	__di
 	or	a,(hl)
 	ld	(hl),a
 	call	_crit_exit_keep_ix
-	ld	hl,9366h
+	ld	hl,_ram_u8_9366
 	set	3h,(hl)
 	.extern	_tcb_or_flags6_by_id
 	.extern	__di
 	.extern	_crit_exit_keep_ix
+	.extern	_periph_main_cmd_flags
+	.extern	_ram_u8_9366

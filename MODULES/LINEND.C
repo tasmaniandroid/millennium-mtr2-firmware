@@ -3,30 +3,13 @@
  */
 #include "TYPES.H"
 #include "TCB.H"
-#include "SLOTTAB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
-#include "NCCRECS.H"
-#include "NCCPROV.H"
-#include "NCCFRAME.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
-#include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
 #include "CALLBUFS.H"
-#include "BANK_21_.H"
-#include "APDUFN.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
@@ -45,6 +28,7 @@
 extern void modem_set_receive(void);   /* hand asm, ASM/MDMREG_5.ASI */
 extern void modem_write_cr0_1b(void);   /* hand asm, ASM/MDMREG_4.ASI */
 extern void modem_write_cr3_80(void);   /* hand asm, ASM/MDMRE_15.ASI */
+
 
 
 

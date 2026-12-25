@@ -1,6 +1,6 @@
 ; CNUART_3.ASI: coin_uart_tx_next_or_dis @ 03:6999 (28 B) -- hand-written routine
 _COIN_UART_TX_NEXT_OR_DIS::
-	ld	hl,8ffbh
+	ld	hl,_coin_uart_soft_state+43
 	call	_ringbuf_pop_byte
 	ld	a,h
 	and	a,a
@@ -11,7 +11,9 @@ L099a7:
 	in0	a,(0e1h)
 	and	a,0fdh
 	out0	(0e1h),a
-	ld	hl,8f93h
+	ld	hl,_coin_task_flag
 	res	0h,(hl)
 	ret
 	.extern	_ringbuf_pop_byte
+	.extern	_coin_uart_soft_state
+	.extern	_coin_task_flag

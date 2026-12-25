@@ -15,7 +15,6 @@ extern void error_counters_clear(uint8_t arg);
 extern void call_teardown_clr_tsk_slots();
 
 #include "TCB.H"
-#include "SLOTTAB.H"
 #include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -25,19 +24,12 @@ extern void call_teardown_clr_tsk_slots();
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
 #include "NCCRECS.H"
+#include "NCCQDESC.H"
 #include "NCCPROV.H"
-#include "NCCFRAME.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
-#include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
 #include "CALLBUFS.H"
-#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
@@ -60,6 +52,7 @@ extern void call_teardown_clr_tsk_slots();
 /* prototypes from CRT0.H, ERRCTR.H, KSCHED.H, RTCCAL.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void rtc_round_down_to_unit_u32(uint32_t *out, uint32_t *in);
+
 
 
 

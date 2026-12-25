@@ -7,7 +7,7 @@ _MODEM_SIGNAL_DEBOUNCE_TICK::
 	call	_MODEM_REG_READ
 	ld	(_modem_signal_sample),a
 	ld	b,0h
-	ld	hl,923ch
+	ld	hl,_slot_tab
 	push	hl
 	pop	ix
 	ld	a,(_slot_armed_mask)
@@ -106,3 +106,4 @@ L095d8:
 	.extern	_slot_armed_mask
 	.extern	_line_slot_arm_tick
 	.extern	_task_post_evt_nodata
+	.extern	_slot_tab

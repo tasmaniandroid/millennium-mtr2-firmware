@@ -8,11 +8,11 @@ _UART1_RING_POINTERS_INIT::
 	ld	h,(ix+7h)
 	ld	(_ram_word_c08c),hl
 	pop	ix
-	ld	hl,0c056h
+	ld	hl,_uart1_ring_buf_c056
 	ld	(_ram_word_c086),hl
 	ld	(_ram_word_c088),hl
 	ld	(_ram_word_c07e),hl
-	ld	hl,0c06ah
+	ld	hl,_uart1_ring_buf_c06a
 	ld	(_ram_word_c080),hl
 	ld	hl,6fb3h
 	ld	(_ram_word_c08e),hl
@@ -57,3 +57,5 @@ L06f69:
 	.extern	_tx_count
 	.extern	_tx_next
 	.extern	_crit_exit_keep_ix
+	.extern	_uart1_ring_buf_c056
+	.extern	_uart1_ring_buf_c06a

@@ -11,7 +11,6 @@ void p40_clear_bit3(void);
 
 #include "TIMERREQ.H"
 #include "TCB.H"
-#include "SLOTTAB.H"
 #include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -21,19 +20,8 @@ void p40_clear_bit3(void);
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
-#include "NCCRECS.H"
-#include "NCCPROV.H"
-#include "NCCFRAME.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
-#include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
-#include "CALLBUFS.H"
-#include "APDUFN.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
@@ -48,6 +36,7 @@ void p40_clear_bit3(void);
 #include "NCCSESS.H"
 #include "PERTXQ.H"
 #include "TMRSLOT.H"
+
 
 
 

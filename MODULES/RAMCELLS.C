@@ -71,7 +71,7 @@ extern struct card_ctx *card_atr_ctx;
 extern uint8_t card_asci0_stat_copy;
 extern uint8_t card_asci0_errmask;
 extern uint8_t card_asci0_rdr_copy;
-extern struct q5a_cs *slotp_cbc1;
+extern union card_slot_ctl_ptr_view card_slot_ctl_ptr;
 extern uint8_t dial_string_step;
 extern uint8_t dial_string_state;
 extern uint8_t dial_prefix_work_buf[0x18];
@@ -1466,10 +1466,10 @@ uint8_t ui_msg_state;                        /* 913d */
 
 /* --- MSG: UI messages and queue --- */
 int32_t *msg_table_expand_ptr;               /* 913e */
-union msg_table_out_ptr_u { uint16_t w; uint8_t *p; } msg_table_out_ptr; /* 9140: Batch2 roled, naming-fidelity */
-uint8_t speech_port40_latch_lo;              /* 9142: Batch2 roled, naming-fidelity */
 
 /* --- SPC: speech --- */
+union msg_table_out_ptr_u { uint16_t w; uint8_t *p; } msg_table_out_ptr; /* 9140: Batch2 roled, naming-fidelity */
+uint8_t speech_port40_latch_lo;              /* 9142: Batch2 roled, naming-fidelity */
 uint8_t speech_port40_latch_b;               /* 9143: Batch2 roled, naming-fidelity */
 uint8_t pad_9144[30];                        /* 9144: unused RAM 9144-9161 */
 
@@ -1578,8 +1578,6 @@ uint16_t periph_main_value_u16;              /* 9299 */
 /* --- CAL: call engine (state, phase, route, charge) --- */
 uint8_t call_state_mode_flags;               /* 929b */
 uint8_t pad_929c[1];                         /* 929c: unused RAM 929c-929c */
-
-/* --- PER: peripheral link, queue and tasks --- */
 uint8_t periph_main_cmd_flags;               /* 929d */
 uint8_t call_input_ringbuf[3];               /* 929e */
 uint8_t periph_txq_count;                    /* 92a1 */
@@ -2503,9 +2501,9 @@ uint16_t uart1_open_param_word0;             /* c201 */
 uint16_t uart1_open_param_word1;             /* c203 */
 struct b3 n0_c205;                           /* c205 */
 struct b3 n0_c208;                           /* c208 */
-uint8_t b4e_link_txq_base[2];                /* c20b */
 
 /* --- HK: hook tables --- */
+uint8_t b4e_link_txq_base[2];                /* c20b */
 uint16_t hook_vec_ptr_2;                     /* c20d */
 uint16_t ram_u16_c20f;                       /* c20f */
 uint16_t ram_u16_c211;                       /* c211 */
@@ -2654,7 +2652,7 @@ uint8_t dial_string_state;                   /* cbbf: 0 idle, 1 starting, 2/3 ru
 uint8_t dial_string_step;                    /* cbc0: task-0x28 state 0..0x17 */
 
 /* --- CRD: smartcard (ASCI0, T=0/T=1, ATR, card ops) --- */
-struct q5a_cs *slotp_cbc1;                   /* cbc1: current card slot control record (bank_5a) */
+union card_slot_ctl_ptr_view card_slot_ctl_ptr; /* cbc1: current card slot control record (bank_5a) */
 uint8_t card_asci0_rdr_copy;                 /* cbc3 */
 uint8_t card_asci0_errmask;                  /* cbc4: STAT0 error bits treated as a good byte (0x20 = PE for inverse conv.) */
 uint8_t card_asci0_stat_copy;                /* cbc5 */

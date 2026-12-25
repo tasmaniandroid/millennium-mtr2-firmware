@@ -18,9 +18,7 @@ extern uint8_t ctl_table_scan_hij_flags();
 extern void ring_entry_rec_tail_write();
 extern void ring_entry_guard_write();
 
-#include "TIMERREQ.H"
 #include "TCB.H"
-#include "SLOTTAB.H"
 #include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -30,20 +28,12 @@ extern void ring_entry_guard_write();
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
 #include "NCCRECS.H"
-#include "NCCPROV.H"
-#include "NCCFRAME.H"
-#include "DT6.H"
+#include "NCCQDESC.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
 #include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
 #include "CALLBUFS.H"
-#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
@@ -74,6 +64,7 @@ extern uint16_t timer_cancel(uint16_t id_sel, uint16_t key, uint16_t cls);
 
 
 #include <STRING.H>
+
 
 struct ptab;
 

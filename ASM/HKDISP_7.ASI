@@ -52,14 +52,14 @@ _L_03_5FB4::
 	dec	hl
 	ld	(_ram_u16_c231),hl
 	ei
-	ld	hl,0c20dh
+	ld	hl,_hook_vec_ptr_2
 	or	a,a
 	sbc	hl,de
 	jr	c,L08fd1
 	jr	z,L08fd1
 	ret
 L08fd1:
-	ld	hl,0c20bh
+	ld	hl,_b4e_link_txq_base
 	ld	(_ram_u16_c211),hl
 	ret
 _L_03_5FD8::
@@ -78,3 +78,4 @@ _L_03_5FD8::
 	.extern	_ram_u16_c20f
 	.extern	_ram_u16_c231
 	.extern	_ram_u8_c236
+	.extern	_b4e_link_txq_base

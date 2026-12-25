@@ -4,7 +4,6 @@
 
 #include "TYPES.H"
 #include "TCB.H"
-#include "SLOTTAB.H"
 #include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -14,19 +13,8 @@
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
-#include "NCCRECS.H"
-#include "NCCPROV.H"
-#include "NCCFRAME.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
-#include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
-#include "CALLBUFS.H"
-#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
@@ -263,7 +251,7 @@ void card_reset_seq_dispatch(uint8_t op)
         ResetSle4406Card();
         break;
     case 1:
-        card_slot_init_dir_ts((uint16_t)(uintptr_t)((struct card_slot *)slotp_cbc1));
+        card_slot_init_dir_ts((uint16_t)(uintptr_t)card_slot_ctl_ptr.card_slot);
         card_c2_clear_bit2();
         di();
         out0(0xc2, card_power_status_flags |= 0x01);
@@ -301,7 +289,7 @@ void card_slot_hw_sequence(uint8_t op)
 {
     switch (op) {
     case 1:
-        card_slot_init_dir_ts((uint16_t)(uintptr_t)((struct card_slot *)slotp_cbc1));
+        card_slot_init_dir_ts((uint16_t)(uintptr_t)card_slot_ctl_ptr.card_slot);
         di();
         p43_clear_bit_by_index(card_slot_select_index);
         card_power_set(card_slot_select_index);
@@ -344,13 +332,13 @@ void card_slot_state_parked(void)
 
 void card_slot_state_idle(void)
 {
-    if ((event_grp23.w & 2) && !(slotp_cbc1->b1 & 2)) {
-        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)slotp_cbc1 + 0x278))(0);
+    if ((event_grp23.w & 2) && !(card_slot_ctl_ptr.p->b1 & 2)) {
+        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)card_slot_ctl_ptr.p + 0x278))(0);
         task_set_flags_cur(1, 1);
     }
-    if ((event_grp0.b.ctl_events & 1) || ((event_grp23.w & 2) && (slotp_cbc1->b1 & 2))) {
-        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)slotp_cbc1 + 0x278))(1);
-        slotp_cbc1->cb276 = (uint16_t)(uintptr_t)card_slot_handler_enter;
+    if ((event_grp0.b.ctl_events & 1) || ((event_grp23.w & 2) && (card_slot_ctl_ptr.p->b1 & 2))) {
+        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)card_slot_ctl_ptr.p + 0x278))(1);
+        card_slot_ctl_ptr.p->cb276 = (uint16_t)(uintptr_t)card_slot_handler_enter;
         task_set_flags_cur(1, 2);
     }
 }
@@ -358,12 +346,12 @@ void card_slot_state_idle(void)
 void card_slot_handler_enter(void)
 {
     if ((event_grp0.b.ctl_events & 1) || (event_grp23.w & 0x10)) {
-        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)slotp_cbc1 + 0x278))(3);
+        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)card_slot_ctl_ptr.p + 0x278))(3);
         task_set_flags_cur(1, 2);
-        slotp_cbc1->cb276 = (uint16_t)(uintptr_t)card_slot_handler_wait_ack;
+        card_slot_ctl_ptr.p->cb276 = (uint16_t)(uintptr_t)card_slot_handler_wait_ack;
     }
     if (event_grp23.w & 0x40) {
-        slotp_cbc1->cb276 = (uint16_t)(uintptr_t)card_slot_handler_finish;
+        card_slot_ctl_ptr.p->cb276 = (uint16_t)(uintptr_t)card_slot_handler_finish;
         task_set_flags_cur(1, 0xc8);
     }
 }
@@ -371,11 +359,11 @@ void card_slot_handler_enter(void)
 void card_slot_handler_wait_ack(void)
 {
     if ((event_grp0.b.ctl_events & 1) || (event_grp23.w & 0x10)) {
-        task_signal((*(uint8_t *)(slotp_cbc1->eng + 0xa + 0x1a)), 0x20);
-        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)slotp_cbc1 + 0x278))(2);
+        task_signal((*(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a)), 0x20);
+        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)card_slot_ctl_ptr.p + 0x278))(2);
     }
     if (event_grp23.w & 0x40) {
-        slotp_cbc1->cb276 = (uint16_t)(uintptr_t)card_slot_handler_finish;
+        card_slot_ctl_ptr.p->cb276 = (uint16_t)(uintptr_t)card_slot_handler_finish;
         task_set_flags_cur(1, 0xc8);
     }
 }
@@ -383,20 +371,20 @@ void card_slot_handler_wait_ack(void)
 void card_slot_handler_finish(void)
 {
     if (event_grp23.w & 1) {
-        slotp_cbc1->b1 &= 0xfe;
-        if (card_event_post(slotp_cbc1, 2) == 0) {
-            if (card_slot_not_busy((uint8_t *)slotp_cbc1))
+        card_slot_ctl_ptr.p->b1 &= 0xfe;
+        if (card_event_post(card_slot_ctl_ptr.p, 2) == 0) {
+            if (card_slot_not_busy((uint8_t *)card_slot_ctl_ptr.p))
                 card_slot_release(0x0a);
             else
                 cur_tcb_flags4_variant_zero(4);
-            slotp_cbc1->cb276 = (uint16_t)(uintptr_t)card_slot_state_atr_run;
+            card_slot_ctl_ptr.p->cb276 = (uint16_t)(uintptr_t)card_slot_state_atr_run;
         }
         task_clear_flags(task_event_handle_c00f, 1);
         task_clear_flags(task_event_handle_c00f, 2);
     }
     if ((event_grp23.w & 0x10) || (event_grp0.b.ctl_events & 3)) {
-        task_signal((*(uint8_t *)(slotp_cbc1->eng + 0xa + 0x1a)), 0x20);
-        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)slotp_cbc1 + 0x278))(2);
+        task_signal((*(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a)), 0x20);
+        (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)card_slot_ctl_ptr.p + 0x278))(2);
         task_clear_flags(task_event_handle_c00f, 1);
         task_clear_flags(task_event_handle_c00f, 2);
     }
@@ -407,21 +395,21 @@ void card_slot_state_atr_run(void)
     if (event_grp23.w & 2)
         cur_tcb_flags4_variant_zero(4);
     if (event_grp23.w & 4) {
-        card_sel_proto_hdlr_dispatch((struct card_slot *)slotp_cbc1);
-        card_asci0_configure((*((uint8_t *)slotp_cbc1 + 3) == 0x3b) ? (int8_t)2 : (int8_t)1,
-                     ret_1_if_ff_else_2(*((uint8_t *)slotp_cbc1 + 2 + 4)));
-        *(uint16_t *)(slotp_cbc1->eng + 0xa + 3) = (uint16_t)(uintptr_t)((uint8_t *)slotp_cbc1 + 2);
-        *(uint16_t *)(slotp_cbc1->eng + 0xa + 9) = (uint16_t)(uintptr_t)((uint8_t *)slotp_cbc1 + 0x170);
-        *(uint16_t *)(slotp_cbc1->eng + 0xa + 7) = (uint16_t)(uintptr_t)((uint8_t *)slotp_cbc1 + 0x66);
-        *(uint16_t *)(slotp_cbc1->eng + 0xa + 5) = (uint16_t)(uintptr_t)((uint8_t *)slotp_cbc1 + 0x14);
-        if (*(uint16_t *)slotp_cbc1->eng)
-            (*(void (*)(uint16_t))*(uint16_t *)slotp_cbc1->eng)(slotp_cbc1->eng + 0xa);
-        task_set_flags((*(uint8_t *)(slotp_cbc1->eng + 0xa + 0x1a)), 2, *(uint16_t *)(*(uint16_t *)(slotp_cbc1->eng + 0xa + 3) + 0xa) + 0x1f4);
+        card_sel_proto_hdlr_dispatch(card_slot_ctl_ptr.card_slot);
+        card_asci0_configure((*((uint8_t *)card_slot_ctl_ptr.p + 3) == 0x3b) ? (int8_t)2 : (int8_t)1,
+                     ret_1_if_ff_else_2(*((uint8_t *)card_slot_ctl_ptr.p + 2 + 4)));
+        *(uint16_t *)(card_slot_ctl_ptr.p->eng + 0xa + 3) = (uint16_t)(uintptr_t)((uint8_t *)card_slot_ctl_ptr.p + 2);
+        *(uint16_t *)(card_slot_ctl_ptr.p->eng + 0xa + 9) = (uint16_t)(uintptr_t)((uint8_t *)card_slot_ctl_ptr.p + 0x170);
+        *(uint16_t *)(card_slot_ctl_ptr.p->eng + 0xa + 7) = (uint16_t)(uintptr_t)((uint8_t *)card_slot_ctl_ptr.p + 0x66);
+        *(uint16_t *)(card_slot_ctl_ptr.p->eng + 0xa + 5) = (uint16_t)(uintptr_t)((uint8_t *)card_slot_ctl_ptr.p + 0x14);
+        if (*(uint16_t *)card_slot_ctl_ptr.p->eng)
+            (*(void (*)(uint16_t))*(uint16_t *)card_slot_ctl_ptr.p->eng)(card_slot_ctl_ptr.p->eng + 0xa);
+        task_set_flags((*(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a)), 2, *(uint16_t *)(*(uint16_t *)(card_slot_ctl_ptr.p->eng + 0xa + 3) + 0xa) + 0x1f4);
     }
     if (event_grp23.w & 1) {
-        slotp_cbc1->b1 &= 0xfe;
-        if (card_event_post(slotp_cbc1, 1) != 3) {
-            if (card_slot_not_busy((uint8_t *)slotp_cbc1))
+        card_slot_ctl_ptr.p->b1 &= 0xfe;
+        if (card_event_post(card_slot_ctl_ptr.p, 1) != 3) {
+            if (card_slot_not_busy((uint8_t *)card_slot_ctl_ptr.p))
                 card_slot_release(0x0a);
         }
         task_clear_flags(task_event_handle_c00f, 1);
@@ -429,8 +417,8 @@ void card_slot_state_atr_run(void)
     }
     if ((event_grp0.b.ctl_events & 2) || (event_grp23.w & 0x10)) {
         card_slot_release(0x0a);
-        slotp_cbc1->b1 &= 0xfe;
-        card_event_post(slotp_cbc1, 4);
+        card_slot_ctl_ptr.p->b1 &= 0xfe;
+        card_event_post(card_slot_ctl_ptr.p, 4);
         task_clear_flags(task_event_handle_c00f, 1);
         task_clear_flags(task_event_handle_c00f, 2);
     }
@@ -438,8 +426,8 @@ void card_slot_state_atr_run(void)
 
 uint8_t card_slot_set_idle_handler(void)
 {
-    if (card_slot_claim_ctx(((struct card_slot *)slotp_cbc1)) != 0) {
-        *(uint16_t *)(void *)((uint8_t *)((struct card_slot *)slotp_cbc1) + 0x276) =
+    if (card_slot_claim_ctx(card_slot_ctl_ptr.card_slot) != 0) {
+        *(uint16_t *)(void *)((uint8_t *)card_slot_ctl_ptr.card_slot + 0x276) =
             (uint16_t)(uintptr_t)card_slot_state_idle;
         return 1;
     }
@@ -467,66 +455,66 @@ void card_slot_fin_reset_state(uint8_t *c)
 
 uint16_t card_slot1_event_handler(uint16_t unused)
 {
-    slotp_cbc1 = (struct q5a_cs *)&card_op_status_slot.f;
+    card_slot_ctl_ptr.p = (struct q5a_cs *)&card_op_status_slot.f;
     if (event_grp23.w & 0x100) {
         card_c2_clear_bit3();
-        card_slot_fin_reset_state((uint8_t *)slotp_cbc1);
+        card_slot_fin_reset_state((uint8_t *)card_slot_ctl_ptr.p);
         card_slot_set_idle_handler();
     } else if (event_grp23.w & 0x20) {
-        card_slot_finish_clear_busy((uint8_t *)slotp_cbc1);
-        if (!(slotp_cbc1->b1 & 2)) {
-            slotp_cbc1->b1 |= 2;
+        card_slot_finish_clear_busy((uint8_t *)card_slot_ctl_ptr.p);
+        if (!(card_slot_ctl_ptr.p->b1 & 2)) {
+            card_slot_ctl_ptr.p->b1 |= 2;
             card_slot_set_idle_handler();
         } else {
             card_c2_clear_bit3();
-            card_event_post(slotp_cbc1, 0x10);
+            card_event_post(card_slot_ctl_ptr.p, 0x10);
         }
     } else if (event_grp23.w & 0x80) {
         card_c2_clear_bit3();
-        card_slot_finish_clear_busy((uint8_t *)slotp_cbc1);
-        if (++slotp_cbc1->cnt281 < 3) {
-            slotp_cbc1->b1 &= 0xfd;
+        card_slot_finish_clear_busy((uint8_t *)card_slot_ctl_ptr.p);
+        if (++card_slot_ctl_ptr.p->cnt281 < 3) {
+            card_slot_ctl_ptr.p->b1 &= 0xfd;
             card_slot_set_idle_handler();
         } else {
-            card_event_post(slotp_cbc1, 0x20);
+            card_event_post(card_slot_ctl_ptr.p, 0x20);
         }
     } else if (event_grp23.w & 0x02) {
         if (card_slot_state_query(1) == 1) {
-            *(uint8_t *)(slotp_cbc1->eng + 0xa + 0x1a) = 0x23;
-            (*(void (*)(void))slotp_cbc1->cb276)();
+            *(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a) = 0x23;
+            (*(void (*)(void))card_slot_ctl_ptr.p->cb276)();
         } else {
             for (;;) ;
         }
     } else {
-        (*(void (*)(void))slotp_cbc1->cb276)();
+        (*(void (*)(void))card_slot_ctl_ptr.p->cb276)();
     }
     return 0;
 }
 
 uint16_t card_slot2_event_handler(uint16_t unused)
 {
-    slotp_cbc1 = card_cur_slot.q5a_cs;
+    card_slot_ctl_ptr.p = card_cur_slot.q5a_cs;
     if (event_grp23.w & 0x100) {
-        card_slot_fin_reset_state((uint8_t *)slotp_cbc1);
+        card_slot_fin_reset_state((uint8_t *)card_slot_ctl_ptr.p);
         card_slot_set_idle_handler();
     } else if (event_grp23.w & 0x20) {
-        card_slot_finish_clear_busy((uint8_t *)slotp_cbc1);
-        if (!(slotp_cbc1->b1 & 2)) {
-            slotp_cbc1->b1 |= 2;
+        card_slot_finish_clear_busy((uint8_t *)card_slot_ctl_ptr.p);
+        if (!(card_slot_ctl_ptr.p->b1 & 2)) {
+            card_slot_ctl_ptr.p->b1 |= 2;
             card_slot_set_idle_handler();
         } else {
             out0(0xc2, card_power_status_flags &= 0xfd);
-            card_event_post(slotp_cbc1, 0x10);
+            card_event_post(card_slot_ctl_ptr.p, 0x10);
         }
     } else if (event_grp23.w & 0x02) {
         if (card_slot_state_query(2) == 1) {
-            *(uint8_t *)(slotp_cbc1->eng + 0xa + 0x1a) = 0x25;
-            (*(void (*)(void))slotp_cbc1->cb276)();
+            *(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a) = 0x25;
+            (*(void (*)(void))card_slot_ctl_ptr.p->cb276)();
         } else {
             for (;;) ;
         }
     } else {
-        (*(void (*)(void))slotp_cbc1->cb276)();
+        (*(void (*)(void))card_slot_ctl_ptr.p->cb276)();
     }
     return 0;
 }

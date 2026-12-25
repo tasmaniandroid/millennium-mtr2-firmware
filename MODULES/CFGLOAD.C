@@ -10,32 +10,16 @@ extern void eeprom_read_words();
 extern uint8_t config_sel_count_validate(void);
 extern uint8_t config_sel_index_lt4(uint8_t a);
 
-#include "TIMERREQ.H"
 #include "TCB.H"
-#include "SLOTTAB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
 #include "NCCRECS.H"
-#include "NCCPROV.H"
-#include "NCCFRAME.H"
 #include "DT6.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
-#include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
 #include "CALLBUFS.H"
-#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
@@ -59,6 +43,7 @@ extern void config_sel_init_b(void);
 
 
 #include <STRING.H>
+
 
 struct ptab;
 

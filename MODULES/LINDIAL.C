@@ -3,30 +3,12 @@
  */
 #include "TYPES.H"
 #include "TCB.H"
-#include "SLOTTAB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
-#include "NCCRECS.H"
-#include "NCCPROV.H"
-#include "NCCFRAME.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
-#include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
-#include "CALLBUFS.H"
-#include "BANK_21_.H"
-#include "APDUFN.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
@@ -49,6 +31,7 @@ extern void modem_write_cr1_08_cr0_1b(void);   /* hand asm, ASM/MDMREG_6.ASI */
 extern void p40_set_bits_0_1_2(void);
 extern void slot_disarm(uint8_t idx);
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
+
 
 
 

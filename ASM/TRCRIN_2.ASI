@@ -6,6 +6,7 @@
 	.extern	_event_log_post_alt
 	.extern	_trace_idx
 	.extern	_trace_mark
+	.extern	_card_slot_a
 ; (entry label _card_route_check_pair_state:: and the final ret come from the C wrapper)
 	push	ix
 	ld	ix,0h
@@ -43,7 +44,7 @@
 	add	hl,hl
 	add	hl,hl
 	add	hl,hl
-	ld	de,8c80h
+	ld	de,_card_slot_a+569
 	add	hl,de
 	ex	de,hl
 	ld	bc,0h
@@ -53,7 +54,7 @@
 	ld	bc,(1c7h)
 	call	__ladd
 	ld	(_trace_mark),de
-	ld	(0c858h),bc
+	ld	(_trace_mark+2),bc
 	ld	hl,0aah
 	push	hl
 	call	_trace_ring_post_fill

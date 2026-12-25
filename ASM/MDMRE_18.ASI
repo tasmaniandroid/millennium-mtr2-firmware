@@ -16,7 +16,7 @@ _MODEM_REG_READ::
 	ld	(_port41_out_shadow),a
 	res	2h,a
 	ld	b,8h
-	ld	hl,0b9eeh
+	ld	hl,_dla_handoff_pending_b+1
 	bit	0h,(hl)
 	jr	nz,L09492
 L09485:
@@ -44,3 +44,4 @@ L0949b:
 	.extern	__di
 	.extern	_port41_out_shadow
 	.extern	_crit_exit_keep_ix
+	.extern	_dla_handoff_pending_b

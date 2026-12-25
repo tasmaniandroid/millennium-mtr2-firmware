@@ -52,7 +52,7 @@ L0a14:
 	ld	h,(ix+3h)
 	ld	bc,0h
 	adc	hl,bc
-	ld	(0c007h),hl
+	ld	(_timer_now+2),hl
 	push	ix
 	pop	hl
 	pop	ix

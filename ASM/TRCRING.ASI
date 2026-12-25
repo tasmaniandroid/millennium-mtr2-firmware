@@ -60,7 +60,7 @@ L440a1:
 	add	hl,hl
 	add	hl,hl
 	add	hl,hl
-	ld	de,8c80h
+	ld	de,_card_slot_a+569
 	add	hl,de
 	ex	de,hl
 	ld	bc,0h
@@ -99,7 +99,7 @@ L4410c:
 	add	hl,hl
 	add	hl,hl
 	add	hl,hl
-	ld	de,8c80h
+	ld	de,_card_slot_a+569
 	add	hl,de
 	ex	de,hl
 	ld	bc,0h
@@ -110,7 +110,7 @@ L4410c:
 	call	__ladd
 	ld	(_trace_cursor),de
 	ld	(_trace_cursor+2),bc
-	ld	hl,8c80h
+	ld	hl,_card_slot_a+569
 	ex	de,hl
 	ld	bc,0h
 	push	bc
@@ -151,3 +151,4 @@ L4410c:
 	.extern	_trace_start
 	.extern	_trace_last
 	.extern	_trace_mark
+	.extern	_card_slot_a

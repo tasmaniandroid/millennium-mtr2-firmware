@@ -1,6 +1,6 @@
 ; HKNOP.ASI: hook_table_init_default @ 03:5546 (64 B) -- hand-written routine
 _HOOK_TABLE_INIT_DEFAULT::
-	ld	hl,0c20bh
+	ld	hl,_b4e_link_txq_base
 	ld	(_ram_u16_c20f),hl
 	ld	(_ram_u16_c211),hl
 	ld	(_b4e_txq_read_ptr),hl
@@ -37,3 +37,4 @@ _HOOK_TABLE_INIT_DEFAULT::
 	.extern	_ram_u8_c235
 	.extern	_ram_u8_c236
 	.extern	_hook_vec_ptr_1
+	.extern	_b4e_link_txq_base

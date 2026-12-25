@@ -35,6 +35,12 @@
 	.extern	_os_tick32
 	.extern	_task_post_evt_nodata
 	.extern	_tone_seq_tick
+	.extern	_isr_flag_c03c
+	.extern	_task_table
+	.extern	_ncc_conn_cfg_copy
+	.extern	_ram_811c
+	.extern	_ram_947b
+	.extern	_ram_96fe
 
 ;----------------------------------------------------------------------------------------------
 ; prt0_tick_isr  (04bfh, 78 B)  PRT0 ISR: clear TIF0, call 49c6/49ea fan-outs, /8 prescaler, os_tick (c03d) / 32-bit tick (c03f/c041)++
@@ -67,9 +73,9 @@ L04ed:
 	ld	(_os_tick32),hl
 	ld	(_os_tick),hl
 	jr	nc,L0507
-	ld	hl,(0c041h)
+	ld	hl,(_os_tick32+2)
 	inc	hl
-	ld	(0c041h),hl
+	ld	(_os_tick32+2),hl
 L0507:
 	xor	a
 L0508:
@@ -108,10 +114,10 @@ _int_int2_isr::
 	jp	c,L0556
 	sub	64h
 	ld	(hl),a
-	ld	a,(0c03ch)
+	ld	a,(_isr_flag_c03c)
 	inc	a
-	ld	(0c03ch),a
-	ld	ix,0bb02h
+	ld	(_isr_flag_c03c),a
+	ld	ix,_task_table+24
 	ld	a,(ix+0h)
 	or	40h
 	ld	(ix+0h),a
@@ -130,7 +136,7 @@ L0569:
 	set	7,(hl)
 	jp	nz,L057c
 L0570:
-	ld	ix,0baeah
+	ld	ix,_task_table
 	ld	a,(ix+0h)
 	or	40h
 	ld	(ix+0h),a
@@ -139,15 +145,15 @@ L057c:
 	ld	a,(_ncc_rx_state)
 	and	a
 	jr	z,L0595
-	ld	hl,8107h
-	ld	a,(811ch)
+	ld	hl,_ncc_conn_cfg_copy
+	ld	a,(_ram_811c)
 	inc	a
 	cp	(hl)
 	jp	c,L0592
 	call	_ncc_rx_timeout_reset_state
 	xor	a
 L0592:
-	ld	(811ch),a
+	ld	(_ram_811c),a
 L0595:
 	ld	a,(_asci1_b03_tx_cur)
 	and	a
@@ -160,9 +166,9 @@ L0595:
 	ld	de,20h
 	call	_task_post_evt_nodata
 L05aa:
-	ld	a,(947bh)
+	ld	a,(_ram_947b)
 	xor	1h
-	ld	(947bh),a
+	ld	(_ram_947b),a
 	jr	nz,L05c6
 	call	_line_signal_poll_p41_bit7
 	call	_line_signal_poll_p41_2c
@@ -171,14 +177,14 @@ L05aa:
 	call	_dtmf_code_poll
 	call	_dtmf_timeout_poll_a
 L05c6:
-	ld	a,(96feh)
+	ld	a,(_ram_96fe)
 	inc	a
 	cp	5h
 	jp	c,L05d3
 	call	_swipe_state_machine
 	xor	a
 L05d3:
-	ld	(96feh),a
+	ld	(_ram_96fe),a
 	call	_tone_seq_tick
 	call	_modem_signal_debounce_tick
 	call	_hook_countdown_call

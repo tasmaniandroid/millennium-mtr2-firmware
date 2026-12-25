@@ -1,9 +1,11 @@
 ; SIOCSI_4.ASI: call_input_pending_dec @ 03:66b0 (10 B) -- hand-written routine
 _CALL_INPUT_PENDING_DEC::
-	ld	hl,9369h
+	ld	hl,_call_input_pending_cnt
 	dec	(hl)
 	ret
 _PERIPH_TXQ_EMPTY_FLAG_INC::
-	ld	hl,9368h
+	ld	hl,_periph_txq_empty_flag
 	inc	(hl)
 	ret
+	.extern	_call_input_pending_cnt
+	.extern	_periph_txq_empty_flag

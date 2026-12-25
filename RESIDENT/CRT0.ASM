@@ -31,6 +31,13 @@
 	.extern	_port40_out_shadow
 	.extern	_prt0_tick_isr
 	.extern	_scheduler_loop
+	.extern	_sram_magic_cc86
+	.extern	_sram_magic_marker_d
+	.extern	_sram_magic_marker_c
+	.extern	_sram_magic_marker_a
+	.extern	_sram_integrity_magic
+	.extern	_sram_magic_marker_b
+	.extern	_sram_integrity_magic_9282
 
 ;----------------------------------------------------------------------------------------------
 ; RST0  (0000h, 8 B)  reset vector: DI, C=L, JP 0171 (ITC trap check -> panic or cold start)
@@ -313,15 +320,15 @@ _sram_magic_init_c033_bit1::
 	tst	2h
 	ret	z
 	ld	hl,0a55ah
-	ld	(0cc86h),hl
-	ld	(86e4h),hl
+	ld	(_sram_magic_cc86),hl
+	ld	(_sram_magic_marker_d),hl
 	ld	hl,0a5c4h
-	ld	(86e2h),hl
-	ld	(80feh),hl
+	ld	(_sram_magic_marker_c),hl
+	ld	(_sram_magic_marker_a),hl
 	ld	hl,0e1f0h
-	ld	(0c02fh),hl
-	ld	(8766h),hl
-	ld	(9282h),hl
+	ld	(_sram_integrity_magic),hl
+	ld	(_sram_magic_marker_b),hl
+	ld	(_sram_integrity_magic_9282),hl
 	ret
 
 ;----------------------------------------------------------------------------------------------

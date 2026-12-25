@@ -61,7 +61,7 @@ L2ac18:
 L2ac21:
 	ld	a,1h
 	ld	(_ncc_alarm_queue+9),a
-	ld	hl,9ae8h
+	ld	hl,_ncc_alarm_queue
 	push	hl
 	call	_ncc_queue_rebuild_pointers
 	pop	hl
@@ -76,7 +76,7 @@ L2ac21:
 	or	a,a
 	sbc	hl,de
 	jr	nz,L2ac50
-	ld	hl,9ae8h
+	ld	hl,_ncc_alarm_queue
 	push	hl
 	call	_ncc_queue_reset
 	pop	hl
@@ -122,7 +122,7 @@ L2ac9a:
 	ld	a,(ix-1h)
 	ld	l,a
 	ld	h,0h
-	ld	de,0b429h
+	ld	de,_cfg_ram_block
 	add	hl,de
 	ld	(ix-3h),l
 	ld	(ix-2h),h
@@ -185,3 +185,4 @@ L2acf6:
 	.extern	_ncc_input_status_rec
 	.extern	_ui_cardslot_flags
 	.extern	_event_flag_set_counted
+	.extern	_cfg_ram_block

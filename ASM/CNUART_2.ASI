@@ -5,6 +5,7 @@ _COIN_UART_TX_IRQ_ENABLE::
 	ret	nz
 	or	a,2h
 	out0	(0e1h),a
-	ld	hl,8f93h
+	ld	hl,_coin_task_flag
 	set	0h,(hl)
 	ret
+	.extern	_coin_task_flag

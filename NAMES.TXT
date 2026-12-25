@@ -104,7 +104,7 @@ Name floor (generated from this tree): names that still carry an address because
     try_func_4300_codes_82_85                positional / no evidence beyond the address
     ui_key_event_c00d_18_hdlr                positional / no evidence beyond the address
 
-  RAM cells and ROM tables (176):
+  RAM cells and ROM tables (175):
     a_sync_hex_504f                          own-address data table / cell, no role evidence
     b4e_event_flag_c23d                      STILL-HEX: Boolean tested in b4e event handler, combined with cba3.
     b4e_state_c239                           STILL-HEX: Compared to 5 and passed to stub hooks in event handler; state value.
@@ -262,7 +262,6 @@ Name floor (generated from this tree): names that still carry an address because
     rom_u8_31e7                              own-address data table / cell, no role evidence
     rtc_month_len_2473                       own-address data table / cell, no role evidence
     sched_flags_c043                         own-address data table / cell, no role evidence
-    slotp_cbc1                               mixed views incl. module-private type(s) struct card_slot *, struct q5a_cs * (needs STRUCT-TAG-UNIFY into a shared types header)
     sram_integrity_magic_9282                STILL-HEX: Compared against 0xe1f0 in sram_integrity_check_flags alongside other magic cells.
     sram_magic_cc86                          STILL-HEX: Compared to 0xa55a in SRAM integrity check alongside other magic cells.
     tariff_flag_bits_97e4                    STILL-HEX: Four 2-bit fields extracted by tariff_flag_bits_extract.

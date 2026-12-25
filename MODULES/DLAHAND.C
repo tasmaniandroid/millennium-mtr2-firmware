@@ -15,7 +15,6 @@ extern uint16_t ring_poll_pending_flush(struct ring *r);
 
 #include "TIMERREQ.H"
 #include "TCB.H"
-#include "SLOTTAB.H"
 #include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -25,19 +24,13 @@ extern uint16_t ring_poll_pending_flush(struct ring *r);
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
 #include "NCCRECS.H"
+#include "NCCQDESC.H"
 #include "NCCPROV.H"
-#include "NCCFRAME.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
 #include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
 #include "CALLBUFS.H"
-#include "APDUFN.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
@@ -67,6 +60,7 @@ extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand
 extern void task_set_flags_cur(uint8_t timer, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
+
 
 
 

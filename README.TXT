@@ -30,7 +30,7 @@ change is intended (a different declaration order or object grouping moves the v
 
 Layout
   RESIDENT\*.ASM      resident code 0x0000-0x0E8E: CRT0, KSCHED, KISR, KIPC, KTIME, KUTIL, HEAPTONE, SLE4406, INT1BODY (hand assembly)
-  RESIDENT\ABSSYMS.ASM 1170 absolute equates: RAM cells and ROM entry points with no defining object
+  RESIDENT\ABSSYMS.ASM 1173 absolute equates: RAM cells and ROM entry points with no defining object
                       (all but the few in NAMES.TXT carry their GLOBALS.H / role name)
   RESIDENT\LIBREFS.ASM reference-only segment pulling the SC180.LIB members the ROM carries ('omit': no bytes)
   RESIDENT\ROMFILL.ASM 0FFh fill after the last window's content (linked last)

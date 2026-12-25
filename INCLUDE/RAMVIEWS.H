@@ -27,6 +27,11 @@ union card_op_status_slot_view {
     uint8_t raw[0x27e];   /* view: card_op_status_slot_raw */
 };
 
+union card_slot_ctl_ptr_view {
+    struct q5a_cs *p;
+    struct card_slot *card_slot;   /* view: the record as a card slot */
+};
+
 union card_slot_table_view {
     struct card_slot_reg t[5];
     uint8_t raw;   /* view: card_slot_table_raw */

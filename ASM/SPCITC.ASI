@@ -1,6 +1,6 @@
 ; SPCITC.ASI: speech_queue_drain_step @ 03:65f7 (83 B) -- hand-written routine
 _SPEECH_QUEUE_DRAIN_STEP::
-	ld	HL,(9140h)
+	ld	HL,(_msg_table_out_ptr)
 	push	HL
 	pop	IX
 	bit	4h,(IX+0h)
@@ -13,7 +13,7 @@ L660b:
 	jr	NZ,L6634
 	ld	DE,2h
 	add	HL,DE
-	ld	(9140h),HL
+	ld	(_msg_table_out_ptr),HL
 	add	IX,DE
 	ld	A,(_eeprom_ctrl_shadow)
 	and	a,0f0h
@@ -28,7 +28,7 @@ L660b:
 	jr	L6649
 L6634:
 	call	_itc_disable_int0
-	ld	HL,8002h
+	ld	HL,_port40_out_shadow
 	ld	A,(HL)
 	and	a,0f7h
 	ld	(HL),A
@@ -40,3 +40,5 @@ L6649:
 	ret
 	.extern	_eeprom_ctrl_shadow
 	.extern	_task_post_evt_nodata
+	.extern	_msg_table_out_ptr
+	.extern	_port40_out_shadow

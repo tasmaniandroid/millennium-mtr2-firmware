@@ -17,7 +17,7 @@ L06391:
 	ld	(_dl_schedule_timer_arg+2),hl
 L063b1:
 	call	_sched_unlock
-	ld	hl,0bffbh
+	ld	hl,_rtc_date_time_bytes
 	push	hl
 	call	_rtc_increment_second
 	pop	hl

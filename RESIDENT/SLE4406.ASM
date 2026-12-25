@@ -14,12 +14,13 @@
 	.extern	_card_bit_pos
 	.extern	_card_power_status_flags
 	.extern	_card_c3_shadow
+	.extern	_card_bus_c1_shadow
 
 ;----------------------------------------------------------------------------------------------
 ; SetSle4406ClockHigh  (0c7dh, 10 B)  card SK high (b9f3 bit3 -> out0 C1)
 ;----------------------------------------------------------------------------------------------
 _SetSle4406ClockHigh::
-	ld	hl,0b9f3h
+	ld	hl,_card_bus_c1_shadow
 	set	3,(hl)
 	ld	a,(hl)
 	out0	(0c1h),a
@@ -29,7 +30,7 @@ _SetSle4406ClockHigh::
 ; SetSle4406ClockLow  (0c87h, 10 B)  card SK low (b9f3 bit3 -> out0 C1)
 ;----------------------------------------------------------------------------------------------
 _SetSle4406ClockLow::
-	ld	hl,0b9f3h
+	ld	hl,_card_bus_c1_shadow
 	res	3,(hl)
 	ld	a,(hl)
 	out0	(0c1h),a
@@ -115,7 +116,7 @@ _card_clock_bit::
 ; card_bus_c1_clear_bit2  (0cf3h, 10 B)  b9f3 bit2 clear -> out0 C1 (card RST low); called from bank 5a
 ;----------------------------------------------------------------------------------------------
 _card_bus_c1_clear_bit2::
-	ld	hl,0b9f3h
+	ld	hl,_card_bus_c1_shadow
 	res	2,(hl)
 	ld	a,(hl)
 	out0	(0c1h),a
@@ -125,7 +126,7 @@ _card_bus_c1_clear_bit2::
 ; card_reset  (0cfdh, 11 B)  b9f3 bit2 set -> out0 C1 (card RST high)
 ;----------------------------------------------------------------------------------------------
 _card_reset::
-	ld	hl,0b9f3h
+	ld	hl,_card_bus_c1_shadow
 	set	2,(hl)
 	ld	a,(hl)
 	out0	(0c1h),a
@@ -280,13 +281,13 @@ L0dd0:
 	out0	(0c3h),a
 	ret
 L0dda:
-	ld	hl,0b9f3h
+	ld	hl,_card_bus_c1_shadow
 	res	2,(hl)
 	ld	a,(hl)
 	out0	(0c1h),a
 	ret
 _card_rst_high::
-	ld	hl,0b9f3h
+	ld	hl,_card_bus_c1_shadow
 	set	2,(hl)
 	ld	a,(hl)
 	out0	(0c1h),a

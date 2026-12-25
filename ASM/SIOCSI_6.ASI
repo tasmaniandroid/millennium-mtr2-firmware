@@ -1,6 +1,6 @@
 ; SIOCSI_6.ASI: csio_release_bus @ 03:66ca (32 B) -- hand-written routine: (entry label _csio_release_bus:: and the final ret come from the C wrapper)
 ; (entry label _csio_release_bus:: and the final ret come from the C wrapper)
-	ld	hl,936fh
+	ld	hl,_ram_u8_936f
 	ld	(hl),0h
 	ld	a,(_port40_out_shadow)
 	set	7h,a
@@ -13,3 +13,4 @@
 	and	a,0bfh
 	out0	(0ah),a
 	.extern	_port40_out_shadow
+	.extern	_ram_u8_936f

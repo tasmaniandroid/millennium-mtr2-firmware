@@ -1,6 +1,6 @@
 ; SIOCSI_8.ASI: csio_peer_link_fsm @ 03:6729 (221 B) -- hand-written routine
 _CSIO_PEER_LINK_FSM::
-	ld	HL,9370h
+	ld	HL,_ram_u8_9370
 	ld	A,(HL)
 	cp	0h
 	jr	Z,L674e
@@ -18,20 +18,20 @@ _CSIO_PEER_LINK_FSM::
 	jp	Z,L67ef
 	ret
 L674e:
-	ld	HL,9366h
+	ld	HL,_ram_u8_9366
 	bit	3h,(HL)
 	jp	NZ,L6805
 	in0	A,(41h)
 	bit	6h,A
 	jr	NZ,L6765
-	ld	HL,9370h
+	ld	HL,_ram_u8_9370
 	ld	(HL),1h
 	jp	L6805
 L6765:
-	ld	A,(9368h)
+	ld	A,(_periph_txq_empty_flag)
 	or	a,A
 	jp	Z,L6805
-	ld	HL,92c2h
+	ld	HL,_ram_u8_92c2
 	call	_ringbuf_pop_byte
 	inc	H
 	jp	Z,L67f6
@@ -42,23 +42,23 @@ L6765:
 	ld	HL,936eh
 	ld	(HL),A
 	out0	(0bh),A
-	ld	HL,9370h
+	ld	HL,_ram_u8_9370
 	ld	(HL),3h
-	ld	HL,936dh
+	ld	HL,_ram_u8_936d
 	ld	(HL),1h
-	ld	HL,936fh
+	ld	HL,_ram_u8_936f
 	ld	(HL),1h
 	ret
 L6796:
 	in0	A,(41h)
 	bit	6h,A
 	jr	NZ,L67b3
-	ld	HL,92a0h
+	ld	HL,_call_input_ringbuf+2
 	ld	A,20h
 	sub	a,(HL)
 	cp	0eh
 	jr	C,L6805
-	ld	HL,9370h
+	ld	HL,_ram_u8_9370
 	ld	(HL),2h
 	ld	A,5h
 	ld	(9367h),A
@@ -78,11 +78,11 @@ L67b6:
 	out0	(0ah),A
 	ld	A,0h
 	out0	(0bh),A
-	ld	HL,9370h
+	ld	HL,_ram_u8_9370
 	ld	(HL),4h
-	ld	HL,936ch
+	ld	HL,_ram_u8_936c
 	ld	(HL),1h
-	ld	HL,936fh
+	ld	HL,_ram_u8_936f
 	ld	(HL),1h
 	ret
 L67e0:
@@ -108,3 +108,11 @@ L6805:
 	ret
 	.extern	_ringbuf_pop_byte
 	.extern	_error_report
+	.extern	_ram_u8_9370
+	.extern	_ram_u8_9366
+	.extern	_periph_txq_empty_flag
+	.extern	_ram_u8_92c2
+	.extern	_ram_u8_936d
+	.extern	_ram_u8_936f
+	.extern	_call_input_ringbuf
+	.extern	_ram_u8_936c

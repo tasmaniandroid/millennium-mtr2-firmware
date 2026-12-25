@@ -14,7 +14,7 @@ _SWIPE_BEGIN::
 	ld	(_call_mode_sel_code),a
 	xor	a,a
 	ld	(_dial_class_flags_942c),a
-	ld	hl,959ch
+	ld	hl,_swipe_char_buf
 	ld	(ix-2h),l
 	ld	(ix-1h),h
 	ld	l,(ix-2h)
@@ -90,7 +90,7 @@ L37092:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	a,(ix-0bh)
 	ld	e,a
@@ -113,7 +113,7 @@ L37092:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	inc	hl
 	inc	hl
@@ -174,7 +174,7 @@ L37119:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,6h
 	add	hl,de
@@ -185,7 +185,7 @@ L37119:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,7h
 	add	hl,de
@@ -278,7 +278,7 @@ L37209:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,8h
 	add	hl,de
@@ -291,7 +291,7 @@ L37209:
 	dec	a
 	ld	l,a
 	ld	h,0h
-	ld	de,959ch
+	ld	de,_swipe_char_buf
 	add	hl,de
 	ld	e,(ix-11h)
 	ld	d,(ix-10h)
@@ -363,7 +363,7 @@ L372db:
 	dec	a
 	ld	l,a
 	ld	h,0h
-	ld	de,959ch
+	ld	de,_swipe_char_buf
 	add	hl,de
 	ld	(ix-6h),l
 	ld	(ix-5h),h
@@ -411,7 +411,7 @@ L3731f:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,9h
 	add	hl,de
@@ -429,7 +429,7 @@ L3731f:
 	dec	a
 	ld	l,a
 	ld	h,0h
-	ld	de,959ch
+	ld	de,_swipe_char_buf
 	add	hl,de
 	ld	e,(ix-11h)
 	ld	d,(ix-10h)
@@ -506,7 +506,7 @@ L37415:
 	ld	a,(ix-0bh)
 	ld	l,a
 	ld	h,0h
-	ld	de,9592h
+	ld	de,_card_trailing_digits_4
 	add	hl,de
 	xor	a,a
 	ld	(hl),a
@@ -524,7 +524,7 @@ L37435:
 	ld	a,(ix-0bh)
 	ld	l,a
 	ld	h,0h
-	ld	de,9533h
+	ld	de,_card_digit_field_11
 	add	hl,de
 	xor	a,a
 	ld	(hl),a
@@ -538,7 +538,7 @@ L37451:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,0ah
 	add	hl,de
@@ -556,7 +556,7 @@ L37451:
 	dec	a
 	ld	l,a
 	ld	h,0h
-	ld	de,959ch
+	ld	de,_swipe_char_buf
 	add	hl,de
 	ld	e,(ix-11h)
 	ld	d,(ix-10h)
@@ -583,7 +583,7 @@ L3749d:
 	ld	d,0h
 	ld	c,l
 	ld	b,h
-	ld	hl,9592h
+	ld	hl,_card_trailing_digits_4
 	add	hl,de
 	ld	a,(bc)
 	ld	(hl),a
@@ -608,13 +608,13 @@ L374cd:
 	and	a,0fh
 	ld	l,(ix-0bh)
 	ld	h,0h
-	ld	de,9533h
+	ld	de,_card_digit_field_11
 	add	hl,de
 	ld	(hl),a
 	ld	a,(ix-0bh)
 	ld	l,a
 	ld	h,0h
-	ld	de,9533h
+	ld	de,_card_digit_field_11
 	add	hl,de
 	ld	a,(hl)
 	or	a,a
@@ -622,7 +622,7 @@ L374cd:
 	ld	a,(ix-0bh)
 	ld	l,a
 	ld	h,0h
-	ld	de,9533h
+	ld	de,_card_digit_field_11
 	add	hl,de
 	ld	a,0ah
 	ld	(hl),a
@@ -637,7 +637,7 @@ L37513:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,20h
 	add	hl,de
@@ -661,7 +661,7 @@ L37513:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,20h
 	add	hl,de
@@ -678,7 +678,7 @@ L3755f:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,1fh
 	add	hl,de
@@ -702,7 +702,7 @@ L3759b:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,7h
 	add	hl,de
@@ -715,7 +715,7 @@ L3759b:
 	ld	h,0h
 	ld	de,24h
 	call	__uimlt
-	ld	de,0ae1fh
+	ld	de,_card_type_tbl
 	add	hl,de
 	ld	de,21h
 	add	hl,de
@@ -803,3 +803,4 @@ L3764b:
 	.extern	_dial_class_variant
 	.extern	_call_flag_bit_test
 	.extern	X780c
+	.extern	_card_digit_field_11

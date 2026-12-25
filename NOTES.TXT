@@ -21,7 +21,7 @@ Design notes
     Remaining <x>_alt spellings, by reason (one count per module and spelling): two shapes of one function in a
     module 96, modules where the byte gate kept them 18, function without a per-file header 18, a module's own
     function under a second shape 6.
-    Includes are per type or prototype needed (a module includes a median of 38 headers, at most 65):
+    Includes are per type or prototype needed (a module includes a median of 22 headers, at most 55):
     each one is a header whose types or functions the module uses, so a long list is not a dependency smell.
   * Public order: SASM records an object's publics in symbol-creation order and a .public directive creates the
     symbol; the "#asm .public ... #endasm" block at the top of some modules sets that order (same reason).
@@ -48,7 +48,7 @@ Design notes
     6 pads, 76 B) and RAMCELLS.C = 0x8766-0xCC80 in the ordinary BSS (1016 cells, 103 pads,
     2823 B) plus 0xCC85-0xCC87 in BSSZ (1 zero-initialised cell(s), 1 pad).
     GLOBALS.H declares the cells for the modules that use them.  Every reference spells a cell by its one name or as a struct member.  ABSSYMS carries no RAM
-    address (1069 RAM equates replaced by these definitions).
+    address (1072 RAM equates replaced by these definitions).
     The only RAM addresses that come from outside these C definitions are the fixed points of FW.LNK:
       - (BSS,start=86E6h): the C library's own BSS -- ERRNO 0x86E6, MMU180 0x86E8 (__bank_sp ...), MALLOC 0x8762 --
         placed by the library members in link order; RAMCELLS.C, linked right after ABSSYMS as the next object
@@ -67,7 +67,7 @@ Design notes
         spelling (the extern declarations elsewhere may use either).
       - SC180 stops with Fatal error 1027 (symbol table full) at 3903 symbols per translation unit, a count not
         a size.  A RAM unit must see the complete type of every cell it defines at once, so it includes every
-        header that defines a cell type (RAMCELLS.C uses 1635 of the 3903); this is why the cell types live
+        header that defines a cell type (RAMCELLS.C uses 1636 of the 3903); this is why the cell types live
         in small type-only headers and the unit does not include GLOBALS.H (whose own declarations and the headers
         it pulls in cost about 2,270 symbols) -- the few types defined only in GLOBALS.H's declarations are defined
         with their cell in the unit.
@@ -87,7 +87,7 @@ Design notes
     0x00 + IO_BASE names), CONFIG.H / BANK_06_.H (config_image declared as `Config` and as `struct Config`, same
     layout).
   * Type-only headers: a header that holds only types (struct/union/typedef/#define) stays its own small
-    header (29: APDUFN.H, BANK_21_.H, CALLBUFS.H, CARDSEC.H, CARDSLOT.H, CARDTYPE.H, CARDTYPS.H, CDRRECT.H, CFGTYPE.H, COINUART.H, DESCBLK.H, DIALTYPE.H, DT6.H, NCCFRAME.H, NCCPROV.H, NCCQUEUE.H, NCCRECS.H, NCCRING.H, NVHDR.H, PCHANQ.H, PCHANREC.H, PCHANST.H, PMSG.H, RAMBLKS.H, RAMVIEWS.H, REC33.H, SLOTTAB.H, TCB.H, TIMERREQ.H), included where the complete
+    header (29: APDUFN.H, CALLBUFS.H, CARDSEC.H, CARDSLOT.H, CARDTYPE.H, CARDTYPS.H, CDRRECT.H, CFGTYPE.H, COINUART.H, DESCBLK.H, DIALTYPE.H, DT6.H, NCCFRAME.H, NCCPROV.H, NCCQDESC.H, NCCQUEUE.H, NCCRECS.H, NCCRING.H, NVHDR.H, PCHANQ.H, PCHANREC.H, PCHANST.H, PMSG.H, RAMBLKS.H, RAMVIEWS.H, REC33.H, SLOTTAB.H, TCB.H, TIMERREQ.H), included where the complete
     types are needed; the subsystem headers do not absorb their bodies (SC180's per-TU symbol table holds
     ~3,900 names, and a module that needs one record type need not pull a whole subsystem header). A type
     header whose stem equals a module or resident file takes a T suffix: the CDR record types are CDRRECT.H,

@@ -21,7 +21,6 @@ extern void dl_request_block_build();
 extern void b60_gap_6c56(struct ncc_rec_hdr *r, uint16_t a, uint16_t b, uint16_t c);
 
 #include "TCB.H"
-#include "SLOTTAB.H"
 #include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -31,20 +30,13 @@ extern void b60_gap_6c56(struct ncc_rec_hdr *r, uint16_t a, uint16_t b, uint16_t
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
 #include "NCCRECS.H"
+#include "NCCQDESC.H"
 #include "NCCPROV.H"
 #include "NCCFRAME.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
-#include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
 #include "CALLBUFS.H"
-#include "BANK_21_.H"
-#include "APDUFN.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
@@ -84,6 +76,7 @@ extern void startup_alarm_tmr_rearm(void);
 extern void task_clear_flags_lo4_all(uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
+
 
 
 

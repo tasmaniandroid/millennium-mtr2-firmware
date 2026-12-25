@@ -1103,7 +1103,7 @@ extern union sm_cba5_dial_ctx_view sm_cba5_dial_ctx;  /* cba5 */  /* dial-string
 extern uint8_t dial_prefix_work_buf[0x18];  /* cba7 */  /* 0x18-byte prefix/number work string */
 extern uint8_t dial_string_state;  /* cbbf */  /* 0 idle, 1 starting, 2/3 running */
 extern uint8_t dial_string_step;  /* cbc0 */  /* task-0x28 state 0..0x17 */
-extern struct q5a_cs *slotp_cbc1;  /* cbc1 */  /* current card slot control record (bank_5a) */
+extern union card_slot_ctl_ptr_view card_slot_ctl_ptr;  /* cbc1 */  /* current card slot control record (bank_5a) */
 extern uint8_t card_asci0_rdr_copy;  /* cbc3 */
 extern uint8_t card_asci0_errmask;  /* cbc4 */  /* STAT0 error bits treated as a good byte (0x20 = PE for inverse conv.) */
 extern uint8_t card_asci0_stat_copy;  /* cbc5 */

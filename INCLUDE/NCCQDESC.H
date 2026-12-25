@@ -1,12 +1,9 @@
-/* BANK_21_.H -- types only; kept small for SC180's per-TU symbol budget */
-#ifndef BANK_21__H
-#define BANK_21__H
+/* NCCQDESC.H -- types only; kept small for SC180's per-TU symbol budget */
+#ifndef NCCQDESC_H
+#define NCCQDESC_H
 
 #include "TYPES.H"
 
-/* NCC outgoing-record queue descriptor, field map as seen by the bank_21 queue helpers.
- * Same object as struct NccQueue in queue.c, except that +0x01 is NOT padding: it is a u16
- * (slot capacity, compared against the +0x0a occupancy count by ncc_queue_find_free_slot). */
 struct ncc_queue_desc {
     uint8_t   id;            /* +0x00 */
     uint16_t  capacity;      /* +0x01  slot count; ring is full when occupied == capacity   (inferred) */

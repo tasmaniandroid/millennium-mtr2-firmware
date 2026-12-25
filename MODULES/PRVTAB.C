@@ -29,9 +29,7 @@ extern uint8_t ring_header_init();
 extern void ret_stub_b12_6a09();
 extern void cmd_table_scan_from_start();
 
-#include "TIMERREQ.H"
 #include "TCB.H"
-#include "SLOTTAB.H"
 #include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -41,20 +39,12 @@ extern void cmd_table_scan_from_start();
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PMSG.H"
 #include "PCHANQ.H"
-#include "NVHDR.H"
 #include "NCCRECS.H"
+#include "NCCQDESC.H"
 #include "NCCPROV.H"
-#include "NCCFRAME.H"
-#include "DT6.H"
 #include "CFGTYPE.H"
-#include "COINUART.H"
-#include "CDRRECT.H"
-#include "CARDTYPE.H"
-#include "CARDSEC.H"
 #include "CALLBUFS.H"
-#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
@@ -90,6 +80,7 @@ extern void error_report(uint16_t err);   /* hand asm, ASM/PERTXQ.ASI */
 
 
 #include <STRING.H>
+
 
 
 struct ptab;

@@ -5,7 +5,7 @@ _COIN_UART_RX_EVENT_POST::
 	ld	a,d
 	and	a,1eh
 	jr	nz,L09975
-	ld	hl,8fefh
+	ld	hl,_coin_uart_soft_state+31
 	call	_ringbuf_push_byte
 	or	a,a
 	jr	nz,L0997e
@@ -25,3 +25,4 @@ L0997e:
 	ret
 	.extern	_ringbuf_push_byte
 	.extern	_task_post_evt_nodata
+	.extern	_coin_uart_soft_state

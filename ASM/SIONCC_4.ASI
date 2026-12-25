@@ -197,7 +197,7 @@ L081d8:
 	ld	a,(X5545)
 	cp	a,h
 	jr	nz,L0825d
-	ld	hl,8124h
+	ld	hl,_ncc_slots_8124
 L0825d:
 	ld	(_ncc_slot_ptr),hl
 	ld	de,80h
@@ -233,3 +233,4 @@ L08278:
 	.extern	X5545
 	.extern	_ncc_rx_ack_flags
 	.extern	_task_post_evt_nodata
+	.extern	_ncc_slots_8124

@@ -1,6 +1,6 @@
 ; SIOCS_10.ASI: csio_transfer_step @ 03:680f (147 B) -- hand-written routine
 _CSIO_TRANSFER_STEP::
-	ld	hl,9370h
+	ld	hl,_ram_u8_9370
 	ld	a,(hl)
 	cp	a,3h
 	jr	z,L0981f
@@ -8,7 +8,7 @@ _CSIO_TRANSFER_STEP::
 	jp	z,68a2h
 	jp	X6935
 L0981f:
-	ld	hl,936dh
+	ld	hl,_ram_u8_936d
 	ld	a,(hl)
 	cp	a,1h
 	jr	z,L0983a
@@ -17,7 +17,7 @@ L0981f:
 	ld	l,0bh
 	ld	e,10h
 	call	_SYSFLAG_929D_SET_MASK_BIT3
-	ld	hl,9370h
+	ld	hl,_ram_u8_9370
 	ld	(hl),6h
 	jp	X6935
 L0983a:
@@ -25,19 +25,19 @@ L0983a:
 	ld	a,(hl)
 	cp	a,0c0h
 	jr	nc,L09851
-	ld	hl,9368h
+	ld	hl,_periph_txq_empty_flag
 	dec	(hl)
 	in0	a,(0bh)
-	ld	hl,9370h
+	ld	hl,_ram_u8_9370
 	ld	(hl),5h
 	jp	X6935
 L09851:
-	ld	hl,936dh
+	ld	hl,_ram_u8_936d
 	ld	(hl),2h
 	in0	a,(0ah)
 	or	a,10h
 	out0	(0ah),a
-	ld	hl,92c2h
+	ld	hl,_ram_u8_92c2
 	call	_ringbuf_pop_byte
 	inc	h
 	jp	z,X6921
@@ -54,7 +54,7 @@ L09874:
 	in0	a,(0ah)
 	or	a,10h
 	out0	(0ah),a
-	ld	hl,92c2h
+	ld	hl,_ram_u8_92c2
 	call	_ringbuf_pop_byte
 	inc	h
 	jp	z,X6921
@@ -62,12 +62,16 @@ L09874:
 	out0	(0bh),a
 	jp	X6935
 L09893:
-	ld	hl,9368h
+	ld	hl,_periph_txq_empty_flag
 	dec	(hl)
 	in0	a,(0bh)
-	ld	hl,9370h
+	ld	hl,_ram_u8_9370
 	ld	(hl),5h
 	jp	X6935
 	.extern	X6935
 	.extern	_ringbuf_pop_byte
 	.extern	X6921
+	.extern	_ram_u8_9370
+	.extern	_ram_u8_936d
+	.extern	_periph_txq_empty_flag
+	.extern	_ram_u8_92c2

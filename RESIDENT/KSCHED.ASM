@@ -28,6 +28,9 @@
 	.extern	_task_table
 	.extern	_task_val_notify_c044
 	.extern	_wdog_strobe
+	.extern	_sched_flags_c043
+	.extern	_sram_magic_cc86
+	.extern	_sram_magic_marker_d
 
 ;----------------------------------------------------------------------------------------------
 ; scheduler_loop  (01c9h, 271 B)  non-preemptive scheduler: scan 54 TCBs, compute ready bits, dispatch first ready task (state bit 0x40); fragments continue at 02bf/039e
@@ -38,7 +41,7 @@ _scheduler_loop::
 	ld	hl,0ba01h
 	ld	(_ctx_stack_ptr),hl
 	ei
-	ld	a,(0c043h)
+	ld	a,(_sched_flags_c043)
 	and	a
 	call	nz,_sched_rebuild_task_order
 L01db:
@@ -187,13 +190,13 @@ _scheduler_loop_dispatch_return::
 	ld	a,(_ring_flags)
 	and	20h
 	jp	z,_scheduler_loop
-	ld	hl,(0cc86h)
+	ld	hl,(_sram_magic_cc86)
 	ld	bc,0a55ah
 	xor	a
 	sbc	hl,bc
 	ld	hl,182eh
 	jp	nz,_panic_dispatch
-	ld	hl,(86e4h)
+	ld	hl,(_sram_magic_marker_d)
 	ld	bc,0a55ah
 	xor	a
 	sbc	hl,bc
@@ -354,7 +357,7 @@ _sched_rebuild_task_order::
 	push	ix
 	push	iy
 	xor	a
-	ld	(0c043h),a
+	ld	(_sched_flags_c043),a
 	ld	hl,_task_table+23
 	ld	de,18h
 L0417:
@@ -409,7 +412,7 @@ L0443:
 	jr	c,L0423
 	pop	iy
 	pop	ix
-	ld	a,(0c043h)
+	ld	a,(_sched_flags_c043)
 	and	a
 	jr	nz,_sched_rebuild_task_order
 	ret
@@ -429,7 +432,7 @@ _task_swap_byte1::
 	ld	c,(ix+1h)
 	ld	(ix+1h),e
 	ld	a,1h
-	ld	(0c043h),a
+	ld	(_sched_flags_c043),a
 	ld	a,c
 	pop	ix
 	ret
@@ -466,7 +469,7 @@ _task_check_id::
 ; tcb_addr_from_id  (049dh, 25 B)  IX = 0xBAEA + id*0x18 (MLT); panic 0x182d if id >= 0x36
 ;----------------------------------------------------------------------------------------------
 _tcb_addr_from_id::
-	ld	ix,0baeah
+	ld	ix,_task_table
 	push	hl
 	ld	h,18h
 L04a4:

@@ -1,6 +1,6 @@
 ; SIOCS_11.ASI: b03_gap_68a2 @ 03:68a2 (148 B) -- hand-written routine
 _B03_GAP_68A2::
-	ld	hl,929eh
+	ld	hl,_call_input_ringbuf
 	in0	e,(0bh)
 	call	_ringbuf_push_byte
 	or	a,a
@@ -8,7 +8,7 @@ _B03_GAP_68A2::
 	in0	a,(0ah)
 	or	a,20h
 	out0	(0ah),a
-	ld	hl,936ch
+	ld	hl,_ram_u8_936c
 	ld	a,(hl)
 	cp	a,1h
 	jr	z,L098d9
@@ -21,7 +21,7 @@ _B03_GAP_68A2::
 	call	_SYSFLAG_929D_SET_MASK_BIT3
 	ld	l,0ah
 	call	_task_block
-	ld	hl,9370h
+	ld	hl,_ram_u8_9370
 	ld	(hl),6h
 	jr	L09935
 L098d9:
@@ -30,7 +30,7 @@ L098d9:
 	jr	nc,L098e0
 	jr	L098fb
 L098e0:
-	ld	hl,936ch
+	ld	hl,_ram_u8_936c
 	ld	(hl),2h
 	jr	L09935
 L098e7:
@@ -39,7 +39,7 @@ L098e7:
 	dec	a
 	dec	a
 	ld	(hl),a
-	ld	hl,936ch
+	ld	hl,_ram_u8_936c
 	ld	(hl),3h
 	jr	L09935
 L098f5:
@@ -47,9 +47,9 @@ L098f5:
 	dec	(hl)
 	jr	nz,L09935
 L098fb:
-	ld	hl,9370h
+	ld	hl,_ram_u8_9370
 	ld	(hl),5h
-	ld	hl,9369h
+	ld	hl,_call_input_pending_cnt
 	inc	(hl)
 	ld	l,0ah
 	ld	de,1h
@@ -61,7 +61,7 @@ L0990e:
 	call	_SYSFLAG_929D_SET_MASK_BIT3
 	ld	l,0ah
 	call	_task_block
-	ld	hl,9370h
+	ld	hl,_ram_u8_9370
 	ld	(hl),6h
 	jr	L09935
 	ld	hl,4042h
@@ -71,7 +71,7 @@ L0990e:
 	ld	l,0bh
 	ld	e,80h
 	call	_SYSFLAG_929D_SET_MASK_BIT3
-	ld	hl,9370h
+	ld	hl,_ram_u8_9370
 	ld	(hl),6h
 L09935:
 	ret
@@ -79,3 +79,7 @@ L09935:
 	.extern	_task_block
 	.extern	_task_post_evt_nodata
 	.extern	_error_report
+	.extern	_call_input_ringbuf
+	.extern	_ram_u8_936c
+	.extern	_ram_u8_9370
+	.extern	_call_input_pending_cnt

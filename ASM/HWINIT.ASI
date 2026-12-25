@@ -33,7 +33,7 @@ _HW_INIT_CLEAR_RAM::
 	push	hl
 	ld	hl,0h
 	push	hl
-	ld	hl,0c033h
+	ld	hl,_ring_flags
 	push	hl
 	call	_memset
 	pop	de
@@ -44,14 +44,14 @@ _HW_INIT_CLEAR_RAM::
 	call	_sram_integrity_check_flags
 	cp	a,0h
 	jp	z,5083h
-	ld	hl,0c02fh
-	ld	de,8766h
+	ld	hl,_sram_integrity_magic
+	ld	de,_sram_magic_marker_b
 	sbc	hl,de
 	inc	hl
 	inc	hl
 	ld	b,h
 	ld	c,l
-	ld	hl,8766h
+	ld	hl,_sram_magic_marker_b
 	ld	(hl),0h
 	ld	d,h
 	ld	e,l
@@ -69,3 +69,6 @@ _HW_INIT_CLEAR_RAM::
 	.extern	_ram_u8_9877
 	.extern	_ram_u8_9876
 	.extern	X508b
+	.extern	_ring_flags
+	.extern	_sram_integrity_magic
+	.extern	_sram_magic_marker_b

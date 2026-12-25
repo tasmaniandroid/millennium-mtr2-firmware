@@ -16,6 +16,8 @@
 	.extern	_cur_tcb
 	.extern	_os_tick
 	.extern	_task_check_id
+	.extern	_wdog_kick_flag
+	.extern	_task_table
 
 ;----------------------------------------------------------------------------------------------
 ; task_set_flags  (0609h, 32 B)  set event bits on task + arm deadline = os_tick+delay+1 (238 callers)
@@ -167,7 +169,7 @@ _task_flags_notify_c044::
 _task_val_notify_c044::
 	tst	20h
 	ret	nz
-	ld	(0c044h),a
+	ld	(_wdog_kick_flag),a
 	ret
 
 ;----------------------------------------------------------------------------------------------
@@ -647,7 +649,7 @@ _sysflag_c035_fanout_to_tasks::
 	cpl
 	ld	h,a
 	ld	b,0h
-	ld	ix,0baeah
+	ld	ix,_task_table
 	ld	de,18h
 L096a:
 	ld	a,l

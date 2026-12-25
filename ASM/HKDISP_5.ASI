@@ -37,11 +37,11 @@ _B03_GAP_5C30::
 	ld	hl,(_ram_u16_c21b)
 	jr	L08c86
 L08c80:
-	ld	hl,0c20bh
+	ld	hl,_b4e_link_txq_base
 	ld	(_ram_u16_c21b),hl
 L08c86:
 	ld	e,b
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	call	_crc16_update_byte_tbl4660
 	ld	hl,(_ram_u16_c21f)
 	dec	hl
@@ -66,7 +66,7 @@ L08ca8:
 	out0	(7h),a
 	ld	a,1ah
 	ld	e,a
-	ld	ix,0c21dh
+	ld	ix,_ram_u8_c21d
 	call	_crc16_update_byte_tbl4660
 	ld	hl,(_ram_u16_c221)
 	dec	hl
@@ -364,3 +364,4 @@ L08eeb:
 	.extern	_ram_u8_c23a
 	.extern	X5b70
 	.extern	X5c0c
+	.extern	_b4e_link_txq_base
