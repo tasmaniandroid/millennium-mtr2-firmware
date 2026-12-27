@@ -1,33 +1,13 @@
 /* CRC16.C -- CRC16-CCITT (Kermit) table and byte-update, plus two IX-pointer add helpers.
- * Window 03, logical 6026-6257; 0 C function(s), 3 assembly routine(s).
+ * 0 C function(s), 3 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
-#include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 

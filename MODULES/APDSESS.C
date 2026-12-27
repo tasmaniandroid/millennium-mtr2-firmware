@@ -1,5 +1,5 @@
 /* APDSESS.C -- APDU session state clear aliases, ctl dispatch and ret stubs.
- * Window 78, logical 60D9-6130; 7 C function(s).
+ * 7 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -8,24 +8,15 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 /* prototypes from APDSESS.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern uint16_t apdu_op_ret_0_stub_a(uint16_t arg);
 extern uint8_t apdu_op_ret_0_stub_c(void);
-
-
 
 /* ---- functions this module calls ---- */
 

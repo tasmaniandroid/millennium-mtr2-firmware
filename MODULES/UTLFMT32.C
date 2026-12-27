@@ -1,46 +1,19 @@
 /* UTLFMT32.C -- Small bank-00 helpers: gap block and u32 decimal formatter.
- * Window 00, logical 6403-67EC; 1 C function(s), 1 assembly routine(s).
+ * 1 C function(s), 1 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "Z180.H"
 
-
-
-
-
-
-
-
-
-#include "CPUZ180.H"
 #include "RTCCAL.H"
 
-
-
-
-
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
-uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 

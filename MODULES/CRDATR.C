@@ -1,5 +1,5 @@
 /* CRDATR.C -- Card protocol T0/T1 test, ATR historical bytes, rate table, power probe, event mask.
- * Window 5d, logical 6C1A-73F3; 16 C function(s), 1 assembly routine(s).
+ * 16 C function(s), 1 assembly routine(s).
  */
 #include "TYPES.H"
 
@@ -10,60 +10,31 @@ extern uint8_t card_slot_ready(struct card_slot *slot);
 extern void card_line_release();
 extern void card_power_prepare();
 extern void card_slot_report(uint8_t kind, void *data, uint8_t val);
-uint8_t card_call_op_cb_27c_c(struct card_slot *s, uint16_t other);
-uint8_t card_call_op_cb_27c_b(struct card_slot *s, uint16_t other);
-extern void card_call_op_cb_27c_b_b6c();
+extern uint8_t far_card_call_op_cb_27c_c(struct card_slot *s, uint16_t other);
+extern uint8_t far_card_call_op_cb_27c_b(struct card_slot *s, uint16_t other);
+extern uint8_t far_card_call_op_cb_27c_b_b6c(struct card_slot *s, uint16_t other);
 extern uint8_t card_call_op_cb_27c_d();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDTYPS.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CRAFT.H"
-#include "Z180.H"
 #include "CRDATR.H"
 #include "CRDCALL.H"
 #include "CRDCMD.H"
-#include "CRDOP5D.H"
 #include "CRDOP6F.H"
 #include "CRDREPLY.H"
+#include "CRDT1.H"
 #include "CRFSCARD.H"
 #include "KIPC.H"
 #include "SLE4406.H"
 
-
-
-
-
-
-
-
-
-
-
-#pragma pack(push, 1)
-
-struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
-
-#pragma pack(pop)
-
-
-
+#define card_t1_send_r_block card_t1_send_r_block_3arg
 
 /* ---- functions this module calls ---- */
 
@@ -79,13 +50,21 @@ uint8_t card_event_mask_handler_start(struct card_slot *s, uint16_t mask);
 uint8_t card_call_op_cb_27c_a(struct card_slot *s, uint16_t other);
 uint8_t card_slot_activate_a0_13_a(struct card_slot *s, uint16_t mask);
 uint8_t card_slot_activate_a0_13_b(struct card_slot *s, uint16_t mask);
-uint16_t card_reset_state_signal_25(uint16_t unused);
+uint16_t card_slot2_reset_signal(uint16_t unused);
 uint16_t card_power_probe_clear_c2(void);
 uint16_t card_op_return_zero(uint16_t arg);
 uint8_t card_event_post(struct card_slot *s, uint16_t ev);
 void card_task_signal_0x23(void);
 void card_op_status_post_event_8(void);
 void card_slots_init(void);
+
+#pragma pack(push, 1)
+
+struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
+
+#pragma pack(pop)
+
+#undef card_t1_send_r_block
 
 uint8_t card_protocol_is_t0_or_t1(uint8_t t)
 {
@@ -201,9 +180,9 @@ uint8_t card_slot_activate_a0_13_b(struct card_slot *s, uint16_t mask)
     return fail;
 }
 
-uint16_t card_reset_state_signal_25(uint16_t unused)
+uint16_t card_slot2_reset_signal(uint16_t unused)
 {
-    task_signal(0x25, 0x100);
+    task_signal(TASK_CARD_SLOT2, 0x100);
     card_set_rate_table_ptr(card_cur_slot.p, 5);
     card_cur_slot.p->op_cb.w = 0;
     return 0xa100;
@@ -230,7 +209,7 @@ uint8_t card_event_post(struct card_slot *s, uint16_t ev)
     return r;
 }
 
-void card_task_signal_0x23(void) { task_signal(0x23, 0x100); }
+void card_task_signal_0x23(void) { task_signal(TASK_CARD_SLOT1, 0x100); }
 
 void card_op_status_post_event_8(void)
 {
@@ -248,37 +227,25 @@ void card_slots_init(void)
     card_slot_a.op_cb.w = 0;
 }
 
-/* ---- CONST-pool tables owned by this module (CONSTPL plan B, step4_link.md): segment CONST, pool order =
- * link order of the owners' CONST contributions */
-#pragma SEG(DATA,DATA)
-#pragma SEG(CONST,CONST)
-#ifndef W16
-#define W16(v) ((v) & 0xff), (((v) >> 8) & 0xff)
-#endif
-#ifndef W32
-#define W32(v) ((v) & 0xff), (((v) >> 8) & 0xff), (((v) >> 16) & 0xff), (((v) >> 24) & 0xff)
-#endif
-/* 321c-3229 (14 B) u16[7] ptrs: 3490 348a 3484 347e 718d 71dd 7257 */
-/* card_rate_tab_321c: 4 veneer words made symbolic (packed struct, byte-exact layout) */
-struct cp_card_rate_tab_321c {
-    void (*p0)();
-    void (*p1)();
-    void (*p2)();
-    void (*p3)();
-    unsigned char b4[6];
-};
+/* ---- CONST-pool tables owned by this module (resident CONST segment; pool order = link order of the owners) */
 #pragma SEG(DATA,CONST)
-const struct cp_card_rate_tab_321c card_rate_tab_321c = {
-    (void (*)())card_call_op_cb_27c_c,
-    (void (*)())card_call_op_cb_27c_b,
-    (void (*)())card_call_op_cb_27c_b_b6c,
-    (void (*)())card_call_op_cb_27c_d,
-    {0x8d, 0x71, 0xdd, 0x71, 0x57, 0x72}
+#pragma SEG(CONST,CONST)
+/* ==================================================================================================================
+ * @section TAIL 5d  321c-3239  tail table(s) of the module holding card_set_rate_table_ptr (window 5d); 2.12 owner 60
+ * ================================================================================================================== */
+/* 321c-3229 (14 B) slot event handlers (5d card_set_rate_table_ptr): four far entries (veneers of 5d:78aa, 5d:764d, 6c:78f0, 6f:59a4) then three window-5d entries called near (2.12 has 6); 2.12 2ed9 */
+const far_fn card_handler_table[7] = {   /* the users read the entries as words */
+    (far_fn)far_card_call_op_cb_27c_c,
+    (far_fn)far_card_call_op_cb_27c_b,
+    (far_fn)far_card_call_op_cb_27c_b_b6c,
+    (far_fn)card_call_op_cb_27c_d,
+    (far_fn)card_call_op_cb_27c_a,
+    (far_fn)card_slot_activate_a0_13_a,
+    (far_fn)card_slot_activate_a0_13_b
+};
+
+/* 322a-3239 (16 B) 16 bytes a0 00 00 00 02 00 00 01 .. (unreferenced) */
+const uint8_t pool_322a[16] = {
+    0xa0, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00    /* 322a ................ */
 };
 #pragma SEG(DATA,DATA)
-
-/* 322a-3239 (16 B) 16 B, unreferenced */
-const char blob_322a[16] = {
-    0xa0, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00   /* 322a ................ */
-};
-

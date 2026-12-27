@@ -1,35 +1,22 @@
 /* CRFPROMP.C -- Craft prompt-and-set-entry helper; craft make-answer-call operation. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 0f, logical 7328-74A7; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
 #include "TIMERREQ.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "CRAFT.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "EEPROM.H"
 #include "GLOBALS.H"
 #include "HW.H"
-#include "UI.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CRFMENU.H"
-#include "CRFPROMP.H"
+#include "DTMEVT.H"
 #include "HWBOOT.H"
 #include "TMRSLOT.H"
 #include "VFDDRV.H"
-
-
-
-
-
-
 
 struct rs_rec {
     uint8_t flags;
@@ -41,13 +28,8 @@ struct rs_rec {
     uint8_t (*fn)(void);
 };
 
-
-
-#include <STRING.H>
-
 /* ---- functions this module calls ---- */
 extern void context_push();
-extern void  dtmf_sess_event_flags_hdlr();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint8_t craft_op_make_answer_call(uint8_t op, uint8_t key, uint8_t *out);
@@ -61,11 +43,11 @@ uint8_t craft_op_make_answer_call(uint8_t op, uint8_t key, uint8_t *out)
         maint_state_regs_setup(1);
         ncc_dla_state_flags.b.craft_call_mode_flags |= 0x41;
         stat_flags_update_by_op(0, 0);
-        context_push(0x15, 0x20, 0);
+        context_push(TASK_TERMINAL_STATUS, 0x20, 0);
         if (craft_op_answer_flags.b.lo & 0x80)
             dtmf_sess_event_flags_hdlr(4);
         if (!craft_session_active)
-            timer_slot_start(0x11, 0x100, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tbl_2f8f, 0, 0);
+            timer_slot_start(TASK_MENU, 0x100, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_session_tmo, 0, 0);
         break;
     case 3:
         if (key == 1)
@@ -76,17 +58,17 @@ uint8_t craft_op_make_answer_call(uint8_t op, uint8_t key, uint8_t *out)
         break;
     case 1:
         if (key == 0x62) {
-            timer_cancel(0x11, TREQ_ABSOLUTE, TREQ_ANY_CLASS);
+            timer_cancel(TASK_MENU, TREQ_ABSOLUTE, TREQ_ANY_CLASS);
         } else if (key == 0x60) {
             ncc_dla_state_flags.b.craft_call_mode_flags &= 0xbe;
-            context_push(0x15, 0x40, 0);
+            context_push(TASK_TERMINAL_STATUS, 0x40, 0);
             if (craft_op_answer_flags.b.lo & 0x80)
                 dtmf_sess_event_flags_hdlr(4);
             ret = 1;
         } else if (key == 0x38) {
             if (!craft_session_active) {
                 ncc_dla_state_flags.b.craft_call_mode_flags &= 0xbe;
-                context_push(0x15, 0x40, 0);
+                context_push(TASK_TERMINAL_STATUS, 0x40, 0);
                 if (craft_op_answer_flags.b.lo & 0x80)
                     dtmf_sess_event_flags_hdlr(4);
             } else {

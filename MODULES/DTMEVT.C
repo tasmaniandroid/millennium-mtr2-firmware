@@ -1,26 +1,16 @@
 /* DTMEVT.C -- Status update plus DTMF session reset and event handler.
- * Window 30, logical 5696-5972; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "EEPROM.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
 
-
-#include "CPUZ180.H"
 #include "BUFRING.H"
 #include "KTIME.H"
 #include "PERTXQ.H"
@@ -29,16 +19,6 @@
 extern void task_clear_flags_lo4_all(uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
-
-#undef Y
-
-#undef M
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void __ei_keep(void);
@@ -57,8 +37,8 @@ void dtmf_event_flags_update(uint8_t arg)
     crit_exit_keep_ix();
     if (((dtmf_event_flags |= arg)) & 3)
         dtmf_sess_active_flag = 0;
-    task_evt_clear_locked(0x17);
-    task_clear_flags_lo4_all(0x17);
+    task_evt_clear_locked(TASK_DTMF_EVENT);
+    task_clear_flags_lo4_all(TASK_DTMF_EVENT);
 }
 
 void dtmf_sess_reset_state(uint8_t flags)
@@ -101,8 +81,8 @@ void dtmf_sess_event_flags_hdlr(uint8_t f)
     if (f & 2) {
         if (!(dtmf_event_flags & 5)) {
             dtmf_sess_reset_state(0);
-            if (f & 8) task_set_flags(0x17, 1, 100);
-            else       task_signal(0x17, 0x80);
+            if (f & 8) task_set_flags(TASK_DTMF_EVENT, 1, 100);
+            else       task_signal(TASK_DTMF_EVENT, 0x80);
         } else {
             dtmf_event_flags &= 0xFD;
         }
@@ -111,8 +91,8 @@ void dtmf_sess_event_flags_hdlr(uint8_t f)
     else if (f & 4)  acc = 1;
     else             return;
 
-    if (f & 8) { task_set_flags(0x17, 1, 100); acc |= 2; }
-    else       task_signal(0x17, 0x80);
+    if (f & 8) { task_set_flags(TASK_DTMF_EVENT, 1, 100); acc |= 2; }
+    else       task_signal(TASK_DTMF_EVENT, 0x80);
     dtmf_sess_reset_state(acc);
 }
 
@@ -120,7 +100,7 @@ uint16_t dtmf_event_handler(uint8_t unused)
 {
     if (event_grp0.b.ctl_events & 1) {
         dtmf_event_line_poll_cnt = 0; dtmf_event_line_state = 0; dtmf_event_code = 0; dtmf_event_flags = 0;
-        task_set_flags(0x17, 2, 0x14);
+        task_set_flags(TASK_DTMF_EVENT, 2, 0x14);
     }
     if (event_grp0.b.ctl_events & 2)
         dtmf_sess_reset_state(0);
@@ -128,20 +108,20 @@ uint16_t dtmf_event_handler(uint8_t unused)
     if (event_grp23.w & 0x80) {
         dtmf_event_flags = 0;
         if (dtmf_event_code == 1 && (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20))
-            task_signal(9, 0x100);
+            task_signal(TASK_CALL_STATE, 0x100);
     }
     switch (dtmf_event_code) {
     case 0:
         if (event_grp23.w & 0x10) {
             if (!(dtmf_event_flags & 7) && (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20))
-                task_signal(9, 0x100);
+                task_signal(TASK_CALL_STATE, 0x100);
             dtmf_event_code = 1;
         }
         break;
     case 1:
         if (event_grp23.w & 0x40) {
             if (!(dtmf_event_flags & 7) && (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20))
-                task_signal(9, 0x200);
+                task_signal(TASK_CALL_STATE, 0x200);
             dtmf_event_code = 0;
         }
         break;

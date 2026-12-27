@@ -1,42 +1,24 @@
 /* CMDRANGE.C -- Cardslot-allowed flag, rec6 table init, command range table append/insert/pop and length check.
- * Window 75, logical 7346-7806; 6 C function(s).
+ * 6 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "CALL.H"
 
-
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "LRCSTATE.H"
 #include "OPCBUF.H"
 #include "PERMSG.H"
 
-
-
-
-
-
-
-
+#include <STRING.H>   /* memcmp, memcpy: library calls */
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t subsys, uint8_t code, uint8_t a, void *b);
-void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint8_t cardslot_allowed_flag(uint8_t arg);

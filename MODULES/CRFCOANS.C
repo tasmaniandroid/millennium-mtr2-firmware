@@ -1,5 +1,5 @@
 /* CRFCOANS.C -- Craft CO answer-test task.
- * Window 09, logical 59FE-5E35; 1 C function(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
 
@@ -13,25 +13,17 @@ extern uint8_t nibble_unpack(const uint8_t *src, uint8_t *dst, uint8_t n);
 extern uint8_t dtmf_sess_entry_init();
 extern void call_state_post_disp();
 
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALPOST.H"
 #include "DTMSESS.H"
-
 
 /* ---- functions this module calls ---- */
 
@@ -51,17 +43,17 @@ int craft_co_answer_test_task(uint16_t arg)
     switch (craft_test_mode) {
     case 1:
         if ((event_grp23.w & 0x8000) != 0) {
-            task_or_byte6(0x12, 2);
+            task_or_byte6(TASK_CRAFT_TEST, 2);
             p40_set_bits_0_1_2();
-            task_signal(0xd, 1);
+            task_signal(TASK_RELAY_SEQ_A, 1);
             craft_test_phase = 1;
             break;
         }
         if ((event_grp23.w & 0x4000) != 0 && arg == 0x60) {
-            task_signal(0xe, 1);
-            task_clear_flags(0x12, 1);
-            task_signal(0x11, 0x2000);
-            task_clear_byte6(0x12, 2);
+            task_signal(TASK_RELAY_SEQ_B, 1);
+            task_clear_flags(TASK_CRAFT_TEST, 1);
+            task_signal(TASK_MENU, 0x2000);
+            task_clear_byte6(TASK_CRAFT_TEST, 2);
             craft_test_phase = 0;
             return 0;
         }
@@ -70,42 +62,42 @@ int craft_co_answer_test_task(uint16_t arg)
             break;
         case 1:
             if ((event_grp0.b.line_call_status_flags & 2) != 0)
-                task_set_flags(0x12, 1, 100);
+                task_set_flags(TASK_CRAFT_TEST, 1, 100);
             if ((event_grp0.b.ctl_events & 1) != 0) {
                 periph_txq_put_char(0x37);
-                task_set_flags(0x12, 1, 0x12c);
+                task_set_flags(TASK_CRAFT_TEST, 1, 0x12c);
                 craft_test_phase = 2;
             }
             break;
         case 2:
             if ((event_grp23.w & 0x4000) != 0 && (arg == 0x84 || arg == 0x86)) {
-                task_signal(0xe, 1);
-                task_clear_flags(0x12, 1);
+                task_signal(TASK_RELAY_SEQ_B, 1);
+                task_clear_flags(TASK_CRAFT_TEST, 1);
                 craft_test_phase = 3;
                 break;
             }
             if ((event_grp0.b.ctl_events & 1) != 0) {
-                task_signal(0x11, 0x2000);
-                task_clear_byte6(0x12, 2);
+                task_signal(TASK_MENU, 0x2000);
+                task_clear_byte6(TASK_CRAFT_TEST, 2);
                 craft_test_phase = 0;
             }
             break;
         case 3:
             if ((event_grp0.b.line_call_status_flags & 2) != 0) {
-                task_clear_byte6(0x12, 2);
-                task_set_flags(0x12, 1, 200);
+                task_clear_byte6(TASK_CRAFT_TEST, 2);
+                task_set_flags(TASK_CRAFT_TEST, 1, 200);
             }
             if ((event_grp0.b.ctl_events & 1) != 0) {
                 p40_set_bits_0_1_2();
                 slot_disarm(0xff);
-                task_set_flags(0x12, 1, cfg_task_evt_flags_1);
+                task_set_flags(TASK_CRAFT_TEST, 1, cfg_task_evt_flags_1);
                 craft_test_phase = 4;
             }
             break;
         case 4:
             if ((event_grp0.b.ctl_events & 1) != 0) {
                 slot_arm(0, 2, 0);
-                task_set_flags(0x12, 1, 0x12c);
+                task_set_flags(TASK_CRAFT_TEST, 1, 0x12c);
                 craft_test_phase = 5;
             }
             break;
@@ -116,14 +108,14 @@ int craft_co_answer_test_task(uint16_t arg)
             }
             if ((event_grp0.b.ctl_events & 1) != 0 || (event_grp23.w & 2) != 0) {
                 port40_clear_bits_0_2();
-                task_clear_flags(0x12, 1);
-                task_signal(0x11, 0x4000);
+                task_clear_flags(TASK_CRAFT_TEST, 1);
+                task_signal(TASK_MENU, 0x4000);
                 break;
             }
             if ((event_grp0.b.ctl_events & 2) != 0) {
                 port40_clear_bits_0_2();
                 slot_disarm(0xff);
-                task_signal(0x11, 0x1000);
+                task_signal(TASK_MENU, 0x1000);
             }
             break;
         }
@@ -131,15 +123,15 @@ int craft_co_answer_test_task(uint16_t arg)
     case 2:
         if ((event_grp23.w & 0x8000) != 0) {
             nibble_unpack(craft_ncc_num1_head, dial_class_entry_buf, 0x14);
-            dtmf_sess_entry_init(0x12);
+            dtmf_sess_entry_init(TASK_CRAFT_TEST);
             craft_test_phase = 1;
             break;
         }
         if ((event_grp23.w & 0x4000) != 0 && arg == 0x60) {
-            task_clear_flags(0x12, 1);
+            task_clear_flags(TASK_CRAFT_TEST, 1);
             call_state_post_disp();
-            task_signal(0x11, 0x2000);
-            task_clear_byte6(0x12, 2);
+            task_signal(TASK_MENU, 0x2000);
+            task_clear_byte6(TASK_CRAFT_TEST, 2);
             craft_test_phase = 0;
             return 0;
         }
@@ -148,36 +140,36 @@ int craft_co_answer_test_task(uint16_t arg)
             break;
         case 1:
             if ((event_grp0.w & 0x40) != 0) {
-                task_signal(0xd, 1);
-                task_or_byte6(0x12, 2);
+                task_signal(TASK_RELAY_SEQ_A, 1);
+                task_or_byte6(TASK_CRAFT_TEST, 2);
             }
             if ((event_grp0.w & 0x20) != 0) {
                 port40_clear_bits_0_2();
-                task_signal(0x11, 0x2000);
+                task_signal(TASK_MENU, 0x2000);
                 craft_test_phase = 0;
             }
             if ((event_grp0.b.line_call_status_flags & 2) != 0) {
-                task_set_flags(0x12, 1, 0x32);
-                task_clear_byte6(0x12, 2);
+                task_set_flags(TASK_CRAFT_TEST, 1, 0x32);
+                task_clear_byte6(TASK_CRAFT_TEST, 2);
                 craft_test_phase = 2;
             }
             break;
         case 2:
             if ((event_grp0.b.ctl_events & 1) != 0) {
                 craft_test_phase = 3;
-                task_set_flags(0x12, 1, 0xbb8);
+                task_set_flags(TASK_CRAFT_TEST, 1, 0xbb8);
             }
             break;
         case 3:
             if ((event_grp23.w & 0x4000) != 0 && (arg == 0x68 || arg == 0x6a)) {
-                task_signal(0xe, 1);
-                task_clear_flags(0x12, 1);
-                task_signal(0x11, 0x1000);
+                task_signal(TASK_RELAY_SEQ_B, 1);
+                task_clear_flags(TASK_CRAFT_TEST, 1);
+                task_signal(TASK_MENU, 0x1000);
                 craft_test_phase = 0;
             }
             if ((event_grp0.b.ctl_events & 1) != 0) {
-                task_signal(0xe, 1);
-                task_signal(0x11, 0x2000);
+                task_signal(TASK_RELAY_SEQ_B, 1);
+                task_signal(TASK_MENU, 0x2000);
                 craft_test_phase = 0;
             }
             break;

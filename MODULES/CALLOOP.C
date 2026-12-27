@@ -1,53 +1,33 @@
 /* CALLOOP.C -- Call input event loop.
- * Window 27, logical 5000-54F6; 1 C function(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
 
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "CALL.H"
-#include "CRAFT.H"
 #include "CALSTATE.H"
 #include "APDSESS.H"
 #include "CALCHALW.H"
 #include "AUXDEV.H"
+#include "BUFRING.H"
 #include "CALCDRPF.H"
 #include "CALEVENT.H"
-#include "CALLOOP.H"
 #include "CRFMENU.H"
 #include "KIPC.H"
 #include "KSCHED.H"
 #include "KTIME.H"
 #include "LRCSTATE.H"
 #include "PERTXQ.H"
+#include "SIOCSIO.H"
 #include "TMRSLOT.H"
 #include "UIMODE.H"
-/* prototypes from BUFRING.H, SIOCSIO.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void call_input_pending_dec(void);   /* hand asm, ASM/SIOCSI_4.ASI */
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
-
-extern uint16_t ringbuf_pop_byte(uint8_t *buf);
-extern void sig929d_set_bits(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
 uint16_t call_input_event_loop(void);
@@ -68,12 +48,12 @@ uint16_t call_input_event_loop(void)
                     craft_session_active = 0;
                     if (periph_main_event_flags & 2) {
                         periph_main_event_flags = 0x10;
-                        timer_slot_start(0x0b, 0x200, 0x108, 5, 0, 0);
-                        sig929d_set_bits(0x0b, 2);
+                        timer_slot_start(TASK_PERIPH_MAIN, 0x200, 0x108, 5, 0, 0);
+                        sig929d_set_bits(TASK_PERIPH_MAIN, 2);
                     }
                 } else if (c == 0x62 || c == 0x6e) {
                     craft_session_active = 1;
-                    if (aux_dev_bit1_test()) {
+                    if (ui_dial_flag1_test()) {
                         call_acct_poll_count = call_acct_poll_count + 1;
                         if (aux_dev_capture_armed_flag != 0 || call_aux_stage == 1 || call_aux_stage == 2 || call_acct_poll_count > 10) {
                             aux_dev_shutdown_clear_bufs();
@@ -94,8 +74,8 @@ uint16_t call_input_event_loop(void)
                         key_event_disp_by_code(c);
                     } else if (craft_session_active == 1) {
                         call_charge_tmr_key_fsm(t);
-                        context_push(9, 1, t);
-                        task_signal(0x18, 0x10);
+                        context_push(TASK_CALL_STATE, 1, t);
+                        task_signal(TASK_CALL_TONE, 0x10);
                     }
                     break;
                 case 0x40: case 0x42: case 0x44: case 0x46: case 0x48: case 0x4a:
@@ -104,7 +84,7 @@ uint16_t call_input_event_loop(void)
                     if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) || craft_session_active == 0) {
                         key_event_disp_by_code(c);
                     } else if (craft_session_active == 1) {
-                        context_push(9, 2, t - 1);
+                        context_push(TASK_CALL_STATE, 2, t - 1);
                     }
                     break;
                 case 0x54:
@@ -132,7 +112,7 @@ uint16_t call_input_event_loop(void)
                         if (craft_session_active == 0)
                             key_event_disp_by_code(c);
                         ui_screen_poll_dispatch();
-                        if (aux_dev_bit1_test() && call_state == 0x0d) {
+                        if (ui_dial_flag1_test() && call_state == 0x0d) {
                             call_acct_poll_count = call_acct_poll_count + 1;
                             if (call_acct_poll_count > 10) {
                                 aux_dev_shutdown_clear_bufs();
@@ -173,7 +153,7 @@ uint16_t call_input_event_loop(void)
                     } else {
                         if (craft_session_active == 0)
                             key_event_disp_by_code(c);
-                        context_push(0x18, 8, 0);
+                        context_push(TASK_CALL_TONE, 8, 0);
                     }
                     break;
                 case 0x66:
@@ -182,7 +162,7 @@ uint16_t call_input_event_loop(void)
                     } else {
                         if (craft_session_active == 0)
                             key_event_disp_by_code(c);
-                        context_push(0x18, 8, 1);
+                        context_push(TASK_CALL_TONE, 8, 1);
                     }
                     break;
                 case 0x68:
@@ -192,7 +172,7 @@ uint16_t call_input_event_loop(void)
                         if (craft_session_active == 0)
                             key_event_disp_by_code(c);
                         if (apdu_op_ret_0_stub_c() == 0 && call_event_hold_flag == 0)
-                            context_push(0x18, 8, 2);
+                            context_push(TASK_CALL_TONE, 8, 2);
                     }
                     break;
                 case 0x6a:
@@ -202,7 +182,7 @@ uint16_t call_input_event_loop(void)
                         if (craft_session_active == 0)
                             key_event_disp_by_code(c);
                         if (call_event_hold_flag == 0)
-                            context_push(0x18, 8, 2);
+                            context_push(TASK_CALL_TONE, 8, 2);
                         if (apdu_op_ret_0_stub_c()) {
                         }
                     }

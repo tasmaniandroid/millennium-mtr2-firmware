@@ -1,31 +1,21 @@
 /* CALSHOW.C -- Call status display select/show variants, lrec current id thunk.
- * Window 33, logical 5E11-60D2; 10 C function(s).
+ * 10 C function(s).
  */
 #include "TYPES.H"
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
 #include "HW.H"
-#include "UI.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CFGBIT.H"
-#include "CALTEST.H"
+#include "RNGCHK.H"
 #include "HWPORTC3.H"
 #include "CALSHOW.H"
 #include "RATTARIF.H"
@@ -36,12 +26,6 @@
 extern uint32_t cardslot_time_ref_get(void);
 extern uint8_t lrec_cur_id_if_source_is_1(void);
 extern void ui_call_charge_disp_update(uint8_t key);
-
-
-
-
-
-
 
 struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 
@@ -127,7 +111,7 @@ void call_stat_via_tariff_lkup(uint8_t a, uint8_t b)
         else
             ui_state_set_ex(0x16, 0);
         if (b)
-            task_signal(0x1f, 0x10);
+            task_signal(TASK_RATE_MSG, 0x10);
     }
 }
 
@@ -164,7 +148,7 @@ void coin_escrow_event_handler(uint8_t ev)
         if (!slot_find_first_active() || is_dial_mode_8() || call_flag_9463_bit0_test() ||
             call_mode_flags_bits4_5_any() || !check_a8b2_negative()) {
             if (cfg_aac7_bits12_test())
-                task_signal(0x1f, 0x10);
+                task_signal(TASK_RATE_MSG, 0x10);
             else
                 ui_idle_status_refresh(0);
         }
@@ -179,7 +163,7 @@ void coin_escrow_event_handler(uint8_t ev)
                     ui_call_charge_disp_update(0x2a);
             } else if (call_phase == 3) {
                 ui_state_set_ex(0x2a, 5);
-                task_or_byte6(0x13, 1);
+                task_or_byte6(TASK_UI, 1);
             }
         }
     }

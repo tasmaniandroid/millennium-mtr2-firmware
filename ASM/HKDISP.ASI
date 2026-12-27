@@ -1,4 +1,5 @@
 ; HKDISP.ASI: b03_gap_5587 @ 03:5587 (200 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _B03_GAP_5587::
 	ld	a,(_ram_u8_c236)
 	cp	a,1h
@@ -82,7 +83,7 @@ L085ff:
 	ld	(_ram_u8_c236),a
 	ld	a,4h
 	ld	(_b4e_event_flag_c23d),a
-	ld	l,29h
+	ld	l,TASK_PCHAN_B_EVENT
 	ld	de,2h
 	call	_task_post_evt_nodata
 	ret

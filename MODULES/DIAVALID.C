@@ -1,47 +1,18 @@
 /* DIAVALID.C -- Dial-string char validate, nibble decode/copy, node init/clear.
- * Window 51, logical 64FD-79AB; 14 C function(s), 2 assembly routine(s).
+ * 14 C function(s), 2 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CALL.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "CALACT.H"
-#include "CALSLOT.H"
-#include "DIAPARSE.H"
-#include "DIGPACK.H"
-#include "EVTMORE.H"
-#include "KIPC.H"
-#include "MSGQ.H"
-#include "PERTXQ.H"
-#include "RATMSG.H"
-#include "VFDDRV.H"
-/* prototypes from DIAVALID.H, FARFETCH.H, UIDISP.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern uint8_t dialstr_check_and_flag(uint16_t fl, const uint8_t *str);
-extern uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str);
-extern uint8_t dialstr_input_event_encode(uint16_t fl, const uint8_t *str);
-extern uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg);
-
-
 
 struct sm_rec {                     /* *sm_cba5 */
     uint8_t  reply_task;    /* +0 */
@@ -56,22 +27,30 @@ struct sm_rec {                     /* *sm_cba5 */
     uint8_t  tx_10[3];      /* +10  [1],[2] -> 9262/9263 */
 };
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "CALACT.H"
+#include "CALTONE.H"
+#include "DIAPARSE.H"
+#include "DIGPACK.H"
+#include "KIPC.H"
+#include "MSGQ.H"
+#include "PERTXQ.H"
+#include "RATMSG.H"
+#include "VFDDRV.H"
+/* prototypes from DIAVALID.H, FARFETCH.H, UIDISP.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint8_t dialstr_check_and_flag(uint16_t fl, const uint8_t *str);
+extern uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str);
+extern uint8_t dialstr_input_event_encode(uint16_t fl, const uint8_t *str);
+extern uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg);
 
-
-
-
-
-
-
-
+#include <STRING.H>   /* strlen: library calls */
 
 /* ---- functions this module calls ---- */
 extern void dial_class_match_route(const uint8_t *digits, match_result_t *res);
 extern void display_text_line_ab08_tbl(uint8_t half);
 extern void entry_fetch();
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void *memset_alt(void *dst, uint8_t val, uint16_t len);
-extern int  strlen();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 void dialstr_validate_chars(uint16_t fl, const uint8_t *str);
@@ -204,8 +183,8 @@ uint8_t dialstr_pattern_tbl_scan(const uint8_t *keys)
     uint8_t flags, pb, kb;                                  /* ix-9, ix-a, ix-b */
 
     flags = 0;
-    tbl = rom_special_tbl_3208;
-    for (e = 0; e < rom_special_cnt_3211; e++, tbl += 3) {
+    tbl = dial_special_tbl;
+    for (e = 0; e < dial_special_count; e++, tbl += 3) {
         k = keys; p = tbl;
         for (j = 0, p = tbl, k = keys; j < 3; ) {
             pb = *p; kb = *k;
@@ -281,7 +260,7 @@ r4:
     vfd_clear_screen();
     display_text_line_ab08_tbl(0);
     display_text_line_ab08_tbl(1);
-    task_set_flags(9, 1, ui_call_screen_word_src_b);
+    task_set_flags(TASK_CALL_STATE, 1, ui_call_screen_word_src_b);
     cdr_flags_9468 |= 4;
     result = 4;
 done:
@@ -302,7 +281,7 @@ uint8_t dialstr_input_event_encode(uint16_t fl, const uint8_t *str)
     dialstr_validate_chars(fl, str);
     if ((fl & 0x81) == 0x81) { result = 1; goto end; }
     if ((fl & 0x190) == 0) goto no_feed;
-    task_clear_flags(9, 1);
+    task_clear_flags(TASK_CALL_STATE, 1);
     dialstr_build_terminated(dial_digit_buf, &call_class_a, &cdr_flags_9468);
     if (call_class_a.status == 1) {
         call_class_a.status = 1;
@@ -311,7 +290,7 @@ uint8_t dialstr_input_event_encode(uint16_t fl, const uint8_t *str)
     }
     if (call_class_a.status == 2) {
         if ((cdr_flags_9468 & 0x30) == 0x30) {
-            task_set_flags(9, 1, dial_length_limit_a598);          /* func 0x0609 */
+            task_set_flags(TASK_CALL_STATE, 1, dial_length_limit_a598);          /* func 0x0609 */
             cdr_flags_9468 |= 8;
             result = 4;
         } else result = 2;
@@ -418,7 +397,7 @@ uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str)
         if (fl & 0x10) route_dig_merge_flags(str, 3);
         else           route_dig_merge_flags(str, 1);
     }
-    task_clear_flags(9, 1);
+    task_clear_flags(TASK_CALL_STATE, 1);
     if (fl & 0x1D0) {
         if ((fl & 0x80) || call_digits_fed_count == 0)
             dialstr_node_init(&call_class_a, 1);
@@ -433,18 +412,18 @@ uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str)
                 if (!(call_class_a.flags & 0x20) || dial_parse_result == 3 || (dial_match_flags & 0x10)) {
                     result = dialstr_parse_from_buf();
                 } else if (call_class_a.flags & 0x20) {
-                    task_set_flags(9, 1, dialstr_task_timeout);
+                    task_set_flags(TASK_CALL_STATE, 1, dialstr_task_timeout);
                     result = 4;
                     dial_match_flags |= 4;
                 } else {
-                    task_set_flags(9, 1, dial_length_limit_a598);
+                    task_set_flags(TASK_CALL_STATE, 1, dial_length_limit_a598);
                     result = 4;
                     dial_match_flags |= 4;
                 }
                 break;
             case 2:
                 if (dial_parse_result == 4) {
-                    task_set_flags(9, 1, dial_length_limit_a598);
+                    task_set_flags(TASK_CALL_STATE, 1, dial_length_limit_a598);
                     dial_match_flags |= 4;
                     result = 4;
                 } else if (dial_parse_result == 3) result = 1;
@@ -480,7 +459,7 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
             route_dig_merge_flags(arg, 1);
     }
     if ((flags & 0x1d0) != 0) {
-        task_clear_flags(9, 1);
+        task_clear_flags(TASK_CALL_STATE, 1);
         flags &= 0xfffe;
         if ((flags & 0x80) != 0 || call_digits_fed_count == 0)
             dialstr_node_init((uint8_t *)&call_class_a, 0);
@@ -524,7 +503,7 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
         case 2:
             if (call_class_a.status == 1) {
                 if ((call_class_a.flags & 0x20) != 0 && (call_flags_9466 & 4) == 0) {
-                    task_set_flags(9, 1, dialstr_task_timeout);
+                    task_set_flags(TASK_CALL_STATE, 1, dialstr_task_timeout);
                     ret = 4;
                 } else {
                     call_release();
@@ -548,7 +527,7 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
         case 4:
             if (call_class_a.status == 1) {
                 if ((call_class_a.flags & 0x20) != 0 && (call_flags_9466 & 4) == 0) {
-                    task_set_flags(9, 1, dialstr_task_timeout);
+                    task_set_flags(TASK_CALL_STATE, 1, dialstr_task_timeout);
                     ret = 4;
                 } else {
                     call_release();
@@ -556,7 +535,7 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
                     break;
                 }
             } else {
-                task_set_flags(9, 1, dial_length_limit_a598);
+                task_set_flags(TASK_CALL_STATE, 1, dial_length_limit_a598);
             }
             dial_match_flags |= 4;
             break;
@@ -579,26 +558,19 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
     return ret;
 }
 
-/* ---- CONST-pool tables owned by this module (CONSTPL plan B, step4_link.md): segment CONST, pool order =
- * link order of the owners' CONST contributions */
-#pragma SEG(DATA,DATA)
+/* ---- CONST-pool tables owned by this module (resident CONST segment; pool order = link order of the owners) */
+#pragma SEG(DATA,CONST)
 #pragma SEG(CONST,CONST)
-#ifndef W16
-#define W16(v) ((v) & 0xff), (((v) >> 8) & 0xff)
-#endif
-#ifndef W32
-#define W32(v) ((v) & 0xff), (((v) >> 8) & 0xff), (((v) >> 16) & 0xff), (((v) >> 24) & 0xff)
-#endif
-/* 3208-3210 (9 B) 9 B, 3 B/entry */
-#pragma SEG(DATA,CONST)
-const uint8_t rom_special_tbl_3208[9] = {
-    0x0b, 0x11, 0x00, 0x0b, 0x11, 0x11, 0x00, 0x00, 0x00   /* 3208 ......... */
+/* ==================================================================================================================
+ * @section TAIL 51  3208-3211  tail table(s) of the module holding dialstr_pattern_tbl_scan (window 51); 2.12 owner 51
+ * ================================================================================================================== */
+/* 3208-3210 (9 B) 3 x 3-byte special dial patterns (51 dialstr_pattern_tbl_scan); 2.12 2ec5 */
+const uint8_t dial_special_tbl[9] = {
+    0x0b, 0x11, 0x00,   /* 3208 ... */
+    0x0b, 0x11, 0x11,   /* 320b ... */
+    0x00, 0x00, 0x00    /* 320e ... */
 };
-#pragma SEG(DATA,DATA)
 
-/* 3211-3211 (1 B) 1 B = 3 */
-/* rom_special_cnt_3211: retyped to its users' type (bytes unchanged) */
-#pragma SEG(DATA,CONST)
-const uint8_t rom_special_cnt_3211 = 0x03;
+/* 3211-3211 (1 B) entry count of dial_special_tbl (51 dialstr_pattern_tbl_scan); 2.12 2ece */
+const uint8_t dial_special_count = 3;
 #pragma SEG(DATA,DATA)
-

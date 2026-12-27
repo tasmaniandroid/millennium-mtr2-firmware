@@ -1,5 +1,5 @@
 /* EVTFLAG.C -- Event flags: set/clear/counted update, startup counters, RTC time sync apply.
- * Window 06, logical 5000-5B77; 8 C function(s).
+ * 8 C function(s).
  */
 #include "TYPES.H"
 
@@ -13,36 +13,26 @@ extern void line_event_menu_notify(uint8_t on);
 extern uint8_t * ncc_queue_find_free_slot(struct ncc_queue_desc *q);
 extern void ncc_queue_slot_finalize(struct ncc_queue_desc *q, struct ncc_qslot *s, uint16_t *clr);
 extern void call_class_idx_get(uint8_t *p);
-extern uint8_t aux_dev_ready_test();
+extern uint8_t ui_dial_flag012_test();
 extern uint8_t ctl_table_scan_hij_flags();
 extern void ring_entry_rec_tail_write();
 extern void ring_entry_guard_write();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
 #include "NCCQDESC.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "AUXDEV.H"
 #include "CALACCT.H"
 #include "EVTFLAG.H"
@@ -58,28 +48,11 @@ extern void clock_adjust_and_reschedule(uint32_t *delta, uint8_t flag);
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern uint16_t timer_cancel(uint16_t id_sel, uint16_t key, uint16_t cls);
 
-
-
-
-
-
 #include <STRING.H>
-
 
 struct ptab;
 
-
-
-
-#define MP(a)  (*(uint8_t **)(a))
-
-
-
-
 struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
-
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -108,7 +81,7 @@ void rtc_time_sync_apply(uint16_t key, uint32_t *base)
         f = ui_cardslot_flags.w;
         clock_adjust_and_reschedule(&t, 0);
         if (!((uint8_t)f & 1))
-            task_signal(3, 0x10);
+            task_signal(TASK_STARTUP, 0x10);
         else
             startup_alarm_tmr_rearm();
     }
@@ -121,30 +94,30 @@ void startup_alarm_tmr_rearm(void)
     if (route_entry_pool.f.a80d_deadline[0] != 0 && (timer_event_flags & 0x80) == 0) {
         rtc_datetime_to_epoch(route_entry_pool.f.a80d_deadline, &deadline);
         if ((int32_t)dl_schedule_timer_arg.l <= (int32_t)deadline) {
-            timer_slot_start(1, 8, 0, (uint16_t)(uintptr_t)&deadline, 0, 0);
+            timer_slot_start(TASK_UPTIME, 8, 0, (uint16_t)(uintptr_t)&deadline, 0, 0);
             return;
         }
     }
-    timer_cancel(1, 8, 0xc000);
+    timer_cancel(TASK_UPTIME, 8, 0xc000);
 }
 
 void startup_event_cnt_update(void)
 {
     uint8_t b;
     uint8_t t[5];
-    if ((craft_session_active == 1 && (ring_flags.b.lo & 0x10)) || aux_dev_ready_test()) {
+    if ((craft_session_active == 1 && (ring_flags.b.lo & 0x10)) || ui_dial_flag012_test()) {
         if (ncc_dla_state_flags.b.lo & 8) {
-            if (MP(0xb2d8))
-                sched_locked_copy4_inc_u32(MP(0xb2d8) + 0x37, MP(0xb2d8));
+            if (rec_b2d8_hdr.p)
+                sched_locked_copy4_inc_u32(rec_b2d8_hdr.p + 0x37, rec_b2d8_hdr.p);
         }
-        if (MP(0xb2d6) && MP(0xb2d6) == (uint8_t *)&cdr_open_record_buf)
-            sched_locked_copy4_inc_u32(MP(0xb2d6) + 0x37, MP(0xb2d6));
+        if (rec_b2d6_hdr.p && rec_b2d6_hdr.p == (uint8_t *)&cdr_open_record_buf)
+            sched_locked_copy4_inc_u32(rec_b2d6_hdr.p + 0x37, rec_b2d6_hdr.p);
         if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) {
             call_tick_1s_countdown();
-            if (MP(0xb2d4)) {
-                sched_locked_copy4_inc_u32(MP(0xb2d4) + 1 + 0x45, MP(0xb2d4));
+            if (call_stats_record_ptr.p) {
+                sched_locked_copy4_inc_u32(call_stats_record_ptr.p + 1 + 0x45, call_stats_record_ptr.p);
                 if (call_state == 0x0d)
-                    sched_locked_copy4_inc_u32(MP(0xb2d4) + 1 + 0x41, MP(0xb2d4));
+                    sched_locked_copy4_inc_u32(call_stats_record_ptr.p + 1 + 0x41, call_stats_record_ptr.p);
             }
             if (index_image_valid && call_state == 0x0d) {
                 call_class_idx_get(&b);
@@ -162,13 +135,13 @@ void startup_event_cnt_update(void)
         if (hw_input_sense(2)) {
             if (!timer_hw_input_sense_level) {
                 timer_hw_input_sense_level = 1;
-                timer_slot_start(1, 2, (void *)0x108, hw_input2_timer_ticks, 0, 0);
+                timer_slot_start(TASK_UPTIME, 2, (void *)0x108, hw_input2_timer_ticks, 0, 0);
             }
         } else {
             if (timer_hw_input_sense_level) {
                 timer_hw_input_sense_level = 0;
                 ui_cardslot_flags.b.ncc_call_req_flags &= 0xdf;
-                timer_cancel(1, 2, 0xc000);
+                timer_cancel(TASK_UPTIME, 2, 0xc000);
                 event_flag_update(0x1c, 0, 0);
             }
             event_flag_update(0x1d, hw_input_sense(3), 0);
@@ -208,7 +181,7 @@ void event_flag_update(uint16_t code, uint8_t set, uint8_t extra)
                 if ((unsigned)ring_flags.b.craft_error_flags & 0x80)
                     return;
                 ring_flags.b.craft_error_flags = (uint8_t)((unsigned)ring_flags.b.craft_error_flags | 0x80);
-                timer_slot_start(1, 4, (const void *)0x0108, 0x0258, 0, 0);
+                timer_slot_start(TASK_UPTIME, 4, (const void *)0x0108, 0x0258, 0, 0);
                 line_event_menu_notify(0);
                 event_flag_clear(code, 0);
                 return;
@@ -221,7 +194,7 @@ void event_flag_update(uint16_t code, uint8_t set, uint8_t extra)
     } else {
         if (*p & mask) return;
         if (code == 0x198) {
-            timer_cancel(1, 4, 0xc000);
+            timer_cancel(TASK_UPTIME, 4, 0xc000);
             ring_flags.b.craft_error_flags = (uint8_t)((unsigned)ring_flags.b.craft_error_flags & 0xff7f);
             line_event_menu_notify(1);
         }
@@ -257,7 +230,7 @@ uint8_t event_flag_set_counted(uint16_t code, uint8_t flag)
             } else {
                 if (code == 0x101) {
                     if (!(old & mask))
-                        task_signal(0x11, 0x10);
+                        task_signal(TASK_MENU, 0x10);
                 }
                 return 3;
             }
@@ -276,7 +249,7 @@ uint8_t event_flag_set_counted(uint16_t code, uint8_t flag)
         }
         *p = *p | mask;
     }
-    for (q = (struct evrec *)0x9bf8; q < (struct evrec *)0x9c50; q = q + 1) {
+    for (q = (struct evrec *)&ring_big_buf[0xb0]; q < (struct evrec *)&ring_big_buf[0xb0] + 8; q = q + 1) {
         if (q->f & 0x80) {
             if (q->b[7] == idx)
                 return 1;
@@ -292,7 +265,7 @@ uint8_t event_flag_set_counted(uint16_t code, uint8_t flag)
             w |= 0x1000;
             craft_status_bytes.f.craft_status_flags_9843 |= 4;
         }
-        task_signal(8, w);
+        task_signal(TASK_DLA, w);
     }
     if (!(q = ncc_queue_find_free_slot(ncc_alarm_queue.raw))) {
         if (!(ring_flags.b.craft_error_flags & 0x20))
@@ -333,7 +306,7 @@ void event_flag_clear(uint16_t code, uint8_t flag)
         stat_flags_update_by_op(2, code);
     } else if (code == 0x101 && (old & mask)) {
         extern void task_signal(uint8_t task, uint16_t bits);   /* resident 0723 */
-        task_signal(0x11, 0x20);
+        task_signal(TASK_MENU, 0x20);
     }
 
     p = ((uint8_t *)&boot_state_tab_copy_c.ev_reported + bi);

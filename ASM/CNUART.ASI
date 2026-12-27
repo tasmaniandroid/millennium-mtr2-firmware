@@ -1,4 +1,5 @@
 ; CNUART.ASI: coin_uart_rx_event_post @ 03:695a (45 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _COIN_UART_RX_EVENT_POST::
 	ld	d,a
 	in0	e,(0e0h)
@@ -9,17 +10,17 @@ _COIN_UART_RX_EVENT_POST::
 	call	_ringbuf_push_byte
 	or	a,a
 	jr	nz,L0997e
-	ld	l,1bh
+	ld	l,TASK_PERIPH_POLL
 	ld	de,100h
 	call	_task_post_evt_nodata
 	ret
 L09975:
-	ld	l,1bh
+	ld	l,TASK_PERIPH_POLL
 	ld	de,200h
 	call	_task_post_evt_nodata
 	ret
 L0997e:
-	ld	l,1bh
+	ld	l,TASK_PERIPH_POLL
 	ld	de,400h
 	call	_task_post_evt_nodata
 	ret

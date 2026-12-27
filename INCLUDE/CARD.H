@@ -4,6 +4,7 @@
 
 #include "TYPES.H"
 #include "CARDSLOT.H"
+#include "CONST_TA.H"
 
 /* constants moved from bank_5a.c for the allocator extractor */
 #define SLOT_STRIDE 5
@@ -47,15 +48,11 @@ extern const uint8_t  card_inv_tab_607f[256];   /* 607f: ~bitreverse(b) (verifie
 #define SW_BAD_CHECK    0x9304u
 #define SW_NOT_OWNED    0xFFF3u   /* precheck failed: slot not owned / no card */
 #define SW_NOT_OWNED_D3 0xFFF2u
-#define SW_PENDING      0xFF06u   /* completes later through card_op_cb = card_op_done_cb */
+#define SW_PENDING      0xFF06u   /* completes later through card_op_cb = card_op_done_cb_b6f */
 /* request frame (iso7816.c): [0]=id [1]=class [2]=mode [3..4]=len LE [5]=CLA [6]=INS [7]=P1 [8]=P2
  * [9]=P3 [10..]=data. addr = (P1 << 8) | P2 (the firmware reads the u16 and byte-swaps it). */
 #define REQ_LEN(r)   ((uint16_t)((r)[3] | ((r)[4] << 8)))
 #define REQ_ADDR(r)  ((uint16_t)(((r)[7] << 8) | (r)[8]))
-
-/* ---- ROM tables (resident region, bank 0) --------------------------------------------------------- */
-extern const uint16_t card_unit_weight[5];  /* 2f56: {512,128,32,8,1}  (units represented by one pair/bit)*/
-extern const uint8_t  card_mult_lut[4];     /* 2f60: {1,5,10,25} */
 
 #define PCB_S      0xC0
 #define PCB_R      0x80
@@ -92,7 +89,6 @@ extern const uint8_t  card_mult_lut[4];     /* 2f60: {1,5,10,25} */
 #define CFG_FLAG_CRC  0x02
 #define CFG_FLAG_IFS  0x04
 extern const uint8_t      card_inverse_tab[256];/* bank_5d:5caa  bit-reverse + complement for inverse convention */
-extern const uint16_t     card_handler_table[]; /* 321c: word table of slot event handlers (contents not in bank_5d) */
 
 /* ---- helpers in other banks (mid-function entry points have no firmware symbol) ---- */
 
@@ -151,8 +147,5 @@ extern const uint32_t des_sp_5400[64];
 extern const uint32_t des_sp_5500[64];
 extern const uint32_t des_sp_5600[64];
 extern const uint32_t des_sp_5700[64];
-extern uint16_t des_xor_tbl_31f8[8];
-
-
 
 #endif

@@ -1,5 +1,5 @@
 /* CALACT.C -- Call release, carrier-code resolve, enter-active and state 3/11 entry.
- * Window 27, logical 67E3-6E01; 9 C function(s).
+ * 9 C function(s).
  */
 #include "TYPES.H"
 
@@ -26,28 +26,15 @@ extern uint8_t call_enter_state3_943f_bit1();
 extern uint8_t call_forced_idle_signal();
 extern void call_phase_update_by_event();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "CALL.H"
 #include "AUXDEV.H"
 #include "CALACT.H"
 #include "CALDIAL.H"
@@ -68,17 +55,13 @@ extern void call_phase_update_by_event();
    their functions with the shape its ROM code was compiled against) */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
+#include <STRING.H>   /* memcpy, memset: library calls */
 
 /* ---- functions this module calls ---- */
 
 extern void call_state_step(uint16_t mode);
 extern void dial_class_match_route(uint16_t dst, uint16_t src);
 extern void entry_fetch(uint8_t *buf, uint16_t v);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void periph_txq_put_char(uint8_t code);
 extern void task_signal_alt(uint16_t a, uint16_t b);
 extern void task_signal_grp(uint16_t a, uint16_t b);
@@ -103,7 +86,7 @@ void call_release(void)
         call_hold_pending_flag = 0;
         if (!ui_dial_flag0_test())
             periph_txq_put_char(0x2e);
-        task_signal(0x10, 0x20);
+        task_signal(TASK_UI_CALL_SCREEN, 0x20);
         return;
     }
     periph_txq_put_char(0x2d);                      /* 43f0(0x2d) */
@@ -257,7 +240,7 @@ void call_enter_state_3_or_11(void)
         dla_handoff_try_idle_check(1);
         call_state = 0x11;
     } else {
-        task_signal_alt(0x10, 0x10);
+        task_signal_alt(TASK_UI_CALL_SCREEN, 0x10);
         call_state = 3;
     }
 }
@@ -276,7 +259,7 @@ void call_route_dispatch(void)
         }
     }
     if (call_mode_9465_select() == 0) {
-        task_signal(0x10, 0x18);
+        task_signal(TASK_UI_CALL_SCREEN, 0x18);
         call_state = 3;
     } else if (call_phase == 1 && dial_pack_state_9582 == 2) {
         if ((call_flags_a & 8) && call_alloc_wrapper())
@@ -313,7 +296,7 @@ void call_27_route_by_rate_mode(void)
 void call_setup_commit_and_route(void)
 {
     if (cdr_list_ring.f.stored.s >= cdr_list_ring.f.capacity.s) {
-        task_signal_grp(0x10, 0x8000);
+        task_signal_grp(TASK_UI_CALL_SCREEN, 0x8000);
         call_state = 0x11;
         return;
     }
@@ -323,7 +306,7 @@ void call_setup_commit_and_route(void)
     if ((ui_cardslot_flags.b.lo & 1) && dial_class_variant == 0
         && call_cfg_flag_by_coinbox() == 0 && !(call_flags_a & 8) && call_setup_compare(0x10) != 0) {
         if (call_dial_flags_aab9 & 0x40) {
-            task_signal_alt(0x1c, 0x400);
+            task_signal_alt(TASK_CALL_UI_EVENTS, 0x400);
         } else {
             if ((call_class_a.type & 0x0f) == 8)
                 call_state_step(3);

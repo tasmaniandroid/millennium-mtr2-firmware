@@ -1,30 +1,17 @@
 /* DSCPOOL.C -- Descriptor pool: templates, find slot, acquire/lookup/mark used; descriptor pool expire sweep. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 3f, logical 5F6F-710F; 19 C function(s).
+ * 19 C function(s).
  */
 #include "TYPES.H"
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CDR.H"
-
-
-
-#include "CPUZ180.H"
 #include "BLKQUEUE.H"
 #include "DSCPOOL.H"
 /* prototypes from EVTLOG.H, KIPC.H, KTIME.H, which this module does not include (it declares one of
@@ -33,31 +20,9 @@ extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDEN
 extern uint16_t tick_get(void);   /* hand asm, RESIDENT/KTIME.ASM */
 extern void wdog_strobe(void);   /* hand asm, RESIDENT/KTIME.ASM */
 
-
-
-
-
-
-
-
-
-
-
-
-
 struct o3f_ce2 { uint8_t pinned; uint8_t id; o3f_s20 img; };
 
-
-
-
-
-
-
-
-
 #define desc_backing_addr(id) (phys_base_ram + (uint32_t)(uintptr_t)&((struct desc *)0x8000U)[id])
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -320,8 +285,8 @@ void desc_pool_init_all(void)
     desc_pool_lock = 0;
     b42_busy = 0;
     desc_sweep_cursor = 0;
-    task_clear_flags(0x32, 1);
-    task_set_flags(0x32, 1, desc_sweep_period);
+    task_clear_flags(TASK_DESC_POOL, 1);
+    task_set_flags(TASK_DESC_POOL, 1, desc_sweep_period);
 }
 
 uint8_t desc_lookup_valid_restamp(uint8_t cls, struct desc_handle *h)
@@ -489,6 +454,6 @@ uint16_t desc_pool_expire_sweep(void)
         }
     }
     if (desc_sweep_cursor > 99) desc_sweep_cursor = 0;
-    task_set_flags(0x32, 1, desc_sweep_period);
+    task_set_flags(TASK_DESC_POOL, 1, desc_sweep_period);
     return 0;
 }

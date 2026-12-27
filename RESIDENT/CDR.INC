@@ -9,5 +9,3 @@ _X1c5	.equ	001c5h	; RAM/ROM address with no public label in RESIDENT\
 X1c7	.equ	001c7h	; RAM/ROM address with no public label in RESIDENT\
 	.public	_X1c7
 _X1c7	.equ	001c7h	; RAM/ROM address with no public label in RESIDENT\
-	.public	_secs_per_day
-_secs_per_day	.equ	0246dh	; item of the resident CONST pool with no defining object

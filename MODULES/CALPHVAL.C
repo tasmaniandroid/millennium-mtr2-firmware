@@ -1,35 +1,20 @@
 /* CALPHVAL.C -- Call phase nibble validate; call phase set from slot. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 3c, logical 54BD-5F49; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "PERIPH.H"
-#include "CDR.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-
-
-
-#include "CPUZ180.H"
 #include "AUXDEV.H"
 #include "CALCLIDX.H"
 #include "CALPHNRM.H"
@@ -40,48 +25,6 @@
 /* prototypes from RNGREC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void ring_entry_rec_tbl_write(uint8_t *p, uint8_t idx, uint8_t wr);
-
-
-
-
-
-
-
-
-
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */

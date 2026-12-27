@@ -1,60 +1,43 @@
 /* RNGREC.C -- Ring record write/read/validate/commit/flush.
- * Window 72, logical 5000-6C16; 19 C function(s).
+ * 19 C function(s).
  */
 
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
 #include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
 #include "NCCFRAME.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "NVSTORE.H"
 #include "GLOBALS.H"
 #include "HW.H"
-#include "PERIPH.H"
-#include "EEPROM.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "KIPC.H"
 #include "KTIME.H"
 #include "NCCSESS.H"
 #include "OPCBUF.H"
 #include "PERLINK.H"
+#include "PERTXQ.H"
 #include "PRVTAB.H"
 #include "RNGREC.H"
-/* prototypes from HWBOOT.H, PERTXQ.H, TBLCOPY.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void error_report(uint16_t err);   /* hand asm, ASM/PERTXQ.ASI */
-extern void table_far_copy_dma_setup(uint32_t dst, uint32_t len);
-extern uint8_t *tbl_entry_find_by_key(uint8_t k);
-
-
-
 
 #include <STRING.H>
 
-
-
-#undef rhw_hdr
-
+/* prototypes from HWBOOT.H, TBLCOPY.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern void table_far_copy_dma_setup(uint32_t dst, uint32_t len);
+extern uint8_t *tbl_entry_find_by_key(uint8_t k);
 
 /* ---- functions this module calls ---- */
 extern void dma_block_copy_farmem(uint32_t, uint32_t, uint32_t);
 extern uint8_t get_install_mode(void);
-extern void periph_txq_put_char(uint16_t ch);
 
 /* ---- functions defined in this module ---- */
 uint16_t ring_poll_pending_flush(struct ring *r);
@@ -341,7 +324,7 @@ uint8_t ring_flush_all_entries(struct ring *r, uint8_t type)   /* 5daf */
                 if (ring_flags.b.lo & 0x20) {
                     r->err = 1;
                     ring_reset_desc_state(r);
-                    error_report_gated(tab_193e[type]);
+                    error_report_gated(audit_ring_err_codes[type]);
                 }
             } else if (!(ring_flags.b.lo & 0x20)) {
                 marker = 0x80;
@@ -451,7 +434,7 @@ uint8_t ring_append_record(uint8_t x, void *ring, uint16_t src, uint16_t len)   
         slot = ring_poll_pending_flush((struct ring *)ring);
         if (slot == 0) {
             if (x == 0) {
-                task_signal(8, 0x10);
+                task_signal(TASK_DLA, 0x10);
                 ret = 1;
             }
             error_report(0x9ab8 == (uint16_t)ring ? 0x3038 : 0x3039);

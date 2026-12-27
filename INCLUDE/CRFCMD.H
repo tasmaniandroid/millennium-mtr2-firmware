@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "CRAFT.H"
 
-uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out);
 void craft_op_cleanup_task_11(void);
 
 #endif

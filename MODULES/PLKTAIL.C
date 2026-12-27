@@ -1,5 +1,5 @@
 /* PLKTAIL.C -- Bank-4E tail: descriptor table, pointer pairs, banner, void/ret stubs and gap blocks.
- * Window 4e, logical 7205-731D; 13 C function(s).
+ * 13 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -11,53 +11,17 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "PCHANST.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
 #include "PCHAN.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
 #include "PCHBMAIN.H"
 #include "PLKTAIL.H"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void desc_pool_release(uint8_t cls, uint32_t *p);   /* declaration-only: forces the ROM far-call stub (ORDER group) */

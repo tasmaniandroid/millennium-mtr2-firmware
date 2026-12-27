@@ -1,25 +1,18 @@
 /* PCHAMAIN.C -- Protocol channel A: status/inq/outq templates, ops thunks, sync and session handling.
- * Window 45, logical 5000-769C; 38 C function(s), 1 assembly routine(s).
+ * 38 C function(s), 1 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "PCHANST.H"
 #include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
 #include "PCHAN.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "BLKQUEUE.H"
 #include "BUFCHAIN.H"
@@ -29,31 +22,6 @@
    their functions with the shape its ROM code was compiled against) */
 extern void task_evt_clear_locked(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
-
-
-
-
-#include <STRING.H>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t bufchain_read_seq(uint8_t cls, uint32_t h, void *dst, uint16_t n);
@@ -1064,7 +1032,7 @@ uint8_t pchan_a_open_request(uint8_t a, uint8_t a2)
         return 1;
     }
     pchan_a.f.session_state = 0;
-    task_signal_alt(0x33, 1);
+    task_signal_alt(TASK_PCHAN_A, 1);
     return 2;
 }
 
@@ -1087,7 +1055,7 @@ uint8_t pchan_a_close_request(uint8_t arg1)
         return 0;
     }
     if (arg1 == 0) {
-        task_signal_alt(0x33, 2);
+        task_signal_alt(TASK_PCHAN_A, 2);
         return 2;
     }
     if (arg1 > 1)

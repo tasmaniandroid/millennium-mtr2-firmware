@@ -1,5 +1,5 @@
 /* HKDISP.C -- ASCI1 ISR hook dispatch, hook call/countdown, hook table reset default.
- * Window 03, logical 5587-6008; 1 C function(s), 9 assembly routine(s).
+ * 1 C function(s), 9 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -16,30 +16,14 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
 
-
-
-
-
-
-
-
-
-
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 /* ---- functions this module calls ---- */
 

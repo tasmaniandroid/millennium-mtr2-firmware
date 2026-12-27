@@ -1,5 +1,5 @@
 /* CALSTATE.C -- Call state dispatch/adjust/step, status query, state vars reset.
- * Window 27, logical 54F7-6018; 11 C function(s).
+ * 11 C function(s).
  */
 #include "TYPES.H"
 
@@ -25,29 +25,16 @@ extern void cardslot_clear_tsvalid_call();
 extern void lrec_mark_valid();
 extern uint8_t nibble_codes_to_chars();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "HW.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "CALL.H"
 #include "CALACCT.H"
 #include "CALDIGCP.H"
 #include "CALEVDSP.H"
@@ -74,22 +61,18 @@ extern uint8_t nibble_codes_to_chars();
 #include "UTLCONV.H"
 /* prototypes from AUXDEV.H, DIAVALID.H, DTMEVT.H, KIPC.H, PERTXQ.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
+extern void dtmf_sess_event_flags_hdlr(uint8_t f);
 extern void error_report(uint16_t err);   /* hand asm, ASM/PERTXQ.ASI */
 extern void task_block(uint16_t);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_or_flags4_locked(uint16_t a, uint16_t b);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
+#include <STRING.H>   /* memcpy, memset: library calls */
 
 /* ---- functions this module calls ---- */
 
 extern void dtmf_event_flags_update(uint16_t a);
-extern void dtmf_sess_event_flags_hdlr(uint16_t a);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void periph_txq_put_char(uint8_t code);
 extern void task_clear_flags(uint16_t a, uint16_t b);
 extern void task_evt_clear_locked(uint16_t t);
@@ -327,7 +310,7 @@ void call_session_buffers_clear(void)
     dial_pack_flags_9586 = 0;
     dial_class_variant = 0;
     card_slot_aux_byte = 0;
-    task_clear_flags(9, 2);
+    task_clear_flags(TASK_CALL_STATE, 2);
     call_period_timer_armed = 0;
     call_flags_9540 = 0;
     if (!(ui_cardslot_flags.b.lo & 8))
@@ -338,12 +321,12 @@ void call_session_buffers_clear(void)
 
 void call_reset_to_idle(void)
 {
-    task_clear_flags(0x20, 1);
+    task_clear_flags(TASK_CALL_INPUT_FLAGS, 1);
     if (call_aux_rdy_far_b24_codes()) {
         call_aux_display_update();
         return;
     }
-    task_clear_flags(0x13, 4);
+    task_clear_flags(TASK_UI, 4);
     call_session_buffers_clear();
     if (dla_handoff_flags & 2)
         goto L5c64;
@@ -365,8 +348,8 @@ void call_reset_to_idle(void)
     call_accounting_reset_full();
     swipe_reset_restart_dma();
     if (call_phase == 2 || call_phase == 1) {
-        task_or_byte6(9, 0x40);
-        task_or_byte6(0x1c, 0x40);
+        task_or_byte6(TASK_CALL_STATE, 0x40);
+        task_or_byte6(TASK_CALL_UI_EVENTS, 0x40);
         swipe_state_run_if_active();
         swipe_rx_set_enable();
     }
@@ -375,16 +358,16 @@ void call_reset_to_idle(void)
     ui_screen_state_init();
     call_state_vars_reset();
     call_flags_9466 = 0;
-    task_or_flags4_locked(9, 0x30);
-    task_evt_clear_locked(9);
+    task_or_flags4_locked(TASK_CALL_STATE, 0x30);
+    task_evt_clear_locked(TASK_CALL_STATE);
     return;
 L5bf0:
     if (call_state == 0x0f) {
         dla_handoff_flags |= 1;
         cdr_accum_fields_reset(7);
         call_tone_state = 1;
-        task_signal(0x0f, 1);
-        task_or_byte6(9, 2);
+        task_signal(TASK_RELAY_SEQ_C, 1);
+        task_or_byte6(TASK_CALL_STATE, 2);
         dtmf_event_flags_update(1);
         ui_screen_state_init();
         call_state = 0x10;
@@ -399,7 +382,7 @@ L5bf0:
     return;
 L5c64:
     if (call_state != 0x12) {
-        task_set_flags(9, 1, 0x1f4);
+        task_set_flags(TASK_CALL_STATE, 1, 0x1f4);
         call_state = 0x12;
         ui_screen_state_init();
     }
@@ -417,10 +400,10 @@ void call_enter_idle_reset(void)
     dtmf_sess_event_flags_hdlr(9);
     swipe_disable();
     memset(swipe_sample_buf, 0, 0xff);
-    task_flags_reset_clr_slots(9);
-    task_flags_reset_clr_slots(0x1c);
-    task_block(0x1c);
-    task_block(0x26);
+    task_flags_reset_clr_slots(TASK_CALL_STATE);
+    task_flags_reset_clr_slots(TASK_CALL_UI_EVENTS);
+    task_block(TASK_CALL_UI_EVENTS);
+    task_block(TASK_CALL_STATE_EVENT);
     line_event_notify(2);
     call_sub_state = 0;
 }
@@ -499,23 +482,23 @@ void call_event_dispatch_switch(uint8_t a)
     if (cdr_list_ring.f.stored.u != 0) {
         if (call_dispatch_timer_ticks_a != 0 && (call_mode_flags_9464 & 2) && (call_mode_9465 & 0x0f) > 2 &&
             call_mode_9465 != 0x2f && (call_mode_9465 & 0x0f) != 0x0b) {
-            p = timer_cancel_by_key(8, 0x4000, 0xc000);
+            p = timer_cancel_by_key(TASK_DLA, 0x4000, 0xc000);
             if (p == 0 || *(int32_t *)(p + 7) > dl_schedule_timer_arg.sl + call_dispatch_timer_ticks_a) {
-                timer_slot_start(8, 0x4000, 0x108, call_dispatch_timer_ticks_a, 0, 0);
+                timer_slot_start(TASK_DLA, 0x4000, 0x108, call_dispatch_timer_ticks_a, 0, 0);
                 craft_status_bytes.f.craft_status_flags_9843 |= 8;
                 ncc_cdr_pending_bits |= 1;
             }
         } else if (call_dispatch_timer_ticks_b != 0 && (call_mode_9465 & 0x0f) > 2 && call_mode_9465 != 0x2f &&
                    (call_mode_9465 & 0x0f) != 0x0b) {
-            p = timer_cancel_by_key(8, 0x4000, 0xc000);
+            p = timer_cancel_by_key(TASK_DLA, 0x4000, 0xc000);
             if (p == 0 || *(int32_t *)(p + 7) > dl_schedule_timer_arg.sl + call_dispatch_timer_ticks_b) {
-                timer_slot_start(8, 0x4000, 0x108, call_dispatch_timer_ticks_b, 0, 0);
+                timer_slot_start(TASK_DLA, 0x4000, 0x108, call_dispatch_timer_ticks_b, 0, 0);
                 craft_status_bytes.f.craft_status_flags_9843 |= 8;
                 ncc_cdr_pending_bits |= 2;
             }
         }
     } else {
-        timer_cancel(8, 0x4000, 0xc000);
+        timer_cancel(TASK_DLA, 0x4000, 0xc000);
     }
     cdr_close_record_commit(0);
     call_enter_idle_reset();

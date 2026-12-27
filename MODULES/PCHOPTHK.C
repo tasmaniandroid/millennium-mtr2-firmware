@@ -1,5 +1,5 @@
 /* PCHOPTHK.C -- Protocol-channel op thunks for channels A and B (open, get params, send queue, flush, close).
- * Window 42, logical 68DC-7979; 27 C function(s), 1 assembly routine(s).
+ * 27 C function(s), 1 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -15,67 +15,32 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "PERIPH.H"
 
-
-
-
-
-
-
-
 #ifdef BANK42_SRC_ALIASES
 
-
-
-
-
-
-
 #endif
-
-
-
 
 extern const b42_ftab_698f_ft b42_ftab_698f[];
 
 extern const struct b42_sess_t pchan_mgr_sess_tmpl;
 
-
 extern const b42_fn2_t b42_ftab_691f[];
-
-
-
 
 extern const b42_ftab_69bf_ft b42_ftab_69bf[];
 
-
 struct ctx_b42 { uint8_t *p1; uint16_t p2; struct t3_b42 x; struct t3_b42 y; };
-
-
 
 extern const b42_ftab_695f_ft b42_ftab_695f[];
 
-
 extern const b42_ftab_69ef_ft b42_ftab_69ef[];
-
 
 extern const b42_ftab_6a1f_ft b42_ftab_6a1f[];
 
@@ -106,7 +71,7 @@ extern void pchan_a_send_queue4(bufh_t *h);
 extern void pchan_b_send_queue4(bufh_t *h);
 
 extern uint8_t blkq_pop_head(uint8_t *ctl, uint8_t *tbl, uint8_t none);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
-void blkq_push_tail(uint8_t *ctl, uint8_t *tbl, uint8_t none, uint8_t id);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern void blkq_push_tail(uint8_t *ctl, uint8_t *tbl, uint8_t none, uint8_t id);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern uint8_t bufchain_write_seq(uint8_t cls, uint32_t h, const void *src, uint16_t n);
 extern uint32_t desc_pool_acquire(uint8_t cls);
 extern void desc_pool_release_alt(uint8_t cls, uint32_t *p);
@@ -152,6 +117,11 @@ const struct b42_sess_t pchan_mgr_sess_tmpl = { { 0x0f, 0x02, 0x03, 0x03, 0x00, 
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
+#include "BLKQUEUE.H"
+#include "SIODRV1.H"
+/* prototypes from PCHAMAIN.H, PCHBMAIN.H, PCHOPTHK.H, PERMSG.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint16_t periph_msg_transmit(void **msgp);
 void pchan_op_open_a_thunk(uint8_t a, uint8_t b) { pchan_a_open_request(a, b); }
 
 void pchan_op_open_b_thunk(uint8_t a, uint8_t b) { pchan_b_open_request(a, b); }
@@ -218,11 +188,6 @@ const b42_ftab_6a1f_ft b42_ftab_6a1f[2] = { (b42_ftab_6a1f_ft)pchan_op_send4_a_t
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-#include "BLKQUEUE.H"
-#include "SIODRV1.H"
-/* prototypes from PCHAMAIN.H, PCHBMAIN.H, PCHOPTHK.H, PERMSG.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern uint16_t periph_msg_transmit(void **msgp);
 void pchan_mgr_init_mode(uint8_t mode)
 {
     uint8_t i;

@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "CDR.H"
 
-uint16_t card_msg_task(void);
 uint16_t card_route_check_pair_state(uint8_t *msg);
 void dispatch_fail(void);
 uint8_t desc_state_invalid(void);

@@ -4,9 +4,6 @@
 
 #include "TYPES.H"
 
-/* ---- vfd glyph table (ROM) ---- */
-extern const uint8_t  vfd_glyph_tab[];       /* 2f1d: 0..15 hex digits, 0x10 = separator (inferred)         */
-
 /* constants moved from vfd.c for the allocator extractor */
 #define VFD_COLS   20            /* columns per row                                              */
 #define VFD_CLEAR  0x0c          /* clear-and-home command byte                                  */
@@ -35,7 +32,5 @@ extern uint8_t *tab_7a43[2];
 extern const char ui_msg_en_62d1[75][40];
 extern const char ui_msg_fr_6e89[75][40];
 extern const char ui_msg_fr_tail_7a41[2];
-
-
 
 #endif

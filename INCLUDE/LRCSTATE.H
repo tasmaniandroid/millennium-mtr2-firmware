@@ -9,7 +9,6 @@
 
 void cardslot_ack_or_clear(void *entry);
 uint16_t cardslot_copy_result_on_ok(void *buf, uint16_t result);
-int cardslot_event_handler(uint16_t unused);
 uint32_t cardslot_time_ref_get(void);
 uint8_t cardslot_tstamp_validate(uint32_t ts, uint8_t k);
 uint8_t lrc_latch_b_exceeds_limit(void);

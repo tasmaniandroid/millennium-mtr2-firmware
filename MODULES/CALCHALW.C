@@ -1,40 +1,23 @@
 /* CALCHALW.C -- Call charge-allowed state and charge tick.
- * Window 54, logical 58E6-5AC3; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "CDR.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALCHALW.H"
 #include "CDRREC.H"
 #include "DIGPACK.H"
 #include "KTIME.H"
 #include "NCCSESS.H"
 
-
-
-
-
-
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 extern uint8_t sum8_buf(uint8_t *p, uint16_t n);

@@ -1,27 +1,15 @@
 /* CALROUTE.C -- Call route translate/select/build dial string/finalise; call route rebuild string. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 2a, logical 6DCC-72CE; 8 C function(s).
+ * 8 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 #include "CALCLTBL.H"
 #include "CALDIAL.H"
 #include "CALDIGCP.H"
@@ -31,13 +19,10 @@
 #include "DIANUM.H"
 #include "DIAPARSE.H"
 
-
-
-
+#include <STRING.H>   /* memcpy, memset_alt: library calls */
 
 /* ---- functions this module calls ---- */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void *memset_alt(void *d, uint8_t v, uint16_t n);
 extern void packed_digits_append_bcd(void *dst, const void *src, uint16_t n);
 extern uint8_t route_select_by_rate_mode_alt(uint8_t t);
 
@@ -71,7 +56,7 @@ void call_route_translate(void)
             call_build_dial_string();
         }
     }
-    memset(cdr_field_946e, 0xee, 2);
+    memset_alt(cdr_field_946e, 0xee, 2);
     if (dial_class_entry_buf[0] == 1 && dial_class_entry_buf[1] == 0x0a) {
         if (dial_class_entry_buf[2] == 1)
             memcpy(buf, &dial_class_entry_buf[3], 4);
@@ -165,7 +150,7 @@ void call_build_dial_string(void)
     dst = buf;
     src = dial_class_entry_buf;
     carrier_code_nibbles.w = call_class_table_lookup(call_mode_sel_code);
-    memset(buf, 0, 0x34);
+    memset_alt(buf, 0, 0x34);
     if (call_mode_sel_code != 0xff) {
         if (call_mode_sel_code) {
             if (call_dial_marker_build(dst) == 0)
@@ -219,7 +204,7 @@ void call_route_rebuild_string(uint8_t sel)
 
     if (sel == 0xff)
         return;
-    memset(buf, 0, 0x34);
+    memset_alt(buf, 0, 0x34);
     if (call_dial_record_type_flag == 1)
         idx = 7;
     else

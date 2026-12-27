@@ -1,66 +1,60 @@
 /* HWBTSTAT.C -- Boot state-variable init (b06_boot_state_init, formerly gap 0x7a53).
- * Window 06, logical 7A53-7C21; 1 C function(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
 
+/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
+   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
+extern void dialstr_clear_state();
+extern void cmd_table_reset();
+extern void ret_stub_b06_7c4f();
+extern void ret_stub_b06_7c50();
+extern void board_io_latches_init();
+extern void coin_uart_state_init();
+extern void modem_regs_init_defaults();
+extern void periph_link_reset();
+extern void state_vars_init();
+extern void card_slots_init();
+extern void card_buffers_clear();
+extern void all_clear_pending_clear();
+extern void menu_disarm();
+
 #include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "NCCFRAME.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
-#include "UI.H"
-#include "Z180.H"
-#include "DIASTR.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CMDTAB.H"
-#include "HWBRDINI.H"
-#include "HWBRDRET.H"
-#include "MDMDEF.H"
-#include "PERLINK.H"
-#include "CNUINIT.H"
+#include "CNUART16.H"
 #include "CRDATR.H"
 #include "CRDSLOT.H"
-#include "SVMUI.H"
 #include "CRFMENU.H"
+#include "DIASTR.H"
+#include "HWBRDINI.H"
 #include "KTIME.H"
+#include "MDMDEF.H"
 #include "MDMREG.H"
+#include "PERLINK.H"
+#include "SVCMODE.H"
 #include "VFDDRV.H"
-
-
-
-
-
 
 #include <STRING.H>
 
-
 struct ptab;
 
-
-
-
-
-
-
-
 struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
-
-
-
 
 /* ---- functions this module calls ---- */
 
 extern void io_port_store_byte(int, int);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 void boot_state_init(void);
@@ -78,11 +72,11 @@ void boot_state_init(void)
     state_vars_init();
     modem_regs_init_defaults();
     wdog_strobe();
-    memset((void *)0xbaea, 0, 0x510);
-    *(uint16_t *)0xb9fd = 0xbaea;
-    for (src = rom_u8_29ac; *(uint16_t *)0xb9fd < 0xbffa; src += 8) {
-        memcpy((void *)*(uint16_t *)0xb9fd, src, 6);
-        *(uint16_t *)0xb9fd += 0x18;
+    memset(task_table, 0, TASK_COUNT * sizeof(Tcb));
+    cur_tcb = task_table;
+    for (src = (const uint8_t *)task_desc_table; cur_tcb < &task_table[TASK_COUNT]; src += 8) {
+        memcpy(cur_tcb, src, 6);
+        cur_tcb++;
     }
     boot_stage_flags = 0;
     ncc_dla_state_flags.w = 0;

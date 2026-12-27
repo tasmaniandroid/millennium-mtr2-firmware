@@ -1,54 +1,21 @@
 /* PLKABORT.C -- Link-layer abort by state (b4e_split_abort_by_state); bank-4E event handler (C00D). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 4e, logical 6E27-7204; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "PCHANST.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "PCHAN.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "Z180.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
 #include "HKDISP.H"
 #include "PCHBMAIN.H"
-#include "PLKABORT.H"
 #include "PLKTAIL.H"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void  b4e_stub_void_7300();   /* K&R: this module's ROM code passes default-promoted arguments */
@@ -157,7 +124,7 @@ uint16_t pchan_b_event_hdlr(void)
                 plink_reset_phase = 1;
             } else {
                 b4e_stub_void_72f5(0);
-                task_clear_flags(0x29, 1);
+                task_clear_flags(TASK_PCHAN_B_EVENT, 1);
                 plink_reset_phase = 0;
             }
         }
@@ -168,7 +135,7 @@ uint16_t pchan_b_event_hdlr(void)
                 task_set_flags_cur(1, 10);
                 plink_reset_phase = 2;
             } else {
-                task_clear_flags(0x29, 1);
+                task_clear_flags(TASK_PCHAN_B_EVENT, 1);
                 plink_reset_phase = 0;
             }
         }

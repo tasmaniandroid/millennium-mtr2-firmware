@@ -11,6 +11,7 @@
 ; Names: _far_bBB_TTTT = the linker's __bank_entry veneer for bank BB:TTTT.
 ;==============================================================================================
 	.z180
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 	.extern	_ncc_rx_timeout_reset_state
 	.extern	_line_signal_poll_p41_bit7
 	.extern	_line_signal_poll_p41_2c
@@ -162,7 +163,7 @@ L0595:
 	ld	(_asci1_b03_tx_cur),a
 	and	a
 	jr	nz,L05aa
-	ld	l,5h
+	ld	l,TASK_NCC_L2
 	ld	de,20h
 	call	_task_post_evt_nodata
 L05aa:

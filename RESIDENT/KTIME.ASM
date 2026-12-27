@@ -53,7 +53,12 @@ _desc_stamp_now::
 	pop	de
 	pop	de
 	jr	_crit_exit_keep_ix
-	; --- unreachable here, no direct call/jp to it anywhere in the ROM (dead entry or data; kept as ROM content) ---
+
+;----------------------------------------------------------------------------------------------
+; idle_task_entry  (09ach, 3 B)  task 0 (TASK_IDLE) handler: HL = 0, then falls into wdog_strobe; no code calls it,
+; its address is the entry word of task_desc_table[0] in the CONST pool
+;----------------------------------------------------------------------------------------------
+_idle_task_entry::
 	ld	hl,0h
 
 ;----------------------------------------------------------------------------------------------

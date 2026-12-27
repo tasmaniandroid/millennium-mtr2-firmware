@@ -1,42 +1,34 @@
 /* DTMSESS.C -- DTMF session init/poll/capture/teardown.
- * Window 30, logical 5000-5695; 7 C function(s).
+ * 7 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "CALL.H"
 
-
-#include "CPUZ180.H"
 #include "AUXDEV.H"
 #include "DIGPACK.H"
 #include "DTMSESS.H"
 #include "EVTFLAG.H"
 #include "HEAPTONE.H"
 #include "LINCTL.H"
+
+#include <STRING.H>
+
 /* prototypes from KIPC.H, PERTXQ.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void error_report(uint16_t err);   /* hand asm, ASM/PERTXQ.ASI */
+extern uint8_t periph_txq_put_char(uint8_t ch);
 extern void task_clear_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_flags_reset_clr_slots(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
@@ -45,23 +37,11 @@ extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand
 extern void task_set_flags_cur(uint8_t timer, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
 
-#undef Y
-
-#undef M
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
 extern void line_timeout_200tick_check_alt2(uint16_t a);
 extern uint8_t line_timeout_200tick_check(uint8_t flags);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t *memset_alt2(uint8_t *d, uint8_t c, uint16_t n);
 extern void periph_txq_put_byte_flag10(uint8_t ch);
-extern void periph_txq_put_char(uint8_t ch);
 extern void task_signal(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
@@ -86,7 +66,7 @@ uint8_t dtmf_sess_entry_init(uint8_t arg)
     }
     provision_param_9879 = ledger_aaca.b.lo;
     tone_param_9878 = ledger_aaca.b.hi;
-    task_signal(0xc, 0x8000);
+    task_signal(TASK_DTMF_SESS, 0x8000);
     return r;
 }
 
@@ -100,7 +80,7 @@ void dtmf_sess_teardown_if_st3(void)
         dla_handoff_status = 0;
         sess_state      = 0;
     }
-    task_flags_reset_clr_slots(0x0c);
+    task_flags_reset_clr_slots(TASK_DTMF_SESS);
 }
 
 uint16_t dtmf_sess_poll(uint8_t unused)
@@ -112,11 +92,11 @@ uint16_t dtmf_sess_poll(uint8_t unused)
             if (line_timeout_200tick_check(0x40)) {
                 p40_set_bits_0_1_2();
                 dla_handoff_status = 3;
-                task_set_flags(0x0c, 1, cfg_task_evt_flags_1);
+                task_set_flags(TASK_DTMF_SESS, 1, cfg_task_evt_flags_1);
                 slot_armed_mask = 0;
                 sess_state = 1;
                 if (ui_dial_flag0_test() && config_image.sig2 == CONFIG_SIG2_OK && cfg_dtmf_evt_flags != 0)
-                    task_set_flags(0x0c, 4, cfg_dtmf_evt_flags);
+                    task_set_flags(TASK_DTMF_SESS, 4, cfg_dtmf_evt_flags);
                 call_dial_stage_flags &= 0xFC;
             }
         } else {
@@ -128,7 +108,7 @@ uint16_t dtmf_sess_poll(uint8_t unused)
     case 1:
         if (event_grp0.b.ctl_events & 1) {
             slot_arm(0, 2, 0);
-            task_set_flags(0x0c, 2, 0x258);
+            task_set_flags(TASK_DTMF_SESS, 2, 0x258);
             sess_state = 2;
         }
         break;
@@ -145,7 +125,7 @@ uint16_t dtmf_sess_poll(uint8_t unused)
                     event_flag_update(0x22, 1, 0);
             }
         } else if (event_grp0.b.ctl_events & 1) {
-            task_clear_flags(0x0c, 2);
+            task_clear_flags(TASK_DTMF_SESS, 2);
             if (line_call_step_retry_limit != 0 && craft_session_active == 1)
                 line_call_step_counter = 0;
             if (config_image.sig2 == CONFIG_SIG2_OK)
@@ -165,20 +145,20 @@ uint16_t dtmf_sess_poll(uint8_t unused)
             if (event_grp0.b.ctl_events & 8) call_dial_stage_flags |= 1;
             periph_txq_put_char(0x3e);
             call_tone_state_b_set_flag(dial_class_entry_buf);
-            task_or_byte6(0x0c, 4);
+            task_or_byte6(TASK_DTMF_SESS, 4);
             slot_disarm(0xff);
             sess_state = 3;
         }
         break;
     case 3:
         if (event_grp0.b.line_call_status_flags & 4) {
-            task_clear_byte6(0x0c, 4);
+            task_clear_byte6(TASK_DTMF_SESS, 4);
             if (ui_dial_flag0_test() && config_image.sig2 == CONFIG_SIG2_OK && cfg_dtmf_evt_flags != 0) {
                 call_dial_stage_flags |= 2;
                 if ((event_grp0.b.ctl_events & 8) || (call_dial_stage_flags & 1))
                     dtmf_sess_signal_done();
                 else
-                    task_set_flags(0x0c, 4, 0);
+                    task_set_flags(TASK_DTMF_SESS, 4, 0);
             } else {
                 dtmf_sess_signal_done();
             }
@@ -214,7 +194,7 @@ void dtmf_sess_start_capture_a(void)
     }
     if (!loaded)
         dtmf_sess_start_capture_b();
-    task_or_byte6(0x0c, 4);
+    task_or_byte6(TASK_DTMF_SESS, 4);
     slot_disarm(0xff);
 }
 
@@ -261,7 +241,7 @@ void dtmf_sess_start_capture_b(void)
     }
 
     periph_txq_put_char(0x3e);                       /* start-of-dial marker */
-    task_or_byte6(0x0c, 4);
+    task_or_byte6(TASK_DTMF_SESS, 4);
     if (!ui_dial_flag0_test()) {                         /* normal path: emit every queued key code */
         for (i = 0; dial_class_entry_buf[i] != 0; i++)
             periph_txq_put_byte_flag10(dial_class_entry_buf[i]);

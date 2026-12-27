@@ -1,5 +1,5 @@
 /* CALPHNRM.C -- Call phase 9462 downgrade/normalise, wait timer, end-request post, timing begin, state 9462 handler.
- * Window 2d, logical 5000-6585; 23 C function(s).
+ * 23 C function(s).
  */
 #include "TYPES.H"
 
@@ -17,30 +17,23 @@ void call_wait_in_substate_23(void);
 extern void rate_adj_card_or_cls_apply();
 
 #include "TIMERREQ.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "NCCPROV.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALCDRPF.H"
 #include "CALCLTBL.H"
 #include "CALGATE.H"
 #include "CALPHNRM.H"
-#include "CALTEST.H"
 #include "CMDTAB.H"
 #include "KTIME.H"
 #include "LINEND.H"
@@ -52,6 +45,9 @@ extern void rate_adj_card_or_cls_apply();
 #include "TMRSLOT.H"
 #include "UISTATE.H"
 #include "VFDDRV.H"
+
+#include <STRING.H>
+
 /* prototypes from CDRREC.H, CDRRESET.H, KIPC.H, KUTIL.H, LRCSTATE.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern uint32_t cardslot_time_ref_get(void);
@@ -64,18 +60,12 @@ extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
-
 /* ---- functions this module calls ---- */
 
 extern void call_phase_epilogue_far(void);
 extern void  cdr_accum_fields_reset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void  cdr_close_record_commit();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void cur_tcb_clear_flags6_alt(uint8_t a);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void *memset_alt(void *d, uint8_t v, uint16_t n);
 extern uint8_t slot_find_first_active(void);
 extern uint8_t sum8_buf(uint8_t *p, uint16_t n);
@@ -133,7 +123,7 @@ void call_sub_state_norm_group(void)
         break;
     default:
         call_sub_state = 0;
-        task_or_byte6(9, 0x20);
+        task_or_byte6(TASK_CALL_STATE, 0x20);
         break;
     }
 }
@@ -153,8 +143,8 @@ uint8_t call_wait_event_retry_3x(void)
 
 uint8_t call_end_request_post(void)
 {
-    task_signal(9, 8);
-    task_signal(0x19, 8);
+    task_signal(TASK_CALL_STATE, 8);
+    task_signal(TASK_UI_INPUT, 8);
     return 1;
 }
 
@@ -168,7 +158,7 @@ uint8_t call_tariff_prime_remaining(uint8_t flag)
     tariff_table_fsm_step(0x87);
     tariff_table_fsm_step(3);
     if (call_phase == 3 && call_tariff_rate_amount > call_rate_threshold) {
-        task_signal(0x1a, 0x800);
+        task_signal(TASK_UI_CALL_EVENT, 0x800);
         call_state = 0x11;
         ui_prompt_mode_flags &= ~2;
         return 0;
@@ -195,7 +185,7 @@ uint8_t call_timing_begin(void)
 
     ui_prompt_mode_flags |= 0x1000;
     ui_prompt_mode_flags &= ~0x4000;
-    task_clear_flags_alt(0x1c, 1);
+    task_clear_flags_alt(TASK_CALL_UI_EVENTS, 1);
     line_event_notify(9);
     if (ui_prompt_mode_flags & 2) {
         switch (tariff_load_by_mode(2, 0)) {
@@ -221,23 +211,23 @@ uint8_t call_timing_begin(void)
                 call_charge_update_pending_flag = 0;
             break;
         default:
-            task_signal_grp(0x10, 0x1000);
-            task_signal(0x1a, 0x800);
-            task_signal(0x19, 0x800);
+            task_signal_grp(TASK_UI_CALL_SCREEN, 0x1000);
+            task_signal(TASK_UI_CALL_EVENT, 0x800);
+            task_signal(TASK_UI_INPUT, 0x800);
             ui_event_handler(4, 0);
             call_state = 0x11;
             ui_prompt_mode_flags &= ~2;
             ui_prompt_mode_flags |= 0x4000;
-            task_block(0x1c);
+            task_block(TASK_CALL_UI_EVENTS);
             return 0;
         }
         if (call_class_a.type == 0x2f)
-            call_class_a.type = call_mode_value_tbl[v_2f3e[tariff_mode & 0xf]];
+            call_class_a.type = call_mode_value_tbl[tariff_call_mode_idx[tariff_mode & 0xf]];
         if (call_route_hdr.call_state_9445 == 0x2f)
-            call_route_hdr.call_state_9445 = call_mode_value_tbl[v_2f3e[tariff_mode & 0xf]];
+            call_route_hdr.call_state_9445 = call_mode_value_tbl[tariff_call_mode_idx[tariff_mode & 0xf]];
     }
-    task_signal(0x1e, 0x400);
-    task_signal(0x19, 0x400);
+    task_signal(TASK_UI_CALL_INPUT, 0x400);
+    task_signal(TASK_UI_INPUT, 0x400);
     if (tariff_mode == 5) {
         dial_class_variant = 1;
         call_flags_a |= 2;
@@ -250,7 +240,7 @@ uint8_t call_timing_begin(void)
         dial_class_variant = 2;
         call_flags_a |= 2;
     }
-    task_signal(0x10, 0x40);
+    task_signal(TASK_UI_CALL_SCREEN, 0x40);
     if (!call_tariff_prime_remaining(1)) {
         ui_prompt_mode_flags |= 0x4000;
         return 0;
@@ -271,19 +261,19 @@ void call_substate_timing_begin(void)
         }
     }
     if (event_grp23.w & 1) {
-        task_signal(0x1a, 0x400);
-        task_or_byte6(0x1c, 0x20);
+        task_signal(TASK_UI_CALL_EVENT, 0x400);
+        task_or_byte6(TASK_CALL_UI_EVENTS, 0x20);
         event_grp0.b.line_call_status_flags |= 0x20;
     }
     if (event_grp23.w & 8) {
         if (call_sub_state != 0x12) {
             call_phase_epilogue_far();
             periph_phase_request_push(3);
-            task_signal(0x1a, 0x100);
-            task_signal(9, 0x1000);
+            task_signal(TASK_UI_CALL_EVENT, 0x100);
+            task_signal(TASK_CALL_STATE, 0x1000);
         } else {
             if (!(ui_prompt_mode_flags & 0x80)) {
-                task_signal(0x1a, 0x100);
+                task_signal(TASK_UI_CALL_EVENT, 0x100);
                 periph_phase_request_push(3);
             } else {
                 periph_phase_request_push(7);
@@ -300,7 +290,7 @@ void call_substate_timing_begin(void)
     case 0x11:
         if (event_grp0.b.line_call_status_flags & 0x20) {
             if (call_charge_step_acc.sl <= 0) {
-                task_signal(9, 8);
+                task_signal(TASK_CALL_STATE, 8);
                 cur_tcb_clear_flags6_alt(0x20);
                 if (ui_prompt_mode_flags & 0x10) {
                     if (call_charge_step_acc.sl != 0)
@@ -318,11 +308,11 @@ void call_substate_timing_begin(void)
                 periph_phase_request_push(7);
             if (call_credit_remaining >= call_tariff_rate_amount) {
                 call_sub_state = 0x12;
-                task_signal(0x1c, 0x10);
+                task_signal(TASK_CALL_UI_EVENTS, 0x10);
             } else {
                 periph_cmd_start_by_bits(5);
             }
-            task_signal(0x1a, 0x80);
+            task_signal(TASK_UI_CALL_EVENT, 0x80);
         }
         break;
     case 0x12:
@@ -332,12 +322,12 @@ void call_substate_timing_begin(void)
             ui_prompt_mode_flags &= ~0xc0;
             if (!(ui_prompt_mode_flags & 0x20) && !(provision_table_checksum.periph_validator_status_flags & 4))
                 periph_phase_request_push(6);
-            task_or_byte6(0x1c, 0x20);
+            task_or_byte6(TASK_CALL_UI_EVENTS, 0x20);
         }
         if (event_grp0.b.line_call_status_flags & 0x20) {
             if (ui_prompt_mode_flags & 8) {
                 if (ui_prompt_elapsed.sl > 0 || ((ui_prompt_mode_flags & 0x20) && charge_delta > 0)) {
-                    timer_cancel(0x1c, 0x80, 0xc000);
+                    timer_cancel(TASK_CALL_UI_EVENTS, 0x80, 0xc000);
                     periph_cmd_start_by_bits(1);
                     cur_tcb_clear_flags6_alt(0x20);
                 }
@@ -346,16 +336,16 @@ void call_substate_timing_begin(void)
         if (event_grp23.w & 0x40) {
             if ((prompt_option_flags_aacd & 1) && !(provision_table_checksum.periph_validator_status_flags & 4) && !(ui_prompt_mode_flags & 0x40) && (ui_prompt_mode_flags & 1)) {
                 ui_prompt_mode_flags |= 8;
-                timer_slot_start(0x1c, 0x80, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, call_prompt_timer_value, 0, 0);
-                task_signal(0x1a, 0x40);
+                timer_slot_start(TASK_CALL_UI_EVENTS, 0x80, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, call_prompt_timer_value, 0, 0);
+                task_signal(TASK_UI_CALL_EVENT, 0x40);
             } else {
-                task_signal(0x1c, 0x80);
+                task_signal(TASK_CALL_UI_EVENTS, 0x80);
             }
         }
         break;
     default:
         error_report(0x853);
-        task_signal(9, 0x800);
+        task_signal(TASK_CALL_STATE, 0x800);
         break;
     }
 }
@@ -410,32 +400,32 @@ L57b5:
     }
     if (lrec_get()) {
         call_card_charge_substate = 1;
-        task_signal(0x1e, 4);
+        task_signal(TASK_UI_CALL_INPUT, 4);
         return;
     }
     if (tariff_rate_lookup(&x)) {
         if (dial_class_variant == 0 && (int32_t)call_charge_step_acc.l <= (int32_t)x) {
-            task_signal(9, 8);
-            task_signal(0x1e, 8);
+            task_signal(TASK_CALL_STATE, 8);
+            task_signal(TASK_UI_CALL_INPUT, 8);
             call_sub_state = 0x22;
             return;
         }
         if ((int32_t)call_charge_step_acc.l > (int32_t)x)
-            task_signal(0x1e, 4);
+            task_signal(TASK_UI_CALL_INPUT, 4);
         else
-            task_signal(0x1e, 0x8000);
+            task_signal(TASK_UI_CALL_INPUT, 0x8000);
         call_charge_update_pending_flag = 0;
         call_card_charge_substate = 2;
         ui_prompt_mode_flags |= 0x2000;
     } else {
         if (call_charge_step_acc.l > call_charge_work) {
             call_card_charge_substate = 2;
-            task_signal(0x1e, 4);
+            task_signal(TASK_UI_CALL_INPUT, 4);
             call_charge_update_pending_flag = 0;
             ui_prompt_mode_flags |= 0x2000;
         } else {
-            task_signal(9, 8);
-            task_signal(0x1e, 8);
+            task_signal(TASK_CALL_STATE, 8);
+            task_signal(TASK_UI_CALL_INPUT, 8);
             call_sub_state = 0x22;
         }
     }
@@ -464,7 +454,7 @@ void call_card_period_debit(void)
         call_phase_epilogue_far();
     } else {
         call_period_timer_armed = 1;
-        task_set_flags(0x1c, 2, 0x2bc);
+        task_set_flags(TASK_CALL_UI_EVENTS, 2, 0x2bc);
     }
     tariff_amount_to_time_accum_alt(call_charge_step_acc.l);
 }
@@ -487,14 +477,14 @@ void call_card_state23_enter(void)
 {
     call_period_timer_armed = 0;
     ui_prompt_mode_flags |= 0x400;
-    task_clear_flags(0x1c, 2);
+    task_clear_flags(TASK_CALL_UI_EVENTS, 2);
     call_sub_state = 0x23;
     while ((int16_t)call_msg_remaining_i16 <= 0 && !(ui_prompt_mode_flags & 0x10))
         tariff_table_fsm_step(0x83);
     call_charge_pending_commit();
     task10_clear_evt_and_flags();
-    task_signal(0x1e, 0x80);
-    task_signal(0x1f, 0x10);
+    task_signal(TASK_UI_CALL_INPUT, 0x80);
+    task_signal(TASK_RATE_MSG, 0x10);
 }
 
 void call_card_state22_hdlr(void)
@@ -515,7 +505,7 @@ void call_card_state22_hdlr(void)
 void call_card_period_finish_commit(void)
 {
     call_period_timer_armed = 0;
-    task_clear_flags(0x1c, 2);
+    task_clear_flags(TASK_CALL_UI_EVENTS, 2);
     while ((int16_t)call_msg_remaining_i16 <= 0 && !(ui_prompt_mode_flags & 0x10))
         tariff_table_fsm_step(0x83);
     if ((cdr_flags_98c8 & 2) && (cdr_flags_98c8 & 8)) {
@@ -540,7 +530,7 @@ void call_card_state23_hdlr(void)
             ui_prompt_mode_flags &= ~0x20;
             call_credit_remaining = call_tariff_rate_amount;
             ui_prompt_mode_flags &= ~0x400;
-            task_signal(0x1e, 0x80);
+            task_signal(TASK_UI_CALL_INPUT, 0x80);
         }
     }
     if ((event_grp0.b.line_call_status_flags & 0x40) && !(ui_prompt_mode_flags & 0x400) && lrec_cur_id_if_source_is_1()) {
@@ -552,24 +542,24 @@ void call_card_state23_hdlr(void)
                 sched_unlock();
                 call_charge_work = cardslot_time_ref_get();
                 call_credit_remaining = (uint32_t)call_tariff_rate_amount + call_charge_work;
-                memcpy((void *)0x9813, call_timing_block, 14);
+                memcpy(&tariff_ctx, call_timing_block, 14);
                 tariff_amount_to_time_accum_alt((uint32_t)(uint16_t)tariff_ctx.b);
                 ui_prompt_mode_flags |= 0x400;
-                task_signal(0x1e, 0x80);
+                task_signal(TASK_UI_CALL_INPUT, 0x80);
             } else {
                 call_credit_remaining = cardslot_time_ref_get() + (uint32_t)call_tariff_rate_amount;
-                task_signal(0x1e, 0x80);
+                task_signal(TASK_UI_CALL_INPUT, 0x80);
             }
         } else {
-            timer_cancel(0x1e, 0x10, 0xc000);
-            timer_cancel(0x1e, 0x20, 0xc000);
+            timer_cancel(TASK_UI_CALL_INPUT, 0x10, 0xc000);
+            timer_cancel(TASK_UI_CALL_INPUT, 0x20, 0xc000);
             lrec_clear();
             cur_tcb_clear_flags6(0x40);
             vfd_clear_line(1);
         }
     }
     if (event_grp23.w & 0x40)
-        task_signal(0x1c, 0x80);
+        task_signal(TASK_CALL_UI_EVENTS, 0x80);
 }
 
 void call_card_substate_20_hdlr(void)
@@ -596,7 +586,7 @@ void call_card_substate_20_hdlr(void)
                         call_credit_remaining = call_tariff_rate_amount;
                     }
                 }
-                task_signal(0x1e, 0x80);
+                task_signal(TASK_UI_CALL_INPUT, 0x80);
             } else {
                 call_phase_epilogue();
             }
@@ -775,7 +765,7 @@ void call_substate_00_hdlr(void)
             return;
         }
         call_sub_state = 1;
-        task_signal(0x1a, 0x400);
+        task_signal(TASK_UI_CALL_EVENT, 0x400);
     }
     if (event_grp23.w & 0x1000) {
         switch (call_phase) {
@@ -807,12 +797,12 @@ uint16_t call_ui_events_disp_substate(void)
 
     if (event_grp23.w & 2) {
         ui_event_handler(4, 0);
-        task_block(0x1c);
+        task_block(TASK_CALL_UI_EVENTS);
     }
     if (event_grp0.b.ctl_events & 1) {
         line_event_notify(0xb);
         ui_event_handler(4, 0);
-        task_block(0x1c);
+        task_block(TASK_CALL_UI_EVENTS);
     }
     if (event_grp23.w & 0x80)
         call_phase_epilogue_far();

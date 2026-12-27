@@ -1,4 +1,5 @@
 ; SIONCC_3.ASI: ncc_rx_timeout_reset_state @ 03:507a (70 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _NCC_RX_TIMEOUT_RESET_STATE::
 	di
 	ld	a,1h
@@ -25,7 +26,7 @@ L0808d:
 L080a7:
 	ld	a,(_ncc_slot_index)
 	ld	(_ncc_rx_seq_cur),a
-	ld	l,5h
+	ld	l,TASK_NCC_L2
 	ld	de,200h
 	call	_task_post_evt_nodata
 L080b5:

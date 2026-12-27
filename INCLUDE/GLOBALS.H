@@ -22,6 +22,7 @@
 #include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "NCC.H"
+#include "CONST_TA.H"
 
 /* Every other moved cell is declared by STRUCT TAG (incomplete type): the full types live in config.h,
  * dialtype.h, card_types.h -- a TU that DEREFERENCES them includes those headers itself (keeps SC180's symbol
@@ -59,7 +60,7 @@ struct sm_rec;
 /* ===== 0x8000-0x8FFF  low RAM: boot/NCC L2, kernel vars, card/APDU session ===== */
 extern uint8_t port40_out_shadow;  /* 8002 */  /* shadow of output port 0x40 (hardware-ports.md) | output latches for 0x40 / 0x41 */
 extern uint16_t dl_block_check;  /* 8003 */  /* dl status block, naming-fidelity */
-extern uint8_t dl_status_block[0x11];  /* 8005 */  /* dl status block, naming-fidelity */
+extern union dl_status_block_view dl_status_block;  /* 8005 */  /* dl status block (0x1b B, 8005..801f: the fields dl_block_fill_status writes, checksummed into dl_block_check); .f typed members, .raw bytes */
 extern uint8_t ram_u8_8020;  /* 8020 */
 extern uint8_t ram_u8_8021;  /* 8021 */
 extern uint8_t ram_u8_8022;  /* 8022 */
@@ -115,6 +116,7 @@ extern union ncc_l2_flags_u { uint16_t w; struct { uint8_t lo, ncc_l2_status; } 
 extern union ncc_terminal_id_u ncc_terminal_id;  /* 8657 */
 extern union stats_record_block_u stats_record_block;  /* 865c */
 extern struct provision_table provision_table_checksum;  /* 86a4 */  /* 0x3c block (b0 = sum8) */
+extern uint8_t ram_u8_86e0;  /* 86e0 */  /* byte cleared at boot (clear_86e0_stub, called from hw_init_clear_ram); below the canary words 86e2/86e4 */
 extern uint16_t sram_magic_marker_c;  /* 86e2 */
 extern uint16_t sram_magic_marker_d;  /* 86e4 */
 extern uint16_t sram_magic_marker_b;  /* 8766 */
@@ -821,17 +823,7 @@ extern uint8_t call_record_snapshot_buf[0x17];  /* b52b */
 extern uint8_t timer_event_flags;  /* b542 */  /* bit7 = suppress deadline timer */
 extern uint32_t provision_table_value_b543;  /* b543 */
 extern struct rent *audit_rec_cursor;  /* b547 */
-extern uint8_t dl_settings_byte_b54d;  /* b54d */
-extern uint8_t dl_schedule_base_time[];  /* b54e */
-extern uint8_t dl_misc_fields_buf[];  /* b554 */
-extern uint8_t dl_misc_byte_b55e;  /* b55e */
-extern uint8_t dl_settings_field_b55f[7];  /* b55f */
-extern uint8_t dl_settings_field_b566[6];  /* b566 */
-extern uint8_t hook_count_limit_b56c;  /* b56c */
-extern uint8_t dl_misc_pair_buf[];  /* b56d */
-extern uint8_t dl_misc_word_b56f;  /* b56f */
-extern uint8_t dl_settings_field_b570[0x20];  /* b570 */
-extern uint8_t dl_settings_field_b590[0x20];  /* b590 */
+extern struct dl_settings_blk dl_settings_block;  /* b54c */  /* 100-byte download-settings record image (record type 0x5e, b54c..b5af): the former b54d..b590 stand-alone cells are its members */
 extern uint8_t desc_sweep_enable;  /* b5b0 */  /* bit 7 gates the sweep [inferred] */
 extern uint32_t trn_amount_a;  /* b5b7 */  /* amount added by the mode-1 ("TRN") accumulate */
 extern uint16_t stat_counter_tab[0xe];  /* b5ff */  /* 14 u16 counters */
@@ -855,7 +847,7 @@ extern uint16_t pchan_a_task_evt_flags_3;  /* b67a */
 extern uint16_t pchan_a_task_evt_flags_4;  /* b67c */
 extern uint8_t pchan_b_rx_count_max;  /* b67e */
 extern uint8_t pchan_b_rx_count_max_alt;  /* b67f */
-extern uint8_t b_data_timeout;  /* b680 */  /* deadline constant used by pchan_b_open_request */
+extern uint16_t b_data_timeout;  /* b680 */  /* deadline constant (16-bit) pchan_b_open_request passes as the task flags word */
 extern uint16_t pchan_b_tx_evt_flags;  /* b682 */
 extern uint16_t pchan_b_rx_evt_flags_2;  /* b684 */
 extern uint16_t pchan_b_rx_limit;  /* b686 */
@@ -900,7 +892,7 @@ extern union dla_handoff_pending_b_u { uint16_t w; struct { uint8_t lo, modem_va
 extern uint8_t card_c3_shadow;  /* b9f1 */  /* port 0xc3 shadow */
 extern uint8_t card_power_status_flags;  /* b9f2 */  /* card line output shadow (bit3 = RST/power line) | port 0xc2 shadow */
 extern uint8_t card_bus_c1_shadow;  /* b9f3 */
-extern uint8_t card_c0_shadow;  /* b9f4 */  /* port 0xc0 shadow */
+extern uint8_t port_c0_shadow;  /* b9f4 */  /* port 0xc0 shadow */
 extern uint8_t port63_out_shadow;  /* b9f5 */
 extern uint8_t ctrl43_out_shadow;  /* b9f6 */  /* port 0x43 output shadow */
 extern uint8_t eeprom_ctrl_shadow;  /* b9f7 */  /* port 0x42 control latch shadow | the 0x42 control-latch shadow */
@@ -921,7 +913,7 @@ extern union dl_schedule_timer_arg_u { uint32_t l; int32_t sl; struct { uint16_t
 extern union timer_now_u { uint32_t l; int32_t sl; struct { uint16_t lo, hi; } w; struct { uint8_t b0, b1, b2, b3; } b; uint8_t raw[4]; } timer_now;  /* c005 */  /* /c007: scheduler scratch words (written by the snapshot setup) | n0_c005: scratch result of the re-arm expiry */
 extern evgrp0_t event_grp0;  /* c00b */  /* task event group of the current task: b.ctl_events = control events (bits 0..3), b.line_call_status_flags */
 extern evgrp23_t event_grp23;  /* c00d */  /* queue/aux event bits: b.queue_events, b.menu_event_flags */
-extern uint8_t task_event_handle_c00f;  /* c00f */
+extern uint8_t cur_task_id;  /* c00f */  /* id of the task the scheduler is running (stored beside cur_tcb; task-id ops read it as the current task) */
 extern uint8_t track2_pack_hi_nibble[1];  /* c010 */
 extern uint8_t track2_pack_lo_nibble;  /* c011 */
 extern uint8_t call_charge_update_pending_flag;  /* c012 */
@@ -1147,15 +1139,6 @@ extern uint16_t sram_magic_cc86;  /* cc86 */
 
 /* ===== ROM constants (resident 0x0000-0x4FFF) referenced by address; role-neutral floor names ===== */
 extern const uint8_t month_abbrev_tbl[];  /* 018e */
-extern const uint8_t vfd_bringup_msg_a[];  /* 1930 */
-extern const uint8_t vfd_bringup_msg_b[];  /* 1937 */
-extern const uint8_t vfd_bringup_msg_b_end[];  /* 193e */
-extern const uint8_t ncc_audit_default_rows[];  /* 194a */
-extern const uint8_t rom_u8_29ac[];  /* 29ac */
-extern const uint8_t rom_u8_2f06[];  /* 2f06 */
-extern const uint8_t rom_u8_2f1c;  /* 2f1c */
-extern const uint8_t rom_u8_31e7;  /* 31e7 */
-extern uint16_t step_tab_view[][2];         /* ROM table at 0x31e8, 4 bytes per entry, word 0 tested == 1 */
 
 /* ---- config (config.c) ---- */
 
@@ -1189,42 +1172,15 @@ extern uint16_t ram_0026;
 #define diag_inc_thunk(a) ncc_diag_inc((uint16_t *)(uintptr_t)(a))
 
 /* ---- data declared by more than one module (one declaration each) ---- */
-extern const uint8_t card_bit_mask_tbl[8];
-extern uint8_t cfg_tbl_2f66[];
-extern uint8_t cfg_tbl_2f6b[];
-extern uint8_t config_sel_limit_2f6a;
-extern uint8_t config_tbl_2f64[];
-extern uint8_t config_tbl_2f7b[];
 extern const uint8_t digit_tab_00e6[];
-extern char fw_str_1993[];
-extern char fw_str_199a[];
-extern const uint8_t install_status_tbl_2465[4];
+extern uint8_t (*fn)(uint16_t flags, uint8_t *p);
 extern const int32_t k_long60_001b;
-extern uint16_t l0c_2f8d;
-extern uint16_t l0c_2f91;
 extern uint8_t m63_prompt_tbl_5b3b[];
 extern uint8_t m66_tbl_5001[];
-extern const uint8_t menu_groups_raw[75];
-extern uint16_t ncc_rec_tab_a_end_w;
 extern uint32_t phys_ram_base_arr[];
 extern uint32_t ram_0014;
 extern const uint32_t ram_0023;
 extern const int32_t ram_0024_s;
-extern uint16_t ram_1c3a;
-extern uint16_t ram_2448;
-extern const uint32_t secs_per_day;
-extern const int32_t secs_per_day_s;
-extern uint8_t t1e_tab_2f2e[];
-extern uint16_t tab_193e[];
 extern const uint8_t tbl_0bd6[];
-extern uint8_t tbl_194a[];
-extern uint8_t tbl_1953[];
-extern uint8_t tbl_195c[];
-extern uint8_t tbl_1977[];
-extern uint8_t tbl_1989[];
-extern uint16_t tbl_2f8f;
-extern uint8_t tbl_2f93[];
-extern uint16_t tmr_w_2f8b;
-extern const uint8_t v_2f3e[];
 
 #endif

@@ -1,73 +1,18 @@
 /* DIGBPACK.C -- Digit buffer pack, pack-if-ready, enter alt-dial digits. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 3c, logical 6B8E-6C3F; 3 C function(s).
+ * 3 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "PERIPH.H"
-#include "CDR.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-
-
-
-#include "CPUZ180.H"
 #include "CDRSUM.H"
 #include "DIGBPACK.H"
 #include "DIGBUF.H"
-
-
-
-
-
-
-
-
-
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */

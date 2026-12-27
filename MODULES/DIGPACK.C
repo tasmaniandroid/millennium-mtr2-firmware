@@ -1,5 +1,5 @@
 /* DIGPACK.C -- Packed-digit and nibble helpers: unpack/append/copy/count/convert.
- * Window 54, logical 5000-58E5; 10 C function(s).
+ * 10 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -9,33 +9,14 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "DIGPACK.H"
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e, uint32_t *f);   /* declaration-only: forces the ROM far-call stub (ORDER group) */

@@ -7,9 +7,6 @@
 #include "TYPES.H"
 #include "CALL.H"
 
-uint16_t line_relay_seq_9128_release(uint16_t unused);
-uint16_t line_relay_seq_9129_release(uint16_t unused);
-uint16_t line_relay_seq_912a_engage(uint16_t unused);
 uint8_t line_timeout_200tick_check(uint8_t flags);
 void p40_clear_bit0_clear_bit2(void);
 void p40_set_bit0_clear_bit2(void);

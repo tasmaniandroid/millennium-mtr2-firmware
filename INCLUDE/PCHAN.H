@@ -129,6 +129,4 @@ extern const uint8_t pchan_b_desc_tbl[144];
 extern const pchan_evt_t pchan_b_ev_tmpl_5006;
 extern const struct b42_sess_t pchan_mgr_sess_tmpl;
 
-
-
 #endif

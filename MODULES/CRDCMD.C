@@ -1,50 +1,32 @@
 /* CRDCMD.C -- Card command precheck, slot ready, context word, swipe sensors wrapper, reply status. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 6f, logical 6704-67FA; 6 C function(s).
+ * 6 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-
-
-
-#include <STRING.H>
-
-
-
-
-
-
-
-#include "CPUZ180.H"
-#include "CRDCMD.H"
-#include "KIPC.H"
-#include "SWPSTATE.H"
+#include "PERIPH.H"
 
 #define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
 
-
-
 #define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
 
-
-
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "CRDCMD.H"
+#include "KIPC.H"
+#include "SWPSTATE.H"
+/* prototypes from EVTLOG.H, PERMSG.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint16_t periph_msg_transmit(void **msgp);
 
 struct card_slot;
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
-extern uint16_t  periph_msg_transmit();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern uint16_t  swap_byte_pair();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint16_t swap_byte_pair(uint16_t v);
 
 /* ---- functions defined in this module ---- */
 uint8_t card_flags_bit3_test(uint8_t *p);
@@ -98,5 +80,5 @@ void card_reply_status(uint16_t sw)
         event_log_post(2, 0, 0, 0);                              /* event_log_post via stub 46fc */
     }
     card_op_pending = 0;
-    task_clear_flags(0x22, 1);
+    task_clear_flags(TASK_PERIPH_CMD_RESULT, 1);
 }

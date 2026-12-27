@@ -1,46 +1,16 @@
 /* RTCCAL.C -- RTC calendar maths: leap-year bits, epoch<->datetime, round-down to unit.
- * Window 00, logical 5AC1-6390; 21 C function(s).
+ * 21 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
+#include "CARDSLOT.H"
 #include "DT6.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "Z180.H"
 
-
-
-
-
-
-
-
-
-
-
-#include "CPUZ180.H"
 #include "RTCCAL.H"
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -89,8 +59,8 @@ void rtc_round_down_to_unit_u32(uint32_t *out, uint32_t *in)
     int32_t q;
     if (in == 0)
         in = (uint32_t *)&dl_schedule_timer_arg;
-    q = (int32_t)*in / secs_per_day_s;
-    *out = (uint32_t)(q * (int32_t)secs_per_day_s);
+    q = (int32_t)*in / secs_per_day;
+    *out = (uint32_t)(q * (int32_t)secs_per_day);
 }
 
 uint8_t rtc_epoch_to_datetime(const uint32_t *epoch, struct dt6 *dt)
@@ -102,8 +72,8 @@ uint8_t rtc_epoch_to_datetime(const uint32_t *epoch, struct dt6 *dt)
     int32_t secs;
     int32_t days;
 
-    secs = (int32_t)*epoch % secs_per_day_s;
-    days = (int32_t)*epoch / secs_per_day_s;
+    secs = (int32_t)*epoch % secs_per_day;
+    days = (int32_t)*epoch / secs_per_day;
     wd = rtc_days_mul_helper(days);
     dt->s = (uint8_t)(secs % k_long60_001b);
     d16 = (int16_t)(secs / k_long60_001b);
@@ -115,7 +85,7 @@ uint8_t rtc_epoch_to_datetime(const uint32_t *epoch, struct dt6 *dt)
         i++;
     }
     dt->y = i;
-    tab = rtc_month_len_2473 + date_leap_year_offset(dt->y);
+    tab = rtc_month_len + date_leap_year_offset(dt->y);
     i = 1;
     d16 = (int16_t)days;
     while (d16 >= (int16_t)*tab) {
@@ -137,7 +107,7 @@ uint8_t rtc_datetime_to_epoch(const uint8_t *dt, uint32_t *out)
     int32_t t;
     int32_t days;
 
-    tab = rtc_month_len_2473 + date_leap_year_offset(dt[0]);
+    tab = rtc_month_len + date_leap_year_offset(dt[0]);
     d16 = (int16_t)(dt[2] - 1);
     i = 0;
     while (i < (uint8_t)(dt[1] - 1)) {
@@ -154,7 +124,7 @@ uint8_t rtc_datetime_to_epoch(const uint8_t *dt, uint32_t *out)
     wd = rtc_days_mul_helper(days);
     t = (int16_t)((int16_t)((int16_t)dt[3] * 60) + dt[4]);
     t = k_long60_001b * t + dt[5];
-    *out = (uint32_t)(t + days * secs_per_day_s);
+    *out = (uint32_t)(t + days * secs_per_day);
     return wd;
 }
 
@@ -168,9 +138,9 @@ void rtc_epoch_to_field_core(const uint32_t *epoch, uint8_t *dst, uint8_t mode)
     if (mode == 5) dst--;
     o = dst;
     if (mode <= 2)
-        o[0] = (uint8_t)((int32_t)*epoch / secs_per_day_s);
+        o[0] = (uint8_t)((int32_t)*epoch / secs_per_day);
     if (mode != 6)
-        x = (int32_t)*epoch % secs_per_day_s;
+        x = (int32_t)*epoch % secs_per_day;
     else
     {
         if ((int32_t)*epoch <= 0x57e3fL) x = (int32_t)*epoch;
@@ -197,7 +167,7 @@ void rtc_field_to_epoch_core(const uint8_t *fields, uint32_t *out, uint8_t mode)
     if (mode != 2) acc += f[2];
     acc *= k_long60_001b;
     if (mode == 0 || mode >= 4) acc += f[3];
-    if (mode <= 2) acc += (int32_t)f[0] * secs_per_day_s;
+    if (mode <= 2) acc += (int32_t)f[0] * secs_per_day;
     *out = (uint32_t)acc;
 }
 

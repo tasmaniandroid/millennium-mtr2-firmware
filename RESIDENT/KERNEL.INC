@@ -17,14 +17,6 @@ X1ab	.equ	001abh	; RAM/ROM address with no public label in RESIDENT\
 _X1ab	.equ	001abh	; RAM/ROM address with no public label in RESIDENT\
 	.public	_phys_ring_base
 _phys_ring_base	.equ	001b5h	; RAM/ROM address with no public label in RESIDENT\
-	.public	_secs_per_day_s
-_secs_per_day_s	.equ	0246dh	; item of the resident CONST pool with no defining object
-	.public	_rtc_month_len_2473
-_rtc_month_len_2473	.equ	02473h	; item of the resident CONST pool with no defining object
-	.public	_vfd_glyph_tab
-_vfd_glyph_tab	.equ	02f1dh	; item of the resident CONST pool with no defining object
-	.public	_nv_store_size
-_nv_store_size	.equ	0323ah	; item of the resident CONST pool with no defining object
 	.public	X6403
 X6403	.equ	06403h	; banked address with no labelled object at it
 	.public	_X6403

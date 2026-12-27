@@ -1,5 +1,5 @@
 /* MDMREG.C -- Modem chip register access: init, CR0/CR1/CR3 writes, receive/transmit mode.
- * Window 03, logical 632D-65D8; 0 C function(s), 22 assembly routine(s).
+ * 0 C function(s), 22 assembly routine(s).
  */
 /* modem_pulse_reg1 (03:632d) -- hand assembly, ASM\MDMREG.ASI */
 #asm

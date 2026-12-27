@@ -1,5 +1,5 @@
 /* SPCITC.C -- ITC INT0 enable/disable and speech queue drain step.
- * Window 03, logical 65D9-6649; 2 C function(s), 1 assembly routine(s).
+ * 2 C function(s), 1 assembly routine(s).
  */
 /* Z180 port numbers for the in0/out0 intrinsics */
 #asm
@@ -7,31 +7,16 @@ ITC	.equ	034h
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "KTIME.H"
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void __ei_keep(void);

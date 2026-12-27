@@ -1,80 +1,36 @@
 /* PRMB6C.C -- Bank-6C prompt table plus table entry/range copy helpers.
- * Window 6c, logical 5000-6FBB; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDTYPS.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "PROMPT.H"
 #include "GLOBALS.H"
-#include "Z180.H"
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
+/* ---- functions this module calls ---- */
+extern uint16_t  swap_byte_pair();   /* K&R: this module's ROM code passes default-promoted arguments */
 
-#include "CPUZ180.H"
-#include "CRDT1.H"
-
-
-
-
-
-
-
-
-
-
-
+/* ---- functions defined in this module ---- */
+void table_entry_copy_20x20_b6c(uint8_t *dst, uint16_t idx);
+uint8_t table_range_copy_bounded_b6c(int16_t start, int16_t len, uint8_t *dst);
 
 #include <STRING.H>
 
-
-
-
-
-
-
 #define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
 
-
-
 #define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
-
-
-
-
-
-
-
-
 
 #pragma pack(push, 1)
 
 struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
 
 #pragma pack(pop)
-
-
-
-
-#undef card_t1_send_r_block
-
-/* ---- functions this module calls ---- */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern uint16_t  swap_byte_pair();   /* K&R: this module's ROM code passes default-promoted arguments */
-
-/* ---- functions defined in this module ---- */
-void table_entry_copy_20x20_b6c(uint8_t *dst, uint16_t idx);
-uint8_t table_range_copy_bounded_b6c(int16_t start, int16_t len, uint8_t *dst);
 
 /* prompt_b6c_tbl @ 6c:5000-6f41: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)

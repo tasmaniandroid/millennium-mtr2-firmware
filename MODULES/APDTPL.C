@@ -1,17 +1,19 @@
 /* APDTPL.C -- APDU templates, response status build, step copy templates.
- * Window 78, logical 5818-60D8; 15 C function(s).
+ * 15 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_apdu_ok_reply_if_sess4
+	.public	_apdu_session_clear_ctx
+	.public	_apdu_session_proc_a
+	.public	_apdu_session_proc_b
+#endasm
+
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDU_FRA.H"
 #include "APDUFN.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
@@ -23,18 +25,13 @@ extern const uint16_t *apdu_cur_handler_get(void);
 extern void apdu_handler_check(uint16_t arg);
 extern void apdu_proto_reset(uint16_t unused);
 extern void card_record_build_bcd_9x(const uint8_t *ctx, uint8_t *out);
+extern uint8_t card_sec_bm_even_inv_out(uint8_t *out);
 extern void card_sec_verify_cmp_large(const uint8_t *ctx, long units);
 extern uint16_t card_security_next_set_idx(void);
 extern int32_t card_value_decode_times(const uint8_t *ctx);
 extern void periph_msg_slot_release(void *msg);
 extern uint16_t periph_msg_transmit(void **msgp);
 extern void *periph_reply_alloc(uint8_t endpoint);
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint16_t apdu_ok_reply_if_sess4_far(apdu_frame_t *msg, uint8_t *out);
@@ -43,10 +40,11 @@ extern void apdu_route_sel_token_by_sw(void *buf, uint16_t status);
 extern char card_rec_build_match_type(const uint8_t *ctx);
 extern char card_sec_bitmap_apply_cmp(const uint8_t *data13);
 extern char card_sec_bitmap_build(const uint8_t *ctx);
-extern char card_sec_bm_even_inv_out(uint8_t *out5);
 extern char card_sec_bm_odd_inv_out(uint8_t *out5);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint16_t far_apdu_ok_reply_if_sess4(uint16_t arg);
+extern uint16_t far_apdu_session_clear_ctx(uint16_t a, uint16_t b);
+extern uint16_t far_apdu_session_proc_a(apdu_frame_t *msg, uint8_t *out);
+extern uint16_t far_apdu_session_proc_b(apdu_frame_t *msg, uint8_t *out);
 extern uint16_t swap_byte_pair(uint16_t v);
 
 /* ---- functions defined in this module ---- */
@@ -65,6 +63,8 @@ uint16_t apdu_session_step_1(uint16_t arg);
 uint16_t apdu_sess_start_u32_check(uint32_t want, uint8_t pad, apdu_status_rec_t *rec);
 uint16_t apdu_session_step_2(void);
 uint16_t apdu_session_step_4(void);
+
+#include <STRING.H>
 
 /* apdu_tpl_a @ 78:5818-5822: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
@@ -368,3 +368,23 @@ uint16_t apdu_sess_start_u32_check(uint32_t want, uint8_t pad, apdu_status_rec_t
 uint16_t apdu_session_step_2(void)       { return apdu_session_state_machine(SESS_OP_END); }    /* 60c7 slotb */
 
 uint16_t apdu_session_step_4(void)       { return apdu_session_state_machine(SESS_OP_SLOT9); }  /* 60d0 slot9 */
+
+/* ---- CONST-pool tables owned by this module (resident CONST segment; pool order = link order of the owners) */
+#pragma SEG(DATA,CONST)
+#pragma SEG(CONST,CONST)
+/* ==================================================================================================================
+ * @section TAIL 78  323c-324d  tail table(s) of the module holding apdu_session_state_machine (window 78); 2.12 owner 78
+ * ================================================================================================================== */
+/* 323c-3243 (8 B) APDU session handler cells proc_b / proc_a / clear_ctx / ok_reply_if_sess4 (78 apdu_session_state_machine compares with 323e; far entries = veneers); 2.12 2ee7 */
+const far_fn apdu_session_cells[4] = {   /* the users read the entries as words */
+    (far_fn)far_apdu_session_proc_b,
+    (far_fn)far_apdu_session_proc_a,
+    (far_fn)far_apdu_session_clear_ctx,
+    (far_fn)far_apdu_ok_reply_if_sess4
+};
+
+/* 3244-324d (10 B) 10 bytes 00 0b 00 05 00 00 d0 00 00 00 (unreferenced; last bytes of the pool, the same bytes end the 2.12 pool at 30bf); 2.12 30bf */
+const uint8_t pool_3244[10] = {
+    0x00, 0x0b, 0x00, 0x05, 0x00, 0x00, 0xd0, 0x00, 0x00, 0x00    /* 3244 .......... */
+};
+#pragma SEG(DATA,DATA)

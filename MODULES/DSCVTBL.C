@@ -1,5 +1,5 @@
 /* DSCVTBL.C -- Descriptor vtable return stubs (desc_vtbl_stub_*).
- * Window 3f, logical 5000-5057; 36 C function(s).
+ * 36 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -42,45 +42,16 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CDR.H"
-
-
-
-#include "CPUZ180.H"
 #include "DSCVTBL.H"
 #include "TBLCOPY.H"
 
-
-
-
-
-
-
-
-
-
-
-
-
 struct o3f_ce2 { uint8_t pinned; uint8_t id; o3f_s20 img; };
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void dma_block_copy_farmem(uint32_t dst, uint32_t src, uint32_t len);   /* declaration-only: forces the ROM far-call stub (ORDER group) */

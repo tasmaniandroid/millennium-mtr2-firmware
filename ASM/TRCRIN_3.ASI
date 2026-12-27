@@ -1,4 +1,5 @@
 ; TRCRIN_3.ASI: route_pend_msg_trace_clear @ 3f:5c9a (250 B) -- hand-written routine: (entry label _route_pend_msg_trace_clear:: and the final ret come from the C wrapper)
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 ; (entry label _route_pend_msg_trace_clear:: and the final ret come from the C wrapper)
 	ld	hl,0fffeh
 	call	__fent
@@ -10,7 +11,7 @@
 	ld	(_route_pending),a
 	ld	hl,1h
 	push	hl
-	ld	hl,21h
+	ld	hl,TASK_CARD_MSG
 	push	hl
 	call	_task_clear_flags
 	pop	hl
@@ -133,7 +134,7 @@ L44d4e:
 	push	hl
 	ld	hl,1h
 	push	hl
-	ld	hl,21h
+	ld	hl,TASK_CARD_MSG
 	push	hl
 	call	_task_set_flags
 	pop	hl

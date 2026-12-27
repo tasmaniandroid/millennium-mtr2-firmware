@@ -1,5 +1,5 @@
 /* APDTAB.C -- APDU protocol table, open dispatch, table walk/advance, begin by class.
- * Window 78, logical 5000-5817; 20 C function(s).
+ * 20 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -12,41 +12,26 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDU_FRA.H"
 #include "APDUFN.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
 #include "PERIPH.H"
 
-
-
-
-
 /* ---- functions this module calls ---- */
-uint16_t apdu_session_ctl_dispatch(uint8_t ctl);
-uint16_t apdu_session_step_1(uint16_t arg);
-uint16_t apdu_sess_start_u32_check(uint32_t want, uint8_t pad, apdu_status_rec_t *rec);
-uint16_t apdu_op_return_sw_ok_stub(uint16_t arg);
-uint16_t apdu_session_step_4(void);
-uint16_t apdu_session_step_2(void);
-uint16_t apdu_session_step_current(void);
-uint16_t apdu_session_proc_b(apdu_frame_t *msg, uint8_t *out);
-uint16_t apdu_session_proc_a(apdu_frame_t *msg, uint8_t *out);
-uint16_t apdu_session_clear_ctx(uint16_t a, uint16_t b);
-uint16_t apdu_ok_reply_if_sess4(uint16_t arg);
+extern uint16_t apdu_session_ctl_dispatch(uint8_t ctl);
+extern uint16_t apdu_session_step_1(uint16_t arg);
+extern uint16_t apdu_sess_start_u32_check(uint32_t want, uint8_t pad, apdu_status_rec_t *rec);
+extern uint16_t apdu_op_return_sw_ok_stub(uint16_t arg);
+extern uint16_t apdu_session_step_4(void);
+extern uint16_t apdu_session_step_2(void);
+extern uint16_t apdu_session_step_current(void);
 
 extern void event_log_post_alt2(uint8_t subsys, uint8_t code, uint8_t a, void *b);
 extern void event_log_post_alt();
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint16_t swap_byte_pair(uint16_t v);
 
 /* ---- functions defined in this module ---- */
@@ -90,6 +75,9 @@ const uint8_t apdu_tpl[7] = { 0xff, 0x0c, 0x01, 0x02, 0x00, 0x00, 0x6d };
 
 #include "APDTAB.H"
 #include "CMDTAB.H"
+
+#include <STRING.H>
+
 /* prototypes from APDSESS.H, APDTPL.H, PERMSG.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern uint16_t periph_msg_transmit(void **msgp);
@@ -254,12 +242,12 @@ uint16_t apdu_proto_drive_slot5(uint32_t p1, uint8_t p2, uint16_t p3)
 void apdu_route_sel_token_by_sw(uint16_t arg1, uint16_t arg2)
 {
     uint16_t token;
-    if (0x5379 == *(uint16_t *)0xcc52) {
+    if ((uint16_t)apdu_proto_drive_slot5 == (uint16_t)apdu_cont) {
         switch (arg2) {
         case 0x9000: token = 0xa001; break;
         default:     token = 0xa002; break;
         }
-        cmd_entry_forward_56f7(arg1, token);
+        cmd_entry_forward(arg1, token);
     }
 }
 
@@ -283,7 +271,7 @@ uint16_t apdu_proto_drive_slot7(uint16_t arg1)
 void apdu_route_select_by_sw(uint16_t arg1, uint16_t arg2)
 {
     uint16_t token;
-    if (0x5481 == *(uint16_t *)0xcc52) {
+    if ((uint16_t)apdu_proto_drive_slot7 == (uint16_t)apdu_cont) {
         switch (arg2) {
         case 0x9000: token = 0xa001; break;
         default:     token = 0xa002; break;
@@ -311,7 +299,7 @@ uint16_t apdu_proto_drive_slot9(void)
 void apdu_handler_check(uint16_t arg)
 {
     (void)arg;                 /* dummy forces the inline-ix frame SC180 omits for argless/localless fns */
-    if (0x5571 == *(uint16_t *)0xcc52)   /* const-first -> ld hl,0x5571; ld de,(mem) matching ROM */
+    if ((uint16_t)apdu_proto_drive_slot9 == (uint16_t)apdu_cont)   /* address-first -> ld hl,fn; ld de,(mem) matching ROM */
         cmd_clear_state_bit2();
 }
 
@@ -377,33 +365,3 @@ uint16_t apdu_cmd_dispatch_by_type(apdu_frame_t *msg, void *arg)
 }
 
 const uint16_t *apdu_cur_handler_get(void) { return apdu_cmd_buf.apdu_cur_ctx; }
-
-/* ---- CONST-pool tables owned by this module (CONSTPL plan B, step4_link.md): segment CONST, pool order =
- * link order of the owners' CONST contributions */
-#pragma SEG(DATA,DATA)
-#pragma SEG(CONST,CONST)
-#ifndef W16
-#define W16(v) ((v) & 0xff), (((v) >> 8) & 0xff)
-#endif
-#ifndef W32
-#define W32(v) ((v) & 0xff), (((v) >> 8) & 0xff), (((v) >> 16) & 0xff), (((v) >> 24) & 0xff)
-#endif
-/* 323c-324d (18 B) u16[9] = far thunks 3304 32fe 32f8 32f2 then 0b00 0500 0000 00d0 0000 */
-/* apdu_sm_tab_323c: 4 veneer words made symbolic (packed struct, byte-exact layout) */
-struct cp_apdu_sm_tab_323c {
-    void (*p0)();
-    void (*p1)();
-    void (*p2)();
-    void (*p3)();
-    unsigned char b4[10];
-};
-#pragma SEG(DATA,CONST)
-const struct cp_apdu_sm_tab_323c apdu_sm_tab_323c = {
-    (void (*)())apdu_session_proc_b,
-    (void (*)())apdu_session_proc_a,
-    (void (*)())apdu_session_clear_ctx,
-    (void (*)())apdu_ok_reply_if_sess4,
-    {0x00, 0x0b, 0x00, 0x05, 0x00, 0x00, 0xd0, 0x00, 0x00, 0x00}
-};
-#pragma SEG(DATA,DATA)
-

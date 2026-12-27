@@ -1,86 +1,33 @@
 /* STACLOSE.C -- Stats close-time calc and refresh scheduling.
- * Window 3c, logical 5000-54BC; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "PERIPH.H"
-#include "CDR.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "EEPROM.H"
 
+#define W5_U8(a)   (*(volatile uint8_t *)(a))
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-
-
-#include "CPUZ180.H"
 #include "CDRSUM.H"
 #include "CFGPOLL.H"
 #include "CFGW2DC.H"
 #include "RNGREC.H"
 #include "STACLOSE.H"
 #include "TMRSLOT.H"
-
-
-
-
-
-
-#define W5_U8(a)   (*(volatile uint8_t *)(a))
-
-
-
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+/* prototypes from RTCCAL.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern void rtc_field_to_epoch_2(const uint8_t *f, uint32_t *out);
+extern void rtc_field_to_epoch_3(const uint8_t *f, uint32_t *out);
 
 /* ---- functions this module calls ---- */
 extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
-extern void rtc_field_to_epoch_2(uint8_t *p, uint32_t *out);
-extern void rtc_field_to_epoch_3(uint8_t *p, uint32_t *out);
 extern void rtc_round_down_to_unit_u32(uint32_t *dst, const uint32_t *src);
 
 /* ---- functions defined in this module ---- */
@@ -148,21 +95,21 @@ void call_stats_sched_refresh(void)
 
     call_stats_close_time_calc((uint16_t)&A, 1);
     if (call_stats_record_ptr.w == 0) {
-        timer_cancel(1, 0x10, 0xc000);
+        timer_cancel(TASK_UPTIME, 0x10, 0xc000);
         if (route_entry_pool.f.call_stats_refresh_state == 0)
             return;
         index_image_valid = 0;
         config_blk_b340_init_cksum();
-        timer_slot_start(1, 0x10, 0x10, (uint32_t *)&A, 0, 0);
+        timer_slot_start(TASK_UPTIME, 0x10, 0x10, (uint32_t *)&A, 0, 0);
     } else if (route_entry_pool.f.call_stats_refresh_state == 0) {
         ring_post_pend_c38_idx_img(1);
-        timer_cancel(1, 0x10, 0xc000);
+        timer_cancel(TASK_UPTIME, 0x10, 0xc000);
     } else {
-        p = timer_cancel_by_key(1, 0x10, 0xc000);
+        p = timer_cancel_by_key(TASK_UPTIME, 0x10, 0xc000);
         if (p) {
             if (p->dl != A) {
                 if (p == 0 || p->dl > (int32_t)dl_schedule_timer_arg.l)
-                    timer_slot_start(1, 0x10, 0x10, (uint32_t *)&A, 0, 0);
+                    timer_slot_start(TASK_UPTIME, 0x10, 0x10, (uint32_t *)&A, 0, 0);
                 else
                     config_blk_b340_wr_flagged(1);
             }
@@ -170,8 +117,8 @@ void call_stats_sched_refresh(void)
     }
     if (!(ring_flags_a829 & 0x1d)) {
         ui_cardslot_flags.b.lo &= 0xdf;
-        timer_cancel(1, 0x40, 0xc000);
-        timer_cancel(1, 0x80, 0xc000);
+        timer_cancel(TASK_UPTIME, 0x40, 0xc000);
+        timer_cancel(TASK_UPTIME, 0x80, 0xc000);
     } else {
         rtc_field_to_epoch_3(route_entry_pool.f.call_stats_sched_time_a, &A);
         A = A + ((int32_t)route_entry_pool.f.provision_cleared_a82f);
@@ -180,9 +127,9 @@ void call_stats_sched_refresh(void)
             B = secs_per_day;
         B = B + A;
         if ((int32_t)dl_schedule_timer_arg.l < B) {
-            timer_slot_start(1, 0x80, 0, (uint32_t *)&B, 0, 0);
+            timer_slot_start(TASK_UPTIME, 0x80, 0, (uint32_t *)&B, 0, 0);
             if ((int32_t)dl_schedule_timer_arg.l < A)
-                timer_slot_start(1, 0x40, 0, (uint32_t *)&A, 0, 0);
+                timer_slot_start(TASK_UPTIME, 0x40, 0, (uint32_t *)&A, 0, 0);
             else {
                 ui_cardslot_flags.b.lo |= 0x20;
                 return;

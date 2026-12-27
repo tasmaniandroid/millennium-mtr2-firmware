@@ -1,5 +1,5 @@
 /* CALDIAL.C -- Call dial start/setup/commit and dial compare/mark steps.
- * Window 27, logical 6E02-76CF; 16 C function(s).
+ * 16 C function(s).
  */
 #include "TYPES.H"
 
@@ -15,30 +15,19 @@ extern uint8_t coin_vend_threshold_check();
 extern uint8_t cdr_flag_filter(uint8_t k);
 extern uint8_t call_route_select_index();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "CALL.H"
 #include "AUXDEV.H"
 #include "CALACT.H"
+#include "CALCLTBL.H"
 #include "CALDIAL.H"
 #include "CALDIGCP.H"
 #include "CALEVENT.H"
@@ -51,18 +40,13 @@ extern uint8_t call_route_select_index();
 #include "KSCHED.H"
 #include "UIDISP.H"
 
-
-
-
+#include <STRING.H>   /* memcpy, memset: library calls */
 
 /* ---- functions this module calls ---- */
 
 extern uint8_t call_alloc_wrapper(void);
-extern uint16_t call_class_table_lookup(uint16_t a);
 extern void call_state_step(uint16_t mode);
 extern uint8_t lrec_cur_id_if_source_is_1(void);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t slot_find_first_active(void);
 
 /* ---- functions defined in this module ---- */
@@ -103,7 +87,7 @@ void call_dial_start_dispatch(void)
     if ((ui_prompt_mode_flags & 1) && ((call_class_a.type & 0x0f) != 8 || call_commit_flag)) {
         if (call_setup_dialed_number() == 0)
             return;
-        context_push(0x10, 0x80, 0);
+        context_push(TASK_UI_CALL_SCREEN, 0x80, 0);
         call_state = 4;
         call_mode_set_bit2_dispatch();
         return;
@@ -111,7 +95,7 @@ void call_dial_start_dispatch(void)
     if (lrec_cur_id_if_source_is_1()) {
         if (call_setup_dialed_number() == 0)
             return;
-        context_push(0x10, 0x80, 0);
+        context_push(TASK_UI_CALL_SCREEN, 0x80, 0);
         if (call_event_flag_gate() && coin_vend_threshold_check())
             return;
         call_state = 4;
@@ -128,7 +112,7 @@ void call_dial_start_dispatch(void)
         dial_valid_flag_9476 = 1;
         return;
     }
-    context_push(0x10, 0x80, 0);
+    context_push(TASK_UI_CALL_SCREEN, 0x80, 0);
     if (!ui_dial_flag0_test() || (call_dial_flags_aab9 & 2) || !(ui_prompt_mode_flags & 2))
         call_mode_set_bit2_dispatch();
     else

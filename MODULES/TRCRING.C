@@ -1,5 +1,5 @@
 /* TRCRING.C -- Trace ring, card-route pair table, periph reset/init modes, card_msg_task, descriptor state lookup. ROM object (pinned, one object); mixed by the original.
- * Window 3f, logical 5058-5F6E; 17 C function(s), 3 assembly routine(s).
+ * 17 C function(s), 3 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -18,29 +18,16 @@ void desc_pool_init_all(void);
 extern void cmd_table_step_by_mode(uint8_t arg);
 extern void pchan_mgr_noop_stub();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
 #include "CDR.H"
-
-
-
-#include "CPUZ180.H"
 #include "DSCPOOL.H"
 #include "KIPC.H"
 #include "KTIME.H"
@@ -53,20 +40,7 @@ extern void pchan_mgr_noop_stub();
 extern void event_ring_zero_fill(void);
 extern void event_timestamp_encode_bcd(uint8_t *out);
 
-
-
-
-
-
-
-
-
-
-
-
-
 struct o3f_ce2 { uint8_t pinned; uint8_t id; o3f_s20 img; };
-
 
 #define O3F_FLUSH \
     dma_block_copy_farmem(event_ring_phys_base_01c5 + (uint32_t)(uint16_t)(trace_idx * 16 + 0x8c80), \
@@ -75,11 +49,6 @@ struct o3f_ce2 { uint8_t pinned; uint8_t id; o3f_s20 img; };
 #define O3F_ADVANCE \
     if (trace_idx < 0x5db) trace_idx++; else trace_idx = 0; \
     trace_cursor = event_ring_phys_base_01c5 + (uint32_t)(uint16_t)(trace_idx * 16 + 0x8c80)
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -375,7 +344,7 @@ void card_route_defer_and_signal(uint8_t *msg)
     route_cur = msg[1];
     route_pending = 1;
     route_pending_msg = msg;
-    task_signal_alt(0x21, 1);
+    task_signal_alt(TASK_CARD_MSG, 1);
 }
 
 uint16_t stat_counter_read_by_index(uint8_t index)

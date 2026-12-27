@@ -1,5 +1,5 @@
 /* CFGEEP.C -- EEPROM/config block access: save, verify, range read, validate, deselect.
- * Window 06, logical 75A3-7A52; 7 C function(s), 5 assembly routine(s).
+ * 7 C function(s), 5 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -9,49 +9,26 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CFGEEP.H"
 #include "PERTXQ.H"
-#include "SVMUI.H"
+#include "SVCMODE.H"
 #include "TMRUPTM.H"
-
-
-
-
-
 
 #include <STRING.H>
 
-
 struct ptab;
 
-
-
-
-
-
-
-
 struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void eeprom_read_words_rel_far(void *base, uint8_t off);

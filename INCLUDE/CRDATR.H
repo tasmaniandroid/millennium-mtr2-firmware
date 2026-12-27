@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "CARD.H"
 
-uint16_t card_op_return_zero(uint16_t arg);
 void card_op_status_post_event_8(void);
 uint16_t card_power_probe_clear_c2(void);
 void card_set_rate_table_ptr(struct card_slot *s, uint8_t idx);

@@ -10,7 +10,6 @@
 void desc_free_slot(uint8_t id, uint8_t cascade);
 uint8_t desc_index_valid_check(uint8_t cls, uint32_t h, uint8_t *dst, uint8_t len);
 uint8_t desc_lookup_valid_restamp(uint8_t cls, struct desc_handle *h);
-uint16_t desc_pool_expire_sweep(void);
 void desc_pool_free_by_owner(uint8_t owner, uint8_t do_free);
 uint8_t desc_pool_gate(uint8_t kind, uint8_t cls);
 void desc_pool_init_all(void);

@@ -1,5 +1,5 @@
 /* CFGSEL.C -- Config selection tables: lookup, pick effective, current code, advance.
- * Window 0f, logical 77D5-7FDD; 26 C function(s).
+ * 26 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -16,31 +16,16 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "CRAFT.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CFGSEL.H"
-
-
-
-
-
-
-
-
-
-
 
 struct rs_rec {
     uint8_t flags;
@@ -51,11 +36,6 @@ struct rs_rec {
     uint16_t m9;
     uint8_t (*fn)(void);
 };
-
-
-
-
-#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 extern void write_pair_21_43_stub(uint8_t out[2]);
@@ -88,9 +68,9 @@ void config_sel_init_b(void);
 void config_sel_init_default(void);
 uint8_t config_sel_pick_first_b(void);
 
-uint8_t config_sel_table_lookup(uint8_t index, uint16_t sel) { return (sel == 0) ? config_tbl_2f64[index] : cfg_tbl_2f66[index]; }
+uint8_t config_sel_table_lookup(uint8_t index, uint16_t sel) { return (sel == 0) ? config_sel_slot_tbl[index] : config_sel_code_tbl[index]; }
 
-uint8_t config_sel_table_lookup_b(uint8_t index, uint16_t sel) { return (sel == 0) ? config_tbl_2f7b[index] : cfg_tbl_2f6b[index]; }
+uint8_t config_sel_table_lookup_b(uint8_t index, uint16_t sel) { return (sel == 0) ? config_sel_slot_inv[index] : config_sel_code_inv[index]; }
 
 uint8_t config_sel_bytes_pick(uint8_t mode, uint16_t sel, uint16_t p3, uint16_t p4)
 {
@@ -113,8 +93,8 @@ uint8_t config_sel_bytes_pick(uint8_t mode, uint16_t sel, uint16_t p3, uint16_t 
 uint8_t config_sel_index_consistent(uint8_t index)
 {
     uint8_t a, b;
-    a = config_tbl_2f7b[index];
-    b = config_tbl_2f64[a];
+    a = config_sel_slot_inv[index];
+    b = config_sel_slot_tbl[a];
     return b == index;
 }
 
@@ -132,8 +112,8 @@ uint8_t config_sel_pick_effective(uint8_t code, uint16_t sel)
 uint8_t config_sel_current_code(void)
 {
     uint8_t a, b;
-    a = config_tbl_2f64[config_sel_tbl_index];
-    b = cfg_tbl_2f6b[a];
+    a = config_sel_slot_tbl[config_sel_tbl_index];
+    b = config_sel_code_inv[a];
     return b;
 }
 
@@ -173,8 +153,8 @@ uint8_t config_sel_tbl_self_consist(uint8_t n, uint16_t sel)
     uint8_t c;
     for (i = 0; i < n; i++) {
         a = config_sel_bytes_pick(i, 1, 1, sel);
-        b = cfg_tbl_2f6b[a];
-        c = cfg_tbl_2f66[b];
+        b = config_sel_code_inv[a];
+        c = config_sel_code_tbl[b];
         if (c != a) return 0;
     }
     return 1;
@@ -204,7 +184,7 @@ uint8_t config_sel_aabd_validate(void)
 
 /* 7b2e */ uint8_t config_sel_index_lt4(uint8_t index) { return (index < 4) ? 1 : 0; }
 
-/* 7b45 */ uint8_t config_sel_index_lt_limit(uint8_t index) { return (index < config_sel_limit_2f6a) ? 1 : 0; }
+/* 7b45 */ uint8_t config_sel_index_lt_limit(uint8_t index) { return (index < config_sel_slot_count) ? 1 : 0; }
 
 void config_apply_default_sel(void)
 {
@@ -312,8 +292,8 @@ void config_sel_table_rebuild(void)
     flag = 0;
     n = config_image.sel_count & 7;
     if (!(config_image.magic == 0xa5c4 && config_image.sig1 == 0x5a3b && config_image.sig2 == 0x1f2e)) {
-        for (config_sel_index = 0; config_sel_index < config_sel_limit_2f6a; config_sel_index++)
-            config_sel_mask_set(config_sel_index, config_tbl_2f64[config_sel_index]);
+        for (config_sel_index = 0; config_sel_index < config_sel_slot_count; config_sel_index++)
+            config_sel_mask_set(config_sel_index, config_sel_slot_tbl[config_sel_index]);
         return;
     }
     do {
@@ -342,11 +322,11 @@ void config_sel_load_default(void)
     uint8_t i;
     i = config_sel_table_lookup(config_sel_msg_current, 1);
     if (config_sel_index_consistent(i)) {
-        config_sel_tbl_index = config_tbl_2f7b[i];
+        config_sel_tbl_index = config_sel_slot_inv[i];
     } else {
         i = config_sel_table_lookup(0, 1);
         if (config_sel_index_consistent(i))
-            config_sel_tbl_index = config_tbl_2f7b[i];
+            config_sel_tbl_index = config_sel_slot_inv[i];
         else
             config_sel_tbl_index = 0;
     }

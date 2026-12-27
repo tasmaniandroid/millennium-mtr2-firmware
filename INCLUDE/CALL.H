@@ -43,6 +43,7 @@ typedef struct { uint8_t b[1]; } b00_dial_ctx_t;
 typedef struct { int32_t quot; int32_t rem; } ldiv_t2;
 typedef struct { uint8_t a, b; } m54_pr;
 typedef struct { uint8_t b[2]; } m54_s2;
+typedef struct mnode { uint8_t a, nxt, fl, x, tab[1]; } mnode_t;
 struct blk7 { uint8_t f0, f1, f2, f3; uint8_t f4; uint8_t f5; uint8_t f6; };
 struct cstat { uint8_t h; uint8_t a[24], b[24], c[24], d[24]; uint16_t e[9]; };
 struct ncc_qslot { uint8_t state; uint8_t h[2]; uint8_t d[0x30]; };
@@ -51,8 +52,8 @@ struct ncc_rec_dsc { uint8_t id; uint8_t cls; uint16_t len; uint8_t *src; };
 struct ncc_rec_hdr { uint8_t id; uint8_t type; uint16_t pad; uint16_t len; };
 struct periph_frame { uint8_t src; uint8_t dst; uint8_t type; uint16_t len; uint8_t data[1]; };
 struct rec_desc_5000 { uint8_t pad[4]; uint8_t *p; };
+struct sm_cfg { uint8_t unk_00[2]; uint16_t t_seize; uint16_t t_settle; uint16_t t_dial; uint16_t unk_08; uint8_t unk_0a[4]; uint16_t t_connect; uint8_t unk_10[0x22 - 0x10]; uint8_t flags_22; };
 struct stats_sub { uint8_t pad0[7]; uint8_t flags; uint8_t pad1[4]; uint8_t pct; int32_t total; uint16_t arr[16]; uint8_t pad2[0x39 - 0x11 - 32]; };
-struct step_ent { uint16_t kind; uint8_t (*fn)(uint16_t flags, uint8_t *p); };
 struct tar_ent { uint16_t a, b, c; };
 struct tcdr_rec_65c6 { uint8_t id; uint8_t flags; uint8_t called[10]; uint8_t carrier; union { uint8_t b[10]; uint16_t w; } card; uint32_t call_count; uint32_t cost1; uint16_t seq; uint8_t ts[6]; uint8_t dur[3]; uint8_t ctype; uint8_t pad[8]; uint8_t flags2; uint8_t tail[2]; };
 struct tent_t { uint8_t pad[7]; int32_t dl; };
@@ -61,10 +62,7 @@ struct wrap20_rec { uint8_t b0; uint8_t b1; uint8_t x2[2]; uint8_t x4[4]; };
 struct twr { uint8_t h0, h1, h2, h3, mode4, v5, h6; struct twr_ent e[200]; };
 
 /* ---- data declared by more than one module (one declaration each) ---- */
-extern const uint8_t rom_special_cnt_3211;
-extern const uint8_t rom_special_tbl_3208[];
 extern const uint8_t slot_bit_tbl[6];
-extern struct step_ent step_tab[];
 
 /* ---- functions: one prototype each, as defined ---- */
 ldiv_t2 ldiv(int32_t a, int32_t b);

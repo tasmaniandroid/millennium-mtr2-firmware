@@ -19,6 +19,5 @@ void pchan_b_send_queue4(bufh_t *h);
 void pchan_b_state_init(uint8_t mode);
 void pchan_b_submit_outq3(bufh_t *h);
 void pchan_b_submit_outq4(bufh_t *h);
-uint16_t pchan_b_task_main(void);
 
 #endif

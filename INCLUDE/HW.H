@@ -116,6 +116,4 @@ struct b4e_ptr_pair { uint16_t p, z; };
 extern const struct b4e_ptr_pair pchan_b_ptr_pairs[2];
 extern const b4e_sfn_t pchan_b_state_tbl[4];
 
-
-
 #endif

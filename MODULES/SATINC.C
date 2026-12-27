@@ -1,31 +1,16 @@
 /* SATINC.C -- Saturating u8/u16/u32 increments.
- * Window 72, logical 6DC0-6E56; 3 C function(s).
+ * 3 C function(s).
  */
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "NVSTORE.H"
 #include "GLOBALS.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "SATINC.H"
-
-
-
-
-#include <STRING.H>
-
-
-
-#undef rhw_hdr
 
 /* ---- functions this module calls ---- */
 

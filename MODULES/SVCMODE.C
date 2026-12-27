@@ -1,5 +1,5 @@
-/* SVMUI.C -- Service/limited-service mode UI entry/leave, terminal status, service messages, all-clear.
- * Window 09, logical 5000-59FD; 20 C function(s).
+/* SVCMODE.C -- Service/limited-service mode UI entry/leave, terminal status, service messages, all-clear.
+ * 20 C function(s).
  */
 #include "TYPES.H"
 
@@ -21,27 +21,19 @@ extern void ui_state_set_clear_aux(uint8_t arg);
 extern void config_sel_cycle_next_b();
 extern uint8_t config_sel_pick_first_b();
 
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "HW.H"
-#include "UI.H"
-#include "EEPROM.H"
 
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALENDCK.H"
 #include "CALEVDSP.H"
 #include "CFGSEL.H"
@@ -51,12 +43,10 @@ extern uint8_t config_sel_pick_first_b();
 #include "HWBOOT.H"
 #include "LRCSTATE.H"
 #include "RATMSG.H"
-#include "SVMUI.H"
+#include "SVCMODE.H"
 #include "SWPCTL.H"
 #include "SWPSTATE.H"
 #include "VFDDRV.H"
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -96,7 +86,7 @@ int terminal_status_commit(void)
     if (event_grp23.b.queue_events & 0x10) {
         terminal_status_phase = 2;
         service_limited_flag = 1;
-        task_signal(0x0b, 0x400);
+        task_signal(TASK_PERIPH_MAIN, 0x400);
         terminal_status = 0;
         service_msg_prev_code = 0;
     } else
@@ -193,7 +183,7 @@ int terminal_status_commit(void)
         } else if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) {
             if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 4)) {
                 ncc_dla_state_flags.b.craft_call_mode_flags |= 4;
-                context_push(0x16, 0x80, 0);
+                context_push(TASK_SWIPE, 0x80, 0);
                 swipe_disable();
             }
         }
@@ -214,7 +204,7 @@ void service_limited_enter(void)
     ui_cardslot_flags.b.ncc_call_req_flags &= 0xbf;
     if (craft_session_active == 0) {
         if (!(ui_cardslot_flags.b.lo & 8))
-            task_signal_grp(0x10, 0x4000);
+            task_signal_grp(TASK_UI_CALL_SCREEN, 0x4000);
         if (!(terminal_status & 0x10))
             svc_fault_clear_due = 1;
     }
@@ -298,7 +288,7 @@ L3:
             service_msg_display(val);
             service_msg_prev_code = code;
             if (service_msg_prev_code == 3)
-                task_set_flags(0x15, 2, ui_menu_timeout_ticks);
+                task_set_flags(TASK_TERMINAL_STATUS, 2, ui_menu_timeout_ticks);
             return;
         }
     }
@@ -307,7 +297,7 @@ L3:
             service_msg_display(0x22);
         else
             service_msg_display(0x23);
-        task_set_flags(0x15, 2, ui_menu_timeout_ticks);
+        task_set_flags(TASK_TERMINAL_STATUS, 2, ui_menu_timeout_ticks);
     } else if ((m & 1) || ((m & 4) && service_msg_prev_code == 1))
         service_msg_display(service_msg_code);
 }
@@ -321,7 +311,7 @@ void service_msg_display(uint16_t a)
                 ui_state_set_clear_aux(0x46);
                 rate_msg_stop();
             } else {
-                task_clear_flags(0x13, 4);
+                task_clear_flags(TASK_UI, 4);
                 ui_state_set(0x45);
             }
         } else
@@ -359,7 +349,7 @@ void service_msg_language_cycle(void)
 {
     config_sel_cycle_next_b();
     if (config_sel_msg_current != config_sel_pick_first_b())
-        task_set_flags(0x15, 1, service_msg_language_timeout);
+        task_set_flags(TASK_TERMINAL_STATUS, 1, service_msg_language_timeout);
     service_msg_display(service_msg_code);
 }
 
@@ -410,7 +400,7 @@ void service_ui_enable_apply(void)
 {
     if (ui_mode_phase_request != 3) {
         ncc_dla_state_flags.b.craft_call_mode_flags |= 4;
-        context_push(0x16, 0x80, 0);
+        context_push(TASK_SWIPE, 0x80, 0);
     }
     if (service_limited_flag == 0 || (ui_cardslot_flags.b.ncc_call_req_flags & 0x40))
         swipe_state_clear();
@@ -433,7 +423,7 @@ void service_degrade_enter(void)
 {
     service_op_mode_recalc();
     if (craft_session_active == 0) {
-        task_signal_grp(0x10, 0x4000);
+        task_signal_grp(TASK_UI_CALL_SCREEN, 0x4000);
         if (!(terminal_status & 0x10))
             svc_fault_clear_due = 1;
     }
@@ -445,10 +435,10 @@ void service_degrade_leave(uint8_t m)
     if (craft_session_active == 0) {
         if (ui_mode_phase_request != 3 && !(ncc_dla_state_flags.b.craft_call_mode_flags & 4)) {
             ncc_dla_state_flags.b.craft_call_mode_flags |= 4;
-            context_push(0x16, 0x80, 0);
-            task_or_byte6(0x10, 0x40);
+            context_push(TASK_SWIPE, 0x80, 0);
+            task_or_byte6(TASK_UI_CALL_SCREEN, 0x40);
         }
-        task_signal_grp(0x10, 0x4000);
+        task_signal_grp(TASK_UI_CALL_SCREEN, 0x4000);
         if (svc_fault_clear_due == 1) {
             term_all_clear_pending_set();
             if ((m & 2) && !(terminal_status & 2) && !(terminal_status & 0x40)) {
@@ -463,8 +453,8 @@ void service_degrade_leave(uint8_t m)
 void service_op_mode_recalc(void)
 {
     uint8_t t;
-    t = install_status_tbl_2465[config_image.install_mode] & ~(terminal_status & 3);
-    ui_mode_phase_request = install_status_tbl_2465[t];
+    t = install_mode_phase_map[config_image.install_mode] & ~(terminal_status & 3);
+    ui_mode_phase_request = install_mode_phase_map[t];
 }
 
 void eeprom_wr_done_stat_refresh(void)

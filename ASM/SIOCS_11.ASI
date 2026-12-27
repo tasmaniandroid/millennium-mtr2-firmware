@@ -1,4 +1,5 @@
 ; SIOCS_11.ASI: b03_gap_68a2 @ 03:68a2 (148 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _B03_GAP_68A2::
 	ld	hl,_call_input_ringbuf
 	in0	e,(0bh)
@@ -16,10 +17,10 @@ _B03_GAP_68A2::
 	jr	z,L098e7
 	cp	a,3h
 	jr	z,L098f5
-	ld	l,0bh
+	ld	l,TASK_PERIPH_MAIN
 	ld	e,8h
 	call	_SYSFLAG_929D_SET_MASK_BIT3
-	ld	l,0ah
+	ld	l,TASK_CALL_INPUT
 	call	_task_block
 	ld	hl,_ram_u8_9370
 	ld	(hl),6h
@@ -51,15 +52,15 @@ L098fb:
 	ld	(hl),5h
 	ld	hl,_call_input_pending_cnt
 	inc	(hl)
-	ld	l,0ah
+	ld	l,TASK_CALL_INPUT
 	ld	de,1h
 	call	_task_post_evt_nodata
 	jr	L09935
 L0990e:
-	ld	l,0bh
+	ld	l,TASK_PERIPH_MAIN
 	ld	e,4h
 	call	_SYSFLAG_929D_SET_MASK_BIT3
-	ld	l,0ah
+	ld	l,TASK_CALL_INPUT
 	call	_task_block
 	ld	hl,_ram_u8_9370
 	ld	(hl),6h
@@ -68,7 +69,7 @@ L0990e:
 	push	hl
 	call	_error_report
 	pop	hl
-	ld	l,0bh
+	ld	l,TASK_PERIPH_MAIN
 	ld	e,80h
 	call	_SYSFLAG_929D_SET_MASK_BIT3
 	ld	hl,_ram_u8_9370

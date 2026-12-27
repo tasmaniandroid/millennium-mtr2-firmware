@@ -1,30 +1,19 @@
 /* PERTXQ.C -- Peripheral tx queue: full check, put bytes/char, flush frame.
- * Window 24, logical 6BA9-7863; 13 C function(s), 1 assembly routine(s).
+ * 13 C function(s), 1 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "CALL.H"
-#include "CRAFT.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "AUXDEV.H"
-#include "BUFRING.H"
 #include "EVTFLAG.H"
 #include "FARFETCH.H"
 #include "KSCHED.H"
@@ -32,36 +21,32 @@
 #include "LINCTL.H"
 #include "NCCSESS.H"
 #include "PERTXQ.H"
-/* prototypes from CRFMENU.H, KIPC.H, SIOCSIO.H, SIONCC1.H, which this module does not include (it declares one of
+/* prototypes from BUFRING.H, CRFMENU.H, KIPC.H, SIOCSIO.H, SIONCC1.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
+extern void io_port_store_byte(uint16_t port, uint8_t v);   /* hand asm, ASM/BUFRIN_5.ASI */
 extern void key_event_disp_by_code(uint8_t code);
 extern uint16_t menu_cur_item_id_get(void);
 extern void periph_txq_empty_flag_inc(void);   /* hand asm, ASM/SIOCSI_4.ASI */
-extern void sig929d_set_bits(uint8_t a, uint8_t b);   /* hand asm, ASM/SIOCSIO.ASI */
+extern uint16_t ring_has_room_u8(uint16_t a, uint16_t b);   /* hand asm, ASM/BUFRING.ASI */
+extern void ringbuf_push_byte_stkarg(void *q, uint16_t c);   /* hand asm, ASM/BUFRIN_3.ASI */
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_flags_mask_sig_wrap(uint16_t a);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
-
-
+#include <STRING.H>   /* memcpy: library calls */
 
 #undef diag_inc_thunk
 
 #define diag_inc_thunk(a) ncc_diag_inc((uint16_t *)(uintptr_t)(a))
 
-
 #define P24_Q (&ram_u8_92c2)
-
 
 /* ---- functions this module calls ---- */
 extern void crc16_table_calc(uint8_t a, uint16_t b, uint16_t c);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint16_t menu_cur_node_get(void);
+extern uint16_t ringbuf_pop_byte(uint16_t a);
 extern void sig929d_clear_bits(uint8_t task, uint16_t v);
+extern void sig929d_set_bits(uint8_t a, uint8_t b);
 extern void task_clear_evt_bits(uint8_t task, uint16_t bits);
 extern void task_clear_flags_alt(uint16_t a, uint16_t b);
 extern void task_or_flags4_locked(uint8_t task, uint16_t bits);
@@ -99,7 +84,7 @@ uint8_t periph_txq_check_full(void)
     irq_disable();
     if (p[2] > 0 && periph_txq_empty_flag == 0) {
         crit_exit_keep_ix();
-        sig929d_set_bits(0x0b, 0x80);
+        sig929d_set_bits(TASK_PERIPH_MAIN, 0x80);
         error_report(0x4045);
         return 1;
     }
@@ -242,12 +227,12 @@ void periph_txq_get_error_report(uint8_t a, uint8_t n)
         if (n <= 0 && (n = ringbuf_pop_byte(0x929e)) == 0xff)
             goto fail;
         if (n > periph_txq_count) {
-            sig929d_set_bits(0x0b, 4);
+            sig929d_set_bits(TASK_PERIPH_MAIN, 4);
         } else {
             n -= 2;
             while (n > 0) {
                 if (ringbuf_pop_byte(0x929e) == 0xffff) {
-                    sig929d_set_bits(0x0b, 4);
+                    sig929d_set_bits(TASK_PERIPH_MAIN, 4);
                     break;
                 }
                 n--;
@@ -255,7 +240,7 @@ void periph_txq_get_error_report(uint8_t a, uint8_t n)
         }
         return;
     fail:
-        sig929d_set_bits(0x0b, 4);
+        sig929d_set_bits(TASK_PERIPH_MAIN, 4);
     }
 }
 
@@ -264,7 +249,7 @@ void periph_rxq_drain(void)
     while (ringbuf_pop_byte(0x929e) != 0xffffu)
         ;
     call_input_pending_cnt = 0;
-    task_flags_mask_sig_wrap(0x0a);
+    task_flags_mask_sig_wrap(TASK_CALL_INPUT);
 }
 
 uint8_t periph_state_machine(void)
@@ -279,21 +264,21 @@ uint8_t periph_state_machine(void)
             irq_disable();
             io_port_store_byte(0x40, port40_out_shadow |= 0x20);
             crit_exit_keep_ix();
-            task_set_flags(0x0b, 2, 6);
+            task_set_flags(TASK_PERIPH_MAIN, 2, 6);
             periph_sm_state = 2;
         }
         break;
     case 2:
         if (event_grp0.b.ctl_events & 2) {
-            sig929d_clear_bits(0x0b, 2);
-            task_set_flags(0x0b, 1, 0x64);
+            sig929d_clear_bits(TASK_PERIPH_MAIN, 2);
+            task_set_flags(TASK_PERIPH_MAIN, 1, 0x64);
         }
         if (event_grp0.b.ctl_events & 1) {
             periph_main_event_flags |= 1;
             if (periph_sm_retry_cnt++ == 0) {
-                sig929d_set_bits(0x0b, 2);
+                sig929d_set_bits(TASK_PERIPH_MAIN, 2);
             } else if (periph_sm_retry_cnt <= 3) {
-                task_set_flags(0x0b, 2, 2);
+                task_set_flags(TASK_PERIPH_MAIN, 2, 2);
                 periph_sm_state = 3;
                 break;
             } else {
@@ -304,7 +289,7 @@ uint8_t periph_state_machine(void)
         }
         if ((event_grp0.b.line_call_status_flags & 0x80) && (periph_main_cmd_flags & 2)) {
             port40_set_bits_0_1();
-            task_set_flags(0x0b, 2, 5);
+            task_set_flags(TASK_PERIPH_MAIN, 2, 5);
             periph_sm_state = 3;
         }
         break;
@@ -313,14 +298,14 @@ uint8_t periph_state_machine(void)
             irq_disable();
             io_port_store_byte(0x40, port40_out_shadow &= 0xdf);
             crit_exit_keep_ix();
-            task_set_flags(0x0b, 1, 0x0f);
+            task_set_flags(TASK_PERIPH_MAIN, 1, 0x0f);
             periph_sm_state = 1;
         }
         break;
     case 4:
         if ((event_grp0.b.line_call_status_flags & 0x80) && (periph_main_cmd_flags & 2)) {
             port40_set_bits_0_1();
-            task_set_flags(0x0b, 2, 5);
+            task_set_flags(TASK_PERIPH_MAIN, 2, 5);
             periph_sm_state = 5;
         }
         break;
@@ -330,7 +315,7 @@ uint8_t periph_state_machine(void)
                 periph_sm_state = 6;
                 return 4;
             }
-            sig929d_clear_bits(0x0b, 2);
+            sig929d_clear_bits(TASK_PERIPH_MAIN, 2);
             periph_txq_put_char('0');
             periph_txq_put_char('3');
             periph_txq_put_char('8');
@@ -352,26 +337,26 @@ void periph_cmd_disp_large(uint8_t cmd)
 
     switch (sum = cmd) {
     case 0x70:
-        context_push(0x0b, 0x40, 0x70);
+        context_push(TASK_PERIPH_MAIN, 0x40, 0x70);
         break;
     case 0x72:
-        context_push(0x0b, 0x40, 0x72);
+        context_push(TASK_PERIPH_MAIN, 0x40, 0x72);
         break;
     case 0x74:
-        context_push(0x0b, 0x40, 0x74);
+        context_push(TASK_PERIPH_MAIN, 0x40, 0x74);
         break;
     case 0x7a:
-        context_push(0x0b, 0x40, 0x7a);
+        context_push(TASK_PERIPH_MAIN, 0x40, 0x7a);
         break;
     case 0x7c:
-        context_push(0x0b, 0x40, 0x7c);
+        context_push(TASK_PERIPH_MAIN, 0x40, 0x7c);
         break;
     case 0x80:
     case 0x82:
     case 0x84:
     case 0x86:
         periph_cmd_type = cmd & 3;
-        context_push(0x0b, 0x40, cmd);
+        context_push(TASK_PERIPH_MAIN, 0x40, cmd);
         if ((ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) == 0) {
             key_event_disp_by_code(cmd);
         } else if (craft_session_active == 0) {
@@ -415,11 +400,11 @@ void periph_cmd_disp_large(uint8_t cmd)
             error_report(0x4040);
             break;
         }
-        context_push(0x0b, 0x40, 0xc0);
+        context_push(TASK_PERIPH_MAIN, 0x40, 0xc0);
         break;
     case 0xc4:
         event_flag_update(0x101, 0, 0);
-        task_clear_flags(0x0b, 4);
+        task_clear_flags(TASK_PERIPH_MAIN, 4);
         periph_cmd_flag_9292 = 0;
         sum += (n = ringbuf_pop_byte(0x929e));
         if (n != 4) {
@@ -460,15 +445,15 @@ void periph_cmd_disp_large(uint8_t cmd)
         break;
     default:
         periph_txq_get_error_report(cmd, 0);
-        sig929d_set_bits(0x0b, 1);
+        sig929d_set_bits(TASK_PERIPH_MAIN, 1);
         break;
     }
 }
 
-void periph_task_a_start_tmr_4b(void) { task_or_flags4_locked(0x0a, 1); task_set_flags_alt(0x0a, 1, 0x4b); }
+void periph_task_a_start_tmr_4b(void) { task_or_flags4_locked(TASK_CALL_INPUT, 1); task_set_flags_alt(TASK_CALL_INPUT, 1, 0x4b); }
 
 void task10_clear_evt_and_flags(void)
 {
-    task_clear_evt_bits(0xa, 1);
-    task_clear_flags_alt(0xa, 1);
+    task_clear_evt_bits(TASK_CALL_INPUT, 1);
+    task_clear_flags_alt(TASK_CALL_INPUT, 1);
 }

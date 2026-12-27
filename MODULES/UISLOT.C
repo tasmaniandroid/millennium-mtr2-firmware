@@ -1,33 +1,26 @@
 /* UISLOT.C -- UI slot control, message request, peripheral UI event task, speech prompt state reset.
- * Window 24, logical 625F-6739; 6 C function(s).
+ * 6 C function(s).
  */
 #include "TYPES.H"
 
-/* far-call stub order: declared before the other headers (SC180 emits externs in reverse order of first declaration; this reproduces the ROM table -- do not reorder) */
+/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
+   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
 void speech_phrase_strobe(void);
-extern void call_evcodes_29_2a_28_arg(uint8_t a);
+extern void call_evcodes_29_2a_28_arg();
 void msg_table_select_and_expand(uint16_t idx);
 void p40_clear_bit3(void);
 
 #include "TIMERREQ.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "AUXDEV.H"
 #include "CALCLTBL.H"
 #include "EVTFLAG.H"
@@ -37,23 +30,13 @@ void p40_clear_bit3(void);
 #include "PERTXQ.H"
 #include "TMRSLOT.H"
 
-
-
-
-
-
-
+#include <STRING.H>   /* memcpy: library calls */
 
 #undef diag_inc_thunk
 
 #define diag_inc_thunk(a) ncc_diag_inc((uint16_t *)(uintptr_t)(a))
 
-
-
-
 /* ---- functions this module calls ---- */
-
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 void speech_prompt_state_reset(void);
@@ -69,8 +52,8 @@ void speech_prompt_state_reset(void)
     ui_msg_flags = 0;
     memset(&ui_msg_id, 0, 7);
     p40_clear_bit3();
-    task_flags_reset_clr_slots(0x14);
-    timer_cancel(0x14, 0x1000, 0xc000);
+    task_flags_reset_clr_slots(TASK_PERIPH_UI);
+    timer_cancel(TASK_PERIPH_UI, 0x1000, 0xc000);
 }
 
 void ui_slot_ctl(uint8_t flags, uint8_t id, uint16_t word)
@@ -81,7 +64,7 @@ void ui_slot_ctl(uint8_t flags, uint8_t id, uint16_t word)
         if (flags & 1) {
             ui_slot_ctl_state_a.f.b &= 0xe7;
             slot_b_p24_b.f.b &= 0xe7;
-            task_clear_flags(0x14, 4);
+            task_clear_flags(TASK_PERIPH_UI, 4);
         } else {
             if (flags & 2)
                 p = &slot_b_p24_b.f;
@@ -92,7 +75,7 @@ void ui_slot_ctl(uint8_t flags, uint8_t id, uint16_t word)
             ui_msg_word_current = word;
             if (flags & 0x10) {
                 if (((flags & 2) && (ui_slot_status_flags & 2)) || ((flags & 4) && (ui_slot_status_flags & 1)))
-                    task_set_flags(0x14, 4, ui_slot_task_arg_a88d);
+                    task_set_flags(TASK_PERIPH_UI, 4, ui_slot_task_arg_a88d);
             }
             if (flags & 8)
                 ui_msg_request(id, word);
@@ -103,7 +86,7 @@ void ui_slot_ctl(uint8_t flags, uint8_t id, uint16_t word)
 void ui_msg_request(uint8_t m, uint16_t word)
 {
     if ((m & 0x0f) != 0) {
-        task_flags_reset_clr_slots(0x14);
+        task_flags_reset_clr_slots(TASK_PERIPH_UI);
         p40_clear_bit3();
         if ((m & 0x20) == 0) {
             ui_msg_word_current = ui_msg_word_pending = word;
@@ -122,9 +105,9 @@ void ui_msg_request(uint8_t m, uint16_t word)
         call_evcodes_29_2a_28_arg(1);
         if (m & 0x80) {
             sys_event_word_or_hl(1);
-            context_push(0x14, 0, 0);
+            context_push(TASK_PERIPH_UI, 0, 0);
         } else {
-            task_set_flags(0x14, 1, 10);
+            task_set_flags(TASK_PERIPH_UI, 1, 10);
             ui_msg_table_select = word;
         }
     }
@@ -134,8 +117,8 @@ void ui_msg_request(uint8_t m, uint16_t word)
 
 void periph_task14_clear_notify(void)
 {
-    task_clear_flags_lo4(0x14, 0x0a);
-    timer_cancel(0x14, 0x1000, 0xc000);
+    task_clear_flags_lo4(TASK_PERIPH_UI, 0x0a);
+    timer_cancel(TASK_PERIPH_UI, 0x1000, 0xc000);
     ui_slot_ctl(1, 0, 0);
     if (ui_msg_state == 2) {
         ui_msg_state = 4;
@@ -143,12 +126,12 @@ void periph_task14_clear_notify(void)
         p40_clear_bit3();
         if (ui_msg_flags & 4) {
             msg_table_select_and_expand(0xa0);
-            task_set_flags(0x14, 1, 10);
+            task_set_flags(TASK_PERIPH_UI, 1, 10);
             ui_msg_state = 1;
         } else {
             call_evcodes_29_2a_28_arg(0);
             ui_msg_state = 0;
-            task_clear_flags(0x14, 1);
+            task_clear_flags(TASK_PERIPH_UI, 1);
         }
     }
     ui_msg_flags &= 0xee;
@@ -167,11 +150,11 @@ int periph_ui_event_handler_task14(uint16_t unused)
         ui_msg_request(ui_msg_id, ui_msg_word_current);
     if (event_grp0.b.ctl_events & 2) {
         msg_table_select_and_expand(ui_msg_table_select = ui_msg_word_pending);
-        task_set_flags(0x14, 1, 10);
+        task_set_flags(TASK_PERIPH_UI, 1, 10);
         ui_msg_state = 3;
     }
     if (event_grp23.w & 0x800) {
-        timer_cancel(0x14, 0x1000, 0xc000);
+        timer_cancel(TASK_PERIPH_UI, 0x1000, 0xc000);
         if (periph_ui_task14_busy != 0) {
             periph_ui_task14_busy = 0;
             event_flag_update(10, 0, 0);
@@ -197,7 +180,7 @@ int periph_ui_event_handler_task14(uint16_t unused)
         }
         if (event_grp23.w & 0x800) {
             msg_table_select_and_expand(ui_msg_table_select);
-            task_set_flags(0x14, 1, 10);
+            task_set_flags(TASK_PERIPH_UI, 1, 10);
             ui_msg_state = 3;
         }
         break;
@@ -206,14 +189,14 @@ int periph_ui_event_handler_task14(uint16_t unused)
             msg_table_select_and_expand(ui_msg_table_select);
         if (event_grp0.b.ctl_events & 1) {
             speech_phrase_strobe();
-            timer_slot_start(0x14, 0x1000, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, 0x3c, 0, 0);
+            timer_slot_start(TASK_PERIPH_UI, 0x1000, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, 0x3c, 0, 0);
             ui_msg_state = 4;
         }
         break;
     case 4:
         if ((event_grp0.w & 0x80) && (ui_msg_flags & 1)) {
             msg_table_select_and_expand(ui_msg_table_select);
-            task_set_flags(0x14, 1, 10);
+            task_set_flags(TASK_PERIPH_UI, 1, 10);
             ui_msg_state = 3;
             break;
         }
@@ -221,14 +204,14 @@ int periph_ui_event_handler_task14(uint16_t unused)
             evt_bcast_pending_set(8);
             if (ui_msg_flags & 4) {
                 msg_table_select_and_expand(0xa0);
-                task_set_flags(0x14, 1, 10);
+                task_set_flags(TASK_PERIPH_UI, 1, 10);
                 ui_msg_state = 1;
             } else {
                 call_evcodes_29_2a_28_arg(0);
                 ui_msg_state = 0;
             }
             if (ui_msg_flags & 0x10)
-                task_set_flags(0x14, 2, ui_task14_arg_a88f);
+                task_set_flags(TASK_PERIPH_UI, 2, ui_task14_arg_a88f);
             else
                 ui_msg_flags &= 0xfe;
         }

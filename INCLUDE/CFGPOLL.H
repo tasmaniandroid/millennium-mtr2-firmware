@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "EEPROM.H"
 
-uint8_t cdr_list_pending_poll(void);
 void config_blk_b2dc_init_cksum(void);
 void config_blk_b340_init_cksum(void);
 

@@ -12,7 +12,7 @@ void stats_blk_accum_and_commit(void);
 void stats_block_commit_to_backup(void);
 void stats_block_flush_if_dirty(uint16_t *p);
 void stats_counter_add_by_index(uint8_t i);
-void b33_clear_8f9f_50da(void);
+void stats_blk_scratch_clear(void);
 void stats_blk86a4_set_adj_sum(uint8_t *p, uint8_t v);
 void stats_record_clear_and_seal(void);
 void stats_report_block_rebuild(uint8_t *extra);

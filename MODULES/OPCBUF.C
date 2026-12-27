@@ -1,5 +1,5 @@
 /* OPCBUF.C -- Opcode buffer load/read dispatch, chunked far write, far CRC16 region, flag byte set.
- * Window 60, logical 6D60-7BD1; 11 C function(s).
+ * 11 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -14,49 +14,23 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "NVSTORE.H"
 #include "GLOBALS.H"
-#include "PROMPT.H"
-
 
 #include "CPUZ180.H"
+#include "CALACCT.H"
 #include "KUTIL.H"
 #include "OPCBUF.H"
-#include "PRMEN.H"
 #include "PRMFR.H"
 /* prototypes from SIONCC1.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern uint8_t crc16_table_calc_accum(int16_t len, uint8_t *buf, uint16_t *crc);   /* hand asm, ASM/SIONCC_8.ASI */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void *_memset();
@@ -141,10 +115,10 @@ void opcode_buf_load_dispatch(struct opc_rec *p)
             table_scan_400_uv_copy(p);
             return;
         case 0x1d:
-            w6 = ram_2448;
+            w6 = opcode_1d_default_len;
             break;
         case 0x86:
-            w6 = ram_1c3a;
+            w6 = opcode_86_default_len;
             break;
         case 0x5d: case 0x5e:
             _memset((void *)p->dst, 0, p->size);
@@ -300,14 +274,14 @@ uint16_t opcode_len_by_class(const uint8_t *p, uint16_t total)
 
 uint8_t ctl_table_scan_hij_flags(void)
 {
-    struct ctl_ent *p;
+    const struct ncc_rec *p;
     uint16_t a;
     uint16_t i;
     uint8_t  v;
     uint8_t  flags;
 
     flags = 0;
-    for (p = ncc_rec_tab_a_ctl_ent; (uint16_t)p < ncc_rec_tab_a_end_w; p++) {
+    for (p = ncc_rec_tab_a; p < ncc_rec_tab_a_end_w; p++) {
         a = p->ref - 3;
         v = *(uint8_t *)a;
         if (p->type == 0x48 && v == 0)
@@ -317,7 +291,7 @@ uint8_t ctl_table_scan_hij_flags(void)
         else if (p->type == 0x4a && v == 0)
             flags |= 4;
     }
-    for (i = 0, p = ncc_rec_tab_b_ctl_ent; i < ncc_rec_tab_b_count; p++, i++) {
+    for (i = 0, p = ncc_rec_tab_b; i < ncc_rec_tab_b_count; p++, i++) {
         a = p->ref - 3;
         dma_block_copy_farmem_alt2((uint32_t)(uintptr_t)&v + phys_ram_base,
                      (uint32_t)a + far_phys_base,

@@ -1,37 +1,24 @@
 /* CALCLTBL.C -- Call class table scan/lookup, term checks, timing fetch, state-11 enter, event-code by 9xxx.
- * Window 2d, logical 68F6-6B93; 8 C function(s).
+ * 8 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALCLTBL.H"
 #include "KIPC.H"
 #include "RATTARIF.H"
 #include "SWPCTL.H"
 
-
-
-
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void periph_phase_request_push(uint8_t a);
 extern void periph_txq_put_char_alt2(uint8_t code);
 extern uint8_t periph_txq_put_char_alt(uint8_t ch);
@@ -130,7 +117,7 @@ uint16_t call_class_table_lookup(uint8_t code)
 void call_state_enter_11(void)
 {
     call_state = 0x11;
-    task_clear_flags_lo4_all(9);
+    task_clear_flags_lo4_all(TASK_CALL_STATE);
     periph_txq_put_char_alt(0x2d);
     dla_handoff_flags &= 0xfe;
 }

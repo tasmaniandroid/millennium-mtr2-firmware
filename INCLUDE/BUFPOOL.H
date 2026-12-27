@@ -152,6 +152,4 @@ extern const o3f_s2 class_rec2_tmpl;
 extern const o3f_s4 class_rec4_tmpl;
 extern const o3f_s20 desc_template;
 
-
-
 #endif

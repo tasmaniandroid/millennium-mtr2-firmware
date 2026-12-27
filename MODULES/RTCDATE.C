@@ -1,31 +1,19 @@
 /* RTCDATE.C -- Warm-jump DLA, gap, RTC date compare and date-to-struct read.
- * Window 72, logical 6C17-6DBF; 4 C function(s), 1 assembly routine(s).
+ * 4 C function(s), 1 assembly routine(s).
  */
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "NVSTORE.H"
 #include "GLOBALS.H"
 
-
-
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #include <STRING.H>
-
-
-
-#undef rhw_hdr
 
 /* ---- functions this module calls ---- */
 extern uint8_t  rtc_epoch_to_datetime();   /* K&R: this module's ROM code passes default-promoted arguments */

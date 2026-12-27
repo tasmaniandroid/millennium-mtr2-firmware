@@ -1,5 +1,5 @@
 /* TMRSLOT.C -- Software timer slots: start/cancel/expire scan and clock-adjust rescheduling.
- * Window 00, logical 5109-5AC0; 9 C function(s).
+ * 9 C function(s).
  */
 #include "TYPES.H"
 
@@ -16,32 +16,15 @@ uint8_t date_leap_year_offset(uint8_t year);
 #include "TIMERREQ.H"
 #include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "DT6.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "PERIPH.H"
-#include "Z180.H"
 
-
-
-
-
-
-
-
-
-#include "CPUZ180.H"
 #include "CFGW2DC.H"
 #include "KTIME.H"
 #include "KUTIL.H"
@@ -49,21 +32,15 @@ uint8_t date_leap_year_offset(uint8_t year);
 #include "RTCCAL.H"
 #include "TMRSLOT.H"
 
-
-
-
-
 #define TIMER_TABLE_BASE   ((struct timer_entry *)timer_table_base)
 
-#define TIMER_TABLE_END    ((struct timer_entry *)0xBAEA)   /* == task_table */
+#define TIMER_TABLE_END    ((struct timer_entry *)task_table)   /* the timer table ends where the TCB table begins */
 
 #define TF_ENABLED         0x20     /* ring_flags: timer table live                         */
 
 #define TE_IN_USE          0x80
 
 #define TE_CLASS_MASK      0x07
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -216,7 +193,7 @@ void timer_expire_dispatch(uint16_t ev, uint16_t ev_unused)
             i++;
             bit = bit * 2;
         }
-        task_signal(8, 0x1000);
+        task_signal(TASK_DLA, 0x1000);
     }
 }
 
@@ -271,14 +248,14 @@ void clock_adjust_and_reschedule(uint32_t *delta, uint8_t flag)
     rtc_epoch_convert_status = rtc_epoch_to_datetime(&dl_schedule_timer_arg.l, rtc_date_time_bytes.raw);
     crit_nest = 0;
     __ei_keep();
-    timer_cancel(8, 0x2000, 0xc000);
+    timer_cancel(TASK_DLA, 0x2000, 0xc000);
     for (p = (struct timer_entry *)TIMER_TABLE_BASE; p < (struct timer_entry *)TIMER_TABLE_END; p++) {
         if ((p->state & TE_IN_USE) && (p->state & 8)) {
             timer_now.l = *delta + p->expiry;
             sched_locked_snapshot4(&p->expiry, (uint8_t *)p + 1);
         }
     }
-    task_signal(0x15, 4);
+    task_signal(TASK_TERMINAL_STATUS, 4);
 }
 
 uint8_t rtc_increment_second(struct dt6 *t)
@@ -291,7 +268,7 @@ uint8_t rtc_increment_second(struct dt6 *t)
             if (++t->h == 24) {
                 carry = 1;
                 t->h = 0;
-                if (++t->d > rtc_month_len_2473[(uint8_t)(t->mo - 1) + date_leap_year_offset(t->y)]) {
+                if (++t->d > rtc_month_len[(uint8_t)(t->mo - 1) + date_leap_year_offset(t->y)]) {
                     t->d = 1;
                     if (++t->mo == 13) {
                         t->mo = 1;
@@ -314,6 +291,6 @@ void uptime_tick_watchdog_signal(void)
     }
     wdog_kick_flag = 0;
     if (rtc_date_time_bytes.raw[3] == 0 && rtc_date_time_bytes.raw[4] == 0)
-        task_signal(0x15, 4);
-    task_signal(0x0b, 0x2000);
+        task_signal(TASK_TERMINAL_STATUS, 4);
+    task_signal(TASK_PERIPH_MAIN, 0x2000);
 }

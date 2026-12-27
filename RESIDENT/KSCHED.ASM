@@ -11,6 +11,7 @@
 ; Names: _far_bBB_TTTT = the linker's __bank_entry veneer for bank BB:TTTT.
 ;==============================================================================================
 	.z180
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids + TASK_COUNT (generated per ROM)
 	.extern	_ring_flags
 	.extern	_crit_exit
 	.extern	_ctx_nest_level
@@ -18,7 +19,7 @@
 	.extern	_cur_tcb
 	.extern	_event_grp0
 	.extern	_event_grp23
-	.extern	_task_event_handle_c00f
+	.extern	_cur_task_id
 	.extern	_os_tick
 	.extern	_terminal_cond_msg_id
 	.extern	_rst_trap_common
@@ -54,7 +55,7 @@ L01db:
 	sbc	hl,bc
 L01eb:
 	ld	a,b
-	cp	36h
+	cp	TASK_COUNT		; task id < number of TCBs
 	jr	nc,L01db
 	inc	b
 	ld	de,18h
@@ -127,7 +128,7 @@ L0276:
 	ex	(sp),hl
 	ld	a,(hl)
 	pop	hl
-	ld	(_task_event_handle_c00f),a
+	ld	(_cur_task_id),a
 	ld	(_cur_tcb),ix
 	di
 	ld	(_event_grp23),hl
@@ -164,7 +165,7 @@ L0276:
 _scheduler_loop_dispatch_return::
 	inc	a
 	ld	(_ctx_nest_level),a
-	ld	a,(_task_event_handle_c00f)
+	ld	a,(_cur_task_id)
 	call	_task_check_ctx
 	ld	l,(ix+6h)
 	ld	h,(ix+7h)
@@ -239,7 +240,7 @@ _context_push::
 	pop	ix
 	call	_wdog_strobe
 	push	ix
-	ld	a,(_task_event_handle_c00f)
+	ld	a,(_cur_task_id)
 	push	af
 	ld	ix,(_cur_tcb)
 	push	ix
@@ -248,7 +249,7 @@ _context_push::
 	ld	ix,(_event_grp0)
 	push	ix
 	call	_task_check_id
-	ld	(_task_event_handle_c00f),a
+	ld	(_cur_task_id),a
 	ld	(_cur_tcb),ix
 	ld	(_event_grp23),de
 	ld	de,(0c036h)
@@ -292,7 +293,7 @@ _ctx_restore_pop::
 	pop	hl
 	ld	(_cur_tcb),hl
 	pop	af
-	ld	(_task_event_handle_c00f),a
+	ld	(_cur_task_id),a
 	ld	a,(ix+0h)
 	and	40h
 	jp	_crit_exit
@@ -364,7 +365,7 @@ L0417:
 	ld	(hl),a
 	add	hl,de
 	inc	a
-	cp	36h
+	cp	TASK_COUNT		; task id < number of TCBs
 	jr	c,L0417
 	ld	b,0h
 	ld	de,_task_table+23
@@ -400,7 +401,7 @@ L0443:
 	pop	bc
 	inc	c
 	ld	a,c
-	cp	36h
+	cp	TASK_COUNT		; task id < number of TCBs
 	jr	c,L0429
 	inc	b
 	ld	hl,18h
@@ -408,7 +409,7 @@ L0443:
 	ex	de,hl
 	ld	a,b
 	inc	a
-	cp	36h
+	cp	TASK_COUNT		; task id < number of TCBs
 	jr	c,L0423
 	pop	iy
 	pop	ix
@@ -442,7 +443,7 @@ _task_swap_byte1::
 ;----------------------------------------------------------------------------------------------
 _task_id_valid::
 	ld	a,l
-	cp	36h
+	cp	TASK_COUNT		; task id < number of TCBs
 	ld	a,1h
 	ret	c
 	xor	a
@@ -479,7 +480,7 @@ L04a4:
 	add	ix,de
 	ex	de,hl
 	pop	hl
-	cp	36h
+	cp	TASK_COUNT		; task id < number of TCBs
 	ret	c
 	nop
 	ld	hl,182dh

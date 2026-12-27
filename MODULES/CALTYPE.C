@@ -1,5 +1,5 @@
 /* CALTYPE.C -- Call setup type/class resolve, dial finish/restart, coin accept.
- * Window 39, logical 664D-746C; 11 C function(s).
+ * 11 C function(s).
  */
 #include "TYPES.H"
 
@@ -11,31 +11,17 @@ extern uint8_t call_digits_display_loop();
 extern uint8_t digit_buf_populated_check(void);
 extern void digit_buf_pack_if_ready();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "CALL.H"
 
-
-
-#include "CPUZ180.H"                 /* di()/ei()/outp() _asm intrinsics */
 #include "AUXDEV.H"
 #include "CALEVENT.H"
 #include "CALREC.H"
@@ -56,6 +42,7 @@ extern void digit_buf_pack_if_ready();
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 
+#include <STRING.H>   /* memcpy, memset, strlen, strncat: library calls */
 
 /* ---- functions this module calls ---- */
 
@@ -67,8 +54,6 @@ extern uint8_t dialstr_parse_prefix(uint8_t *p);
 extern void dialstr_stack_top_check();
 extern void digit_quad_copy_by_mode(uint8_t *d, uint8_t *s);
 extern void error_report();
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void nibble_unpack_alt();
 extern void periph_txq_put_char_alt2(uint8_t code);
 extern uint8_t periph_txq_put_char(uint8_t ch);
@@ -179,14 +164,14 @@ void coin_accept(uint8_t arg)
         speech_prompt_reset_on_wait();
         call_class_a.type = 8;
         sys_event_word_or_hl(0x0400);
-        context_push(0x10, 0, 0);
+        context_push(TASK_UI_CALL_SCREEN, 0, 0);
         periph_txq_put_char(0x41);
         if (dial_pack_state_9582 == 2 && line_sub == 9)
             dialstr_stack_top_check(0x0240, card_digit_field_11);
         else
             dialstr_stack_top_check(0x0240, dial_digit_buf);
     } else {
-        task_set_flags_alt(9, 4, 100);
+        task_set_flags_alt(TASK_CALL_STATE, 4, 100);
     }
 }
 
@@ -233,8 +218,8 @@ uint8_t call_dial_driver(uint8_t arg)
         return 0;
     case 1:
         c654 = 0;
-        task_clear_flags_alt(9, 2);
-        task_clear_flags_alt(9, 1);
+        task_clear_flags_alt(TASK_CALL_STATE, 2);
+        task_clear_flags_alt(TASK_CALL_STATE, 1);
         call_flags_9540 &= 0xbf;
         if (ui_dial_flag0_test())
             call_dial_stage_flags &= 0xfb;
@@ -247,15 +232,15 @@ uint8_t call_dial_driver(uint8_t arg)
                 (aux != 0 && !(line_records.rows[ui_call_screen_tab_index][0] & 0x20))) {
                 call_dial_restart();
                 if (call_coin_route_pending != 0 && !(rec33_table.rows[coin_class_idx][0x1b] & 1)) {
-                    task_set_flags_alt(9, 2, call_task9_default_timeout);
+                    task_set_flags_alt(TASK_CALL_STATE, 2, call_task9_default_timeout);
                     call_mode_busy_flag = 3;
                 } else {
-                    task_set_flags_alt(9, 1, rec33_table.v[call_mode_arg_942b].ticks);
+                    task_set_flags_alt(TASK_CALL_STATE, 1, rec33_table.v[call_mode_arg_942b].ticks);
                     call_mode_busy_flag = 2;
                 }
                 break;
             } else {
-                task_set_flags_alt(9, 3, 0x0e);
+                task_set_flags_alt(TASK_CALL_STATE, 3, 0x0e);
                 call_mode_busy_flag = 5;
                 call_state = 9;
                 break;
@@ -263,23 +248,23 @@ uint8_t call_dial_driver(uint8_t arg)
         } else {
             call_dial_restart();
             if (rec33_table.rows[call_mode_arg_942b][0x1c] & 0x40) {
-                task_set_flags_alt(9, 2, rec33_table.v[call_mode_arg_942b].ticks);
+                task_set_flags_alt(TASK_CALL_STATE, 2, rec33_table.v[call_mode_arg_942b].ticks);
                 call_mode_busy_flag = 3;
             } else {
-                task_set_flags_alt(9, 1, rec33_table.v[call_mode_arg_942b].ticks);
+                task_set_flags_alt(TASK_CALL_STATE, 1, rec33_table.v[call_mode_arg_942b].ticks);
                 call_mode_busy_flag = 2;
             }
             break;
         }
     case 2:
         if ((event_grp23.w & 0x80) || (event_grp0.b.ctl_events & 1)) {
-            task_clear_flags_alt(9, 1);
+            task_clear_flags_alt(TASK_CALL_STATE, 1);
             call_dial_restart_flag = 0;
             p40_clear_bit0_clear_bit2();
             entry_fetch(buf, dial_matched_entry_idx);
             if ((((aux == 0 && call_class_a.status == 1 && (call_class_a.flags & 1) && (buf[0] & 0x80)) ||
                   (aux != 0 && (line_records.rows[ui_call_screen_tab_index][0] & 0x80)))) && !(ui_dial_flags & 0x2000)) {
-                task_set_flags_alt(9, 3, 0x0e);
+                task_set_flags_alt(TASK_CALL_STATE, 3, 0x0e);
                 periph_txq_put_char(0x2e);
                 call_mode_busy_flag = 5;
                 call_state = 9;
@@ -316,7 +301,7 @@ uint8_t call_dial_driver(uint8_t arg)
             if (ui_dial_flag0_test())
                 call_dial_stage_flags &= 0xfb;
             call_flags_9540 &= 0xbf;
-            task_set_flags_alt(9, 1, call_task9_default_timeout);
+            task_set_flags_alt(TASK_CALL_STATE, 1, call_task9_default_timeout);
             call_dial_restart();
             break;
         }
@@ -325,7 +310,7 @@ uint8_t call_dial_driver(uint8_t arg)
             if (ui_dial_flag0_test())
                 call_dial_stage_flags &= 0xfb;
             call_flags_9540 &= 0xbf;
-            task_set_flags_alt(9, 2, call_task9_default_timeout);
+            task_set_flags_alt(TASK_CALL_STATE, 2, call_task9_default_timeout);
             call_dial_restart();
         }
         if (!(event_grp23.w & 0x80) && !(event_grp0.b.ctl_events & 2))
@@ -334,7 +319,7 @@ uint8_t call_dial_driver(uint8_t arg)
         break;
     case 4:
         if (event_grp0.b.ctl_events & 4) {
-            task_set_flags_alt(9, 2, (uint16_t)alt_digit_timer_ticks * 10);
+            task_set_flags_alt(TASK_CALL_STATE, 2, (uint16_t)alt_digit_timer_ticks * 10);
             call_dial_restart();
             break;
         }
@@ -351,7 +336,7 @@ uint8_t call_dial_driver(uint8_t arg)
         periph_txq_put_char(0x2b);
         periph_txq_put_char(0x26);
         periph_txq_put_char(0x2e);
-        task_signal(0x10, 0x400);
+        task_signal(TASK_UI_CALL_SCREEN, 0x400);
         periph_txq_put_char(0x44);
         entry_fetch(buf, dial_matched_entry_idx);
         call_mode_busy_flag = 0;
@@ -359,24 +344,24 @@ uint8_t call_dial_driver(uint8_t arg)
               (aux != 0 && (line_records.rows[ui_call_screen_tab_index][0] & 0x80))))) {
             if ((call_flags_9466 & 0x10) || (aux == 0 && buf[1] != 0x0f) ||
                 (aux != 0 && (line_records.rows[ui_call_screen_tab_index][0] & 0x80) && line_records.rows[ui_call_screen_tab_index][1] != 0x0f)) {
-                task_set_flags_alt(0x26, 3, 0x1e);
+                task_set_flags_alt(TASK_CALL_STATE_EVENT, 3, 0x1e);
                 call_route_buffers_init();
                 call_state = 10;
             } else {
-                task_clear_flags_alt(9, 1);
+                task_clear_flags_alt(TASK_CALL_STATE, 1);
                 call_class_a.type = 0x2f;
                 call_mode_9465 = call_class_a.type;
-                task_set_flags_alt(9, 3, 500);
+                task_set_flags_alt(TASK_CALL_STATE, 3, 500);
                 call_state = 0x0d;
             }
         } else {
-            task_set_flags_alt(9, 3, 500);
+            task_set_flags_alt(TASK_CALL_STATE, 3, 500);
             call_state = 0x0d;
         }
         break;
     default:
         error_report(0x853);
-        task_signal(9, 0x800);
+        task_signal(TASK_CALL_STATE, 0x800);
         break;
     }
     return 1;
@@ -385,8 +370,8 @@ uint8_t call_dial_driver(uint8_t arg)
 void call_enter_state9_prepare(void)
 {
     uint8_t *p;
-    task_clear_flags(9, 2);
-    task_clear_flags(9, 3);
+    task_clear_flags(TASK_CALL_STATE, 2);
+    task_clear_flags(TASK_CALL_STATE, 3);
     call_dial_restart_flag = 0;
     p40_clear_bit0_clear_bit2();
     if (call_mode_busy_flag == 4) {
@@ -417,7 +402,7 @@ uint8_t call_dial_digit_append(uint16_t flags, uint8_t *s)
 
     call_dial_digit_flag = 0;
     if ((flags & 0x0100) || (flags & 0x10)) {
-        task_clear_flags(9, 1);
+        task_clear_flags(TASK_CALL_STATE, 1);
         flags &= 0xfffe;
         call_digit_appended_flag = 0;
         if ((((dial_match_flags & 2) && (call_dial_match_flags & 1)) || ((dial_match_flags & 4) && (call_dial_match_flags & 2))) && *s == 0x0c) {
@@ -465,7 +450,7 @@ uint8_t call_dial_digit_append(uint16_t flags, uint8_t *s)
                 call_digit_appended_flag = 1;
                 break;
             case 4:
-                task_set_flags(9, 1, dial_length_limit_a598);
+                task_set_flags(TASK_CALL_STATE, 1, dial_length_limit_a598);
                 call_dial_digit_flag = 1;
                 call_digit_appended_flag = 1;
                 dial_match_flags |= 4;

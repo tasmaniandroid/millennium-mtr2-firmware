@@ -1,5 +1,5 @@
 /* UISTATE.C -- UI state reset/switch, mode-start handlers and event handler.
- * Window 12, logical 6407-6A08; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
 
@@ -13,40 +13,31 @@ extern void call_state_enter_11();
 extern void rate_msg_start(uint8_t);
 extern void aux_dev_shutdown_clear_bufs();
 
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "HW.H"
-#include "CALL.H"
-#include "EEPROM.H"
+#include "AUXDEV.H"
 #include "CALCLTBL.H"
 #include "CALSHOW.H"
 #include "CFGSEL.H"
 #include "HWPORTC3.H"
 #include "LRCSTATE.H"
+#include "UIDISP.H"
 #include "UIEVT.H"
+#include "UISLOT.H"
 #include "UISTATE.H"
 #include "UITASK.H"
 #include "VFDDRV.H"
-/* prototypes from AUXDEV.H, HWBOOT.H, KIPC.H, PERTXQ.H, RATMSG.H, UIDISP.H, UISLOT.H, which this module does not include (it declares one of
+/* prototypes from HWBOOT.H, KIPC.H, PERTXQ.H, RATMSG.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void rate_msg_stop(void);
-extern void speech_prompt_state_reset(void);
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void ui_slots_reset_task13(void);
-
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -56,9 +47,6 @@ extern void task_block();
 extern void task_or_byte6();
 extern void task_set_flags();
 extern void task_signal();
-extern void ui_msg_request();
-extern void ui_state_set();
-extern void ui_state_set_clear_aux();
 
 /* ---- functions defined in this module ---- */
 void ui_screen_reset_to_1(void);
@@ -87,13 +75,13 @@ void ui_screen_enter_idle_by_sel(uint8_t sel)
     case 0:
     case 3:
         ui_screen_id = 9;
-        task_block(0x1e);
-        task_or_byte6(0x10, 0x40);
+        task_block(TASK_UI_CALL_INPUT);
+        task_or_byte6(TASK_UI_CALL_SCREEN, 0x40);
         break;
     case 1:
-        ui_task_block_19_1e_clear();
+        ui_input_tasks_block();
         ui_task_1e_block_clear_byte6();
-        task_signal(0x1a, 0x2000);
+        task_signal(TASK_UI_CALL_EVENT, 0x2000);
         if (ui_screen_id != 9) {
             error_report(0x50);
             error_report(0x2030);
@@ -101,11 +89,11 @@ void ui_screen_enter_idle_by_sel(uint8_t sel)
         }
         break;
     case 4:
-        ui_task_block_19_1e_clear();
+        ui_input_tasks_block();
         ui_screen_id = 9;
         break;
     case 2:
-        ui_task_block_1a_clear();
+        ui_call_event_task_block();
         ui_task_1e_block_clear_byte6();
         if (ui_screen_id != 9) {
             error_report(0x50);
@@ -115,9 +103,9 @@ void ui_screen_enter_idle_by_sel(uint8_t sel)
         break;
     case 6:
         ui_task_19_block_clear_byte6();
-        ui_task_block_1a_clear();
-        task_or_byte6(0x1e, 0x40);
-        task_signal(0x1e, 0x2000);
+        ui_call_event_task_block();
+        task_or_byte6(TASK_UI_CALL_INPUT, 0x40);
+        task_signal(TASK_UI_CALL_INPUT, 0x2000);
         if (ui_screen_id != 9) {
             error_report(0x50);
             error_report(0x2030);
@@ -126,8 +114,8 @@ void ui_screen_enter_idle_by_sel(uint8_t sel)
         break;
     case 7:
         ui_task_19_block_clear_byte6();
-        ui_task_block_1a_clear();
-        task_or_byte6(0x1e, 0x40);
+        ui_call_event_task_block();
+        task_or_byte6(TASK_UI_CALL_INPUT, 0x40);
         if (ui_screen_id != 9) {
             error_report(0x50);
             error_report(0x2030);
@@ -162,7 +150,7 @@ void ui_mode_start_dispatch(uint8_t flags)
         ui_state_set_clear_aux(0x46);
         return;
     }
-    task_clear_flags(0x13, 4);
+    task_clear_flags(TASK_UI, 4);
     if (get_install_mode() == 2) {
         if (ui_mode_phase_request == 1) {
             rate_msg_stop();
@@ -186,7 +174,7 @@ void ui_mode_start_dispatch(uint8_t flags)
     }
     if (flags & 1) {
         ui_state_set(0x17);
-        task_set_flags(0x10, 1, ui_menu_timeout_ticks);
+        task_set_flags(TASK_UI_CALL_SCREEN, 1, ui_menu_timeout_ticks);
     }
     if (flags & 0x40)
         ui_swipe_stat_screen_sel();
@@ -207,7 +195,7 @@ void ui_swipe_stat_screen_sel(void)
     switch (swipe_rx_status_code) {
     case 0:
         vfd_clear_screen();
-        task_clear_flags(0x20, 1);
+        task_clear_flags(TASK_CALL_INPUT_FLAGS, 1);
         if (call_input_mode == 0) {
             if (ui_mode_phase_request == 1) {
                 rate_msg_stop();
@@ -232,8 +220,8 @@ void ui_swipe_stat_screen_sel(void)
     case 1:
         rate_msg_stop();
         vfd_clear_screen();
-        task_clear_flags(0x20, 1);
-        task_clear_flags(0x13, 4);
+        task_clear_flags(TASK_CALL_INPUT_FLAGS, 1);
+        task_clear_flags(TASK_UI, 4);
         if (swipe_rx_dir_mode != 3 && call_input_mode != 2 && call_input_mode != 1)
             ui_state_set(0x3c);
         else
@@ -245,24 +233,24 @@ void ui_swipe_stat_screen_sel(void)
             && call_input_mode != 1 && (event_grp0.b.ctl_events & 1) == 0) {
             vfd_clear_screen();
             ui_state_set(0x0a);
-            task_set_flags(0x20, 1, ui_task_flags_arg);
+            task_set_flags(TASK_CALL_INPUT_FLAGS, 1, ui_task_flags_arg);
         } else
             ui_state_set(1);
         break;
     case 0x0b:
         rate_msg_stop();
         vfd_clear_screen();
-        task_clear_flags(0x20, 1);
+        task_clear_flags(TASK_CALL_INPUT_FLAGS, 1);
         lrec_current_id_thunk();
         break;
     case 0x0a:
         rate_msg_stop();
         vfd_clear_screen();
-        task_clear_flags(0x20, 1);
+        task_clear_flags(TASK_CALL_INPUT_FLAGS, 1);
         ui_tariff_rate_load_reset();
         break;
     default:
-        task_clear_flags(0x20, 1);
+        task_clear_flags(TASK_CALL_INPUT_FLAGS, 1);
         ui_state_set(3);
         break;
     }
@@ -283,13 +271,13 @@ void ui_event_handler(uint8_t flags, uint8_t cause)
 
     if (flags & CF_EV_ABORT) {
         ui_call_fail_state = CF_ST_IDLE;
-        task_clear_flags(0x10, 4);
+        task_clear_flags(TASK_UI_CALL_SCREEN, 4);
         return;
     }
     if (flags & CF_EV_TMO_A)
-        task_set_flags(0x10, 4, 200);
+        task_set_flags(TASK_UI_CALL_SCREEN, 4, 200);
     if ((flags & CF_EV_TMO_B) && ui_call_fail_state == CF_ST_PEND)
-        task_set_flags(0x10, 4, ui_menu_timeout_b_ticks);
+        task_set_flags(TASK_UI_CALL_SCREEN, 4, ui_menu_timeout_b_ticks);
 
     switch (ui_call_fail_state) {
     case 0:
@@ -301,8 +289,8 @@ void ui_event_handler(uint8_t flags, uint8_t cause)
             vfd_clear_screen();
             ui_state_set(0x18);
             speech_prompt_state_reset();
-            ui_task_block_19_1e_clear();
-            ui_task_block_1a_clear();
+            ui_input_tasks_block();
+            ui_call_event_task_block();
             ui_msg_request(0x11, 6);
             ui_state2_step_counter = 0;
             call_state_enter_11();
@@ -313,7 +301,7 @@ void ui_event_handler(uint8_t flags, uint8_t cause)
             if (cause == 0xff) {
                 ui_msg_request(2, 0xa2);
                 ui_call_fail_state = CF_ST_WAITCODE;
-                task_set_flags(0x10, 4, ui_menu_timeout_ticks);
+                task_set_flags(TASK_UI_CALL_SCREEN, 4, ui_menu_timeout_ticks);
             } else {
                 if (cause == 0xa2)
                     scr = 1;
@@ -328,7 +316,7 @@ void ui_event_handler(uint8_t flags, uint8_t cause)
     case 4:
         if (event_grp0.b.line_call_status_flags & 0x08) {
             ui_call_fail_state = CF_ST_WAITCODE;
-            task_set_flags(0x10, 4, ui_menu_timeout_ticks);
+            task_set_flags(TASK_UI_CALL_SCREEN, 4, ui_menu_timeout_ticks);
         }
         break;
     case 2:

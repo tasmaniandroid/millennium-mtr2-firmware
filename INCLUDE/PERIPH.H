@@ -16,6 +16,4 @@
 
 struct byte_pair { uint8_t lo, hi; };
 
-
-
 #endif

@@ -30,13 +30,13 @@ change is intended (a different declaration order or object grouping moves the v
 
 Layout
   RESIDENT\*.ASM      resident code 0x0000-0x0E8E: CRT0, KSCHED, KISR, KIPC, KTIME, KUTIL, HEAPTONE, SLE4406, INT1BODY (hand assembly)
-  RESIDENT\ABSSYMS.ASM 1173 absolute equates: RAM cells and ROM entry points with no defining object
+  RESIDENT\ABSSYMS.ASM 53 absolute equates: 53 ROM addresses with no defining object (RESIDENT\*.INC, one per subsystem)
                       (all but the few in NAMES.TXT carry their GLOBALS.H / role name)
   RESIDENT\LIBREFS.ASM reference-only segment pulling the SC180.LIB members the ROM carries ('omit': no bytes)
   RESIDENT\ROMFILL.ASM 0FFh fill after the last window's content (linked last)
   SC180.LIB           runtime library: 0x0E8F-0x192F (helpers, mem/str, heap, strtol) + MMU180 (BANK_CODE 0x324E)
-  CONST pool          0x1930-0x324D: CPHEAD (pool 1930-2B5B, linked in window 00) + CPMID (pool 2B5C-31E7, linked after window 0F) + tail tables defined at the end of their owner modules
-  MODULES\<ROLE>.C     209 C modules: 207 banked modules named by role (glossary below) + the const-pool objects; MAP.TXT gives window,
+  CONST pool          0x1930-0x324D: CPHEAD + CPMID (const-only objects linked among the banked modules) + tail tables defined at the end of their owner modules (CPT24 closes the pool)
+  MODULES\<ROLE>.C     198 C modules: 196 banked modules named by role (glossary below) + RAM8000.C, RAMCELLS.C (not banked); MAP.TXT gives window,
                       range, purpose and functions of each (1657 C functions in ROM order)
   ASM\<ROLE>n.ASI      124 hand-assembly routines, included by their module at their ROM position
   INCLUDE\<MOD>.H     one header per module: the prototypes of the functions <MOD>.C defines, as defined

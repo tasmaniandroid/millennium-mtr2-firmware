@@ -1,44 +1,27 @@
 /* APDSEND.C -- APDU send/build/get-response/select and slot request build.
- * Window 5a, logical 63DA-6760; 6 C function(s).
+ * 6 C function(s).
  */
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
 
-
-
-
-#include "CPUZ180.H"
 #include "APDSEND.H"
 #include "CRDCALL.H"
 
 struct card_htab { card_handler_fn rx, err, tx, done, abort; };  /* the slot+0x12 engine table */
-
-
-
-
-
 
 struct q5a_cs {
     uint8_t id; uint8_t b1; uint8_t pad2[0x10]; uint16_t eng;    /* +0x12 engine table ptr */
     uint8_t pad14[0x276 - 0x14]; uint16_t cb276;
     uint8_t pad278[0x281 - 0x278]; uint8_t cnt281;
 };
-
-
 
 /* ---- functions this module calls ---- */
 extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */

@@ -1,51 +1,42 @@
 /* RATMSG.C -- Rate-message display task: start/stop/advance, char feed, plus message buffer init.
- * Window 15, logical 650C-6FCA; 9 C function(s).
+ * 9 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "DT6.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
+#include "CALL.H"
 #include "AUXDEV.H"
-/* prototypes from CALSHOW.H, KIPC.H, LRCSTATE.H, RATMSG.H, UIDISP.H, VFDDRV.H, which this module does not include (it declares one of
+#include "CALSHOW.H"
+#include "RATMSG.H"
+#include "UIDISP.H"
+/* prototypes from KIPC.H, LRCSTATE.H, VFDDRV.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void vfd_clear_line(uint8_t row);
 extern void vfd_ctrl_cmd(uint8_t code, uint8_t arg);
 extern void vfd_put_char(uint8_t ch);
 
-
-
-
 #define RM_ENT(i) (rate_msg_entries + (uint16_t)(i) * 24 + 4)
 
-
 #define DG(x) (((uint8_t *)0xe6)[x])
-
 
 #define ENTP (rate_msg_entries + (uint16_t)rate_msg_entry_index * 24)
 
 /* ---- functions this module calls ---- */
 extern void *_memset();
-extern void  call_stat_via_tariff_lkup();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t  rtc_epoch_to_datetime();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern uint8_t  slot_find_first_active();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint8_t slot_find_first_active();
 extern void task_clear_flags();
 extern void task_clear_flags4_locked(uint16_t task, uint16_t bits);
 extern void task_set_flags();
-extern void ui_state_set();
 extern void vfd_set_cursor(uint8_t);
 
 /* ---- functions defined in this module ---- */
@@ -76,7 +67,7 @@ uint8_t *rate_msg_next_index(void)
 void rate_msg_advance_task_1f(void)
 {
     uint8_t b = 0, lim = 0x14;
-    task_clear_flags(0x1f, 4);
+    task_clear_flags(TASK_RATE_MSG, 4);
     if (rate_msg_option_flags & 6) {
         if (call_state == 0)
             lim = 0x0a;
@@ -96,7 +87,7 @@ void rate_msg_advance_task_1f(void)
         if ((rate_msg_display_state = (*(rate_msg_entries + (uint16_t)rate_msg_entry_index * 24 + 1 + 1)) & 0x0f) == 5)
             rate_msg_display_state = 3;
         rate_msg_line_start_ptr = rate_msg_read_ptr = RM_ENT(rate_msg_entry_index);
-        task_signal(0x1f, 8);
+        task_signal(TASK_RATE_MSG, 8);
     }
 }
 
@@ -114,7 +105,7 @@ void rate_msg_start(uint8_t flag)
             rate_msg_entry_index = 0x0a;
         rate_msg_cur_char = 0x20;
         rate_msg_display_state = 0x11;
-        task_set_flags(0x1f, 3, 100);
+        task_set_flags(TASK_RATE_MSG, 3, 100);
     }
 }
 
@@ -123,9 +114,9 @@ void rate_msg_stop(void)
     if (rate_msg_active_flag == 0)
         return;
     rate_msg_active_flag = 0;
-    task_clear_flags4_locked(0x1f, 8);
-    task_clear_flags(0x1f, 3);
-    task_clear_flags(0x1f, 4);
+    task_clear_flags4_locked(TASK_RATE_MSG, 8);
+    task_clear_flags(TASK_RATE_MSG, 3);
+    task_clear_flags(TASK_RATE_MSG, 4);
 }
 
 /* feed_20_chars: a feed routine between rate routines -- the ROM places it here (link order kept) */
@@ -213,7 +204,7 @@ SW:
                 vfd_clear_line(1);
             if (*(uint16_t *)ENTP)
                 feed_20_chars();
-            task_set_flags(0x1f, 3, *(uint16_t *)ENTP);
+            task_set_flags(TASK_RATE_MSG, 3, *(uint16_t *)ENTP);
         }
         if (event_grp0.b.ctl_events & 4)
             rate_msg_advance_task_1f();
@@ -223,14 +214,14 @@ SW:
             if (*(ENTP + 1 + 1) & 0x40)
                 vfd_clear_line(1);
             feed_20_chars();
-            task_set_flags(0x1f, 3, *(uint16_t *)ENTP);
-            task_set_flags(0x1f, 4, 0x7d);
+            task_set_flags(TASK_RATE_MSG, 3, *(uint16_t *)ENTP);
+            task_set_flags(TASK_RATE_MSG, 4, 0x7d);
             rate_msg_display_state = 0x12;
         }
         if (event_grp0.b.ctl_events & 8) {
             rate_msg_read_ptr = rate_msg_line_start_ptr;
             feed_20_chars();
-            task_set_flags(0x1f, 4, 0x7d);
+            task_set_flags(TASK_RATE_MSG, 4, 0x7d);
             rate_msg_display_state = 0x12;
         }
         if (event_grp0.b.ctl_events & 4) {
@@ -241,7 +232,7 @@ SW:
     case 0x12:
         if (event_grp0.b.ctl_events & 8) {
             vfd_clear_line(1);
-            task_set_flags(0x1f, 4, 0x19);
+            task_set_flags(TASK_RATE_MSG, 4, 0x19);
             rate_msg_display_state = 1;
         }
         if (event_grp0.b.ctl_events & 4)
@@ -252,14 +243,14 @@ SW:
             if (*(ENTP + 1 + 1) & 0x40)
                 vfd_clear_line(1);
             feed_20_chars();
-            task_set_flags(0x1f, 3, *(uint16_t *)ENTP);
-            task_set_flags(0x1f, 4, 0x7d);
+            task_set_flags(TASK_RATE_MSG, 3, *(uint16_t *)ENTP);
+            task_set_flags(TASK_RATE_MSG, 4, 0x7d);
             rate_msg_display_state = 0x14;
         }
         if (event_grp0.b.ctl_events & 8) {
             rate_msg_read_ptr = rate_msg_line_start_ptr;
             feed_20_chars();
-            task_set_flags(0x1f, 4, 0x7d);
+            task_set_flags(TASK_RATE_MSG, 4, 0x7d);
             rate_msg_display_state = 0x14;
         }
         if (event_grp0.b.ctl_events & 4)
@@ -269,7 +260,7 @@ SW:
     case 0x14:
         if (event_grp0.b.ctl_events & 8) {
             vfd_clear_line(1);
-            task_set_flags(0x1f, 4, 0x0f);
+            task_set_flags(TASK_RATE_MSG, 4, 0x0f);
             rate_msg_display_state = 0x13;
         }
         if (event_grp0.b.ctl_events & 4)
@@ -279,7 +270,7 @@ SW:
         if (event_grp0.b.ctl_events & 8) {
             rate_msg_read_ptr = rate_msg_next_index();
             feed_20_chars();
-            task_set_flags(0x1f, 4, 0x7d);
+            task_set_flags(TASK_RATE_MSG, 4, 0x7d);
             rate_msg_display_state = 0x15;
         }
         if (event_grp0.b.ctl_events & 4)
@@ -289,7 +280,7 @@ SW:
     case 0x15:
         if (event_grp0.b.ctl_events & 8) {
             vfd_clear_line(1);
-            task_set_flags(0x1f, 4, 0x0f);
+            task_set_flags(TASK_RATE_MSG, 4, 0x0f);
             rate_msg_display_state = 2;
         }
         if (event_grp0.b.ctl_events & 4)
@@ -304,9 +295,9 @@ SW:
             vfd_column = 0x27;
             feed_next_char_ptr9097(1);
             if (rate_msg_task_arg_a8bc)
-                task_set_flags(0x1f, 3, rate_msg_task_arg_a8bc);
+                task_set_flags(TASK_RATE_MSG, 3, rate_msg_task_arg_a8bc);
             else
-                task_set_flags(0x1f, 3, 0x0a);
+                task_set_flags(TASK_RATE_MSG, 3, 0x0a);
             rate_msg_char_count = 0;
         } else {
             if (!(event_grp0.b.ctl_events & 4))
@@ -315,9 +306,9 @@ SW:
                 vfd_column = 0x27;
                 feed_next_char_ptr9097(1);
                 if (rate_msg_task_arg_a8bc)
-                    task_set_flags(0x1f, 3, rate_msg_task_arg_a8bc);
+                    task_set_flags(TASK_RATE_MSG, 3, rate_msg_task_arg_a8bc);
                 else
-                    task_set_flags(0x1f, 3, 0x0a);
+                    task_set_flags(TASK_RATE_MSG, 3, 0x0a);
             } else {
                 if ((rate_msg_display_state = *(ENTP + 1 + 1) & 0x0f) == 5 || call_msg_digit_buf.rate_msg_mode_state == 1) {
                     rate_msg_display_state = 4;
@@ -325,7 +316,7 @@ SW:
                 } else {
                     rate_msg_display_state = 0x11;
                 }
-                task_set_flags(0x1f, 3, *(uint16_t *)ENTP);
+                task_set_flags(TASK_RATE_MSG, 3, *(uint16_t *)ENTP);
             }
         }
         break;
@@ -334,7 +325,7 @@ SW:
             if (*(ENTP + 1 + 1) & 0x40)
                 vfd_clear_line(1);
             feed_20_chars();
-            task_set_flags(0x1f, 3, *(uint16_t *)ENTP);
+            task_set_flags(TASK_RATE_MSG, 3, *(uint16_t *)ENTP);
         } else {
             if (!(event_grp0.b.ctl_events & 4))
                 break;
@@ -346,9 +337,9 @@ SW:
                 vfd_put_char(0x20);
                 rate_msg_cur_char = 0x20;
                 if (rate_msg_task_arg_a8bc)
-                    task_set_flags(0x1f, 3, rate_msg_task_arg_a8bc);
+                    task_set_flags(TASK_RATE_MSG, 3, rate_msg_task_arg_a8bc);
                 else
-                    task_set_flags(0x1f, 3, 0x0a);
+                    task_set_flags(TASK_RATE_MSG, 3, 0x0a);
             } else {
                 rate_msg_cur_char = 0x20;
                 rate_msg_advance_task_1f();
@@ -423,12 +414,12 @@ void rate_msg_format_amount_line(void)
     rate_msg_line_start_ptr = rate_msg_read_ptr = buf;
     vfd_clear_line(1);
     feed_20_chars();
-    task_set_flags(0x1f, 3, 400);
+    task_set_flags(TASK_RATE_MSG, 3, 400);
 }
 
 void msgq_init_buf_set_cursor(uint8_t col)
 {
-    ram_90e8 = (struct mnode *)0xa667;
+    ram_90e8 = (struct mnode *)(route_entry_pool.raw + 180);
     dial_digits_merge_flags = 0;
     dial_digits_merge_tab_index  = 0;
     _memset(dial_digits_merge_out_ptr = msgq_buf, 0, MSGQ_LEN);

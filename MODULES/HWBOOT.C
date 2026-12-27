@@ -1,5 +1,5 @@
 /* HWBOOT.C -- Warm-boot init, SRAM integrity check/repair, install mode, hardware input sense.
- * Window 03, logical 7079-7AC1; 12 C function(s).
+ * 12 C function(s).
  */
 #include "TYPES.H"
 
@@ -14,31 +14,22 @@ extern uint8_t term_check_b();
 extern void error_counters_clear(uint8_t arg);
 extern void call_teardown_clr_tsk_slots();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
 #include "NCCQDESC.H"
 #include "NCCPROV.H"
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BUFRING.H"
 #include "CALCLTBL.H"
 #include "CALDIGCP.H"
@@ -49,30 +40,17 @@ extern void call_teardown_clr_tsk_slots();
 #include "TMRSLOT.H"
 #include "UTLCONV.H"
 #include "VFDDRV.H"
+
+#include <STRING.H>
+
 /* prototypes from CRT0.H, ERRCTR.H, KSCHED.H, RTCCAL.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void rtc_round_down_to_unit_u32(uint32_t *out, uint32_t *in);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 
 extern void context_push(uint8_t task, char events, uint8_t arg);
 extern void duration3_to_seconds(uint8_t *id, uint32_t *out);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void rtc_field_to_epoch_1(uint8_t *id, uint32_t *out);
 extern void sram_magic_init_c033_bit1(void);
 
@@ -111,7 +89,7 @@ void stat_flags_update_by_op(uint8_t op, uint16_t val)
         inmask = 0x36;
     else
         inmask = 0x37;
-    tbl    = (install_status_tbl_2465)[config_image.install_mode];
+    tbl    = install_mode_phase_map[config_image.install_mode];
 
     if ((input_status_b4c4 & 0xc0) || (ncc_call_status_flags_b4c5 & 3) || (term_fault_word_a.b.craft_oos_flags & 3)) {
         terminal_status_shadow |= 2;
@@ -145,7 +123,7 @@ void stat_flags_update_by_op(uint8_t op, uint16_t val)
             (terminal_status_shadow & 2) && term_check_b())
             ncc_dla_state_flags.b.craft_call_mode_flags |= 0x10;
         if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x18) {
-            ui_mode_phase_request = (install_status_tbl_2465)[tbl];
+            ui_mode_phase_request = install_mode_phase_map[tbl];
             return;
         }
     }
@@ -163,7 +141,7 @@ void stat_flags_update_by_op(uint8_t op, uint16_t val)
         term_fault_word_b.b.craft_change_flags = (uint8_t)((unsigned)term_fault_word_b.b.craft_change_flags & 0xff7f);
     }
 
-    context_push(0x15, (op != 0x3f) ? 8 : 0x10, 0);
+    context_push(TASK_TERMINAL_STATUS, (op != 0x3f) ? 8 : 0x10, 0);
 }
 
 uint8_t hw_input_sense(uint8_t sel)   /* 7329 */
@@ -209,17 +187,17 @@ uint8_t *tbl_entry_find_by_key(uint8_t k)
     /* inverted guard: invalid k falls through to the single trailing return 0 (shared ld hl,0 @74d5,
      * jp z / jp nc) -- early `if(!valid) return 0` would inline the ld hl,0 instead. */
     if (k != 0 && k <= 0x9c) {
-        for (p = ncc_rec_tab_a; p < *(uint8_t **)&ncc_rec_tab_a_end_w; p += 10)
+        for (p = NCC_REC_TAB_A_BYTES; p < (const uint8_t *)ncc_rec_tab_a_end_w; p += 10)
             if (*p == k)
                 return p;
-        for (i = 0, p = ncc_rec_tab_b; i < ncc_rec_tab_b_count; i++, p += 10)
+        for (i = 0, p = NCC_REC_TAB_B_BYTES; i < ncc_rec_tab_b_count; i++, p += 10)
             if (*p == k)
                 return p;
     }
     return 0;
 }
 
-unsigned char get_install_mode(void) { return *(unsigned char *)0x970e; }
+unsigned char get_install_mode(void) { return config_image.install_mode; }
 
 uint8_t sram_integrity_check_flags(void)
 {
@@ -329,8 +307,8 @@ void nvram_time_window_adjust(uint8_t mode)
         rtc_round_down_to_unit_u32(&route_entry_pool.f.nvram_time_window_a815, 0);
     rtc_field_to_epoch_1((route_entry_pool.raw + 596), &a);
     if (a == 0)
-        a = secs_per_day_s;
-    if (a > secs_per_day_s)
+        a = secs_per_day;
+    if (a > secs_per_day)
         b = route_entry_pool.f.nvram_time_window_a815;
     else
         rtc_round_down_to_unit_u32((uint32_t *)&b, 0);
@@ -345,22 +323,22 @@ void nvram_time_window_adjust(uint8_t mode)
         timer_now.l = dl_schedule_timer_arg.l;
     while (b < (long)timer_now.l)
         b = b + a;
-    timer_slot_start(8, 0x20, 0x10, (uint32_t *)&b, 0, 0);
+    timer_slot_start(TASK_DLA, 0x20, 0x10, (uint32_t *)&b, 0, 0);
 }
 
 void boot_nvram_restore_q_init(uint8_t warm)
 {
     if (warm) {
-        if (timer_cancel_by_key(8, 0x20, 0xc000) == 0)
+        if (timer_cancel_by_key(TASK_DLA, 0x20, 0xc000) == 0)
             nvram_time_window_adjust(1);
     } else {
-        if (timer_cancel_by_key(8, 0x8000, 0xc000) == 0 || (ncc_call_req_pend & 0x20) == 0)
+        if (timer_cancel_by_key(TASK_DLA, 0x8000, 0xc000) == 0 || (ncc_call_req_pend & 0x20) == 0)
             nvram_time_window_adjust(1);
     }
     call_stats_sched_refresh();
     config_blk_flush_if_stale();
     ncc_queue_pending(ncc_alarm_queue.raw, 2);
     ncc_queue_pending(ncc_maint_queue.raw, 2);
-    if (timer_cancel_by_key(8, 0x10, 0xc000))
+    if (timer_cancel_by_key(TASK_DLA, 0x10, 0xc000))
         ncc_dla_state_flags.b.lo |= 0x80;
 }

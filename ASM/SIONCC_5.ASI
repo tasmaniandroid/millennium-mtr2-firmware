@@ -1,7 +1,8 @@
 ; SIONCC_5.ASI: ncc_rx_err_post_code7 @ 03:5284 (19 B) -- hand-written routine: ROM: 03:5284 (was b03_gap_5284)
 ; ROM: 03:5284 (was b03_gap_5284)
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _NCC_RX_ERR_POST_CODE7::
-	ld	l,5h
+	ld	l,TASK_NCC_L2
 	ld	de,10h
 	call	_task_post_data_noevt
 	ld	a,7h

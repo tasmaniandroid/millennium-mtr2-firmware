@@ -1,16 +1,14 @@
 /* PRMFR.C -- French prompt table plus 20x20 entry and bounded range copy helpers.
- * Window 66, logical 5000-6FBB; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
 #include "PROMPT.H"
 #include "GLOBALS.H"
 #include "PRMFR.H"
 
-
-
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 void table_entry_copy_20x20(uint8_t *dst, uint16_t idx);

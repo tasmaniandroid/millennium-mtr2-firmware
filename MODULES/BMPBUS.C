@@ -1,41 +1,24 @@
 /* BMPBUS.C -- Bitmap cc4c set/clear/test, bus lock acquire/handshake, find first byte mask.
- * Window 75, logical 6DF3-70EB; 8 C function(s).
+ * 8 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
-
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BMPBUS.H"
 #include "LRCSTATE.H"
 
-
-
-
-
-
-
-
+#include <STRING.H>   /* memcmp, memcpy: library calls */
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t subsys, uint8_t code, uint8_t a, void *b);
-void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 void bitmap_cc4c_clear_checked(uint8_t mode);

@@ -1,55 +1,24 @@
 /* BLKQUEUE.C -- Block queue push/pop head/tail and service-6 queue create/enqueue.
- * Window 42, logical 64B1-68C2; 10 C function(s).
+ * 10 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "BLKQUEUE.H"
 #include "DSCPOOL.H"
 #include "KTIME.H"
 #include "SVCHDL.H"
 
-
-
-
-
-
-
-
 #ifdef BANK42_SRC_ALIASES
-
-
-
-
-
-
 
 #endif
 
-
-
-
-
-
-
-
-
 struct ctx_b42 { uint8_t *p1; uint16_t p2; struct t3_b42 x; struct t3_b42 y; };
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 struct svc5_entry *svc_handle_validate(uint8_t cls, uint16_t handle, uint8_t maxid, uint8_t mod, uint8_t errbase);

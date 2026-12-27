@@ -1,5 +1,5 @@
 /* SIONCC1.C -- ASCI1 tx-int enable/next byte and rate config, NCC rx parse/timeout, CRC16 byte update (bank-03 copy).
- * Window 03, logical 5000-5545; 1 C function(s), 8 assembly routine(s).
+ * 1 C function(s), 8 assembly routine(s).
  */
 /* Z180 port numbers for the in0/out0 intrinsics */
 #asm
@@ -7,34 +7,17 @@ STAT1	.equ	005h
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
 #include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "SIONCC1.H"
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 

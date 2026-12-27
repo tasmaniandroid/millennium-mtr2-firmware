@@ -1,5 +1,5 @@
 /* PRVTAB.C -- Provisioning table load/audit/verify and VFD bring-up step.
- * Window 06, logical 5C5E-6B5A; 7 C function(s).
+ * 7 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,7 +10,7 @@ struct ncc_queue_desc;
 struct opc_rec;
 struct ring;
 extern uint8_t coin_enable_table_send_next();
-extern void periph_rx_frame_handle(uint16_t a);
+extern void periph_rx_frame_handle();
 extern void stats_alarm_leds_update(void);
 extern void stats_record_clear_and_seal(void);
 extern void ncc_queue_rebuild_pointers(struct ncc_queue_desc *q);
@@ -30,31 +30,26 @@ extern void ret_stub_b12_6a09();
 extern void cmd_table_scan_from_start();
 
 #include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
 #include "NCCRING.H"
 #include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
 #include "NCCQDESC.H"
 #include "NCCPROV.H"
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BUFRING.H"
 #include "CMDTAB.H"
 #include "EVTFLAG.H"
@@ -65,44 +60,20 @@ extern void cmd_table_scan_from_start();
 #include "KUTIL.H"
 #include "OPCBUF.H"
 #include "PERLINK.H"
+#include "PERTXQ.H"
 #include "PRVTAB.H"
 #include "RNGREC.H"
 #include "SIONCC1.H"
 #include "UITASK.H"
 #include "VFDDRV.H"
-/* prototypes from PERTXQ.H, STABLOCK.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void error_report(uint16_t err);   /* hand asm, ASM/PERTXQ.ASI */
-
-
-
-
-
 
 #include <STRING.H>
 
-
-
 struct ptab;
-
-
-
-
-
-
-
-
-
-
-
 
 struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
-
-
-
 /* ---- functions this module calls ---- */
-
 
 /* ---- functions defined in this module ---- */
 int16_t ram_table_audit_step(void);
@@ -139,8 +110,8 @@ int16_t ram_table_audit_step(void)
         r = ncc_audit_default_rows;
         while (b1 < 8) {
             if (ram_u8_9877 == 1) {
-                if (r == tbl_194a || r == tbl_1953 || r == tbl_195c ||
-                    r == tbl_1977 || r == tbl_1989)
+                if (r == ncc_audit_default_rows || r == ncc_audit_default_rows + 9 || r == ncc_audit_default_rows + 18 ||
+                    r == ncc_audit_default_rows + 45 || r == ncc_audit_default_rows + 63)
                     ring_rec_addr_calc_copy(r);
             }
             memcpy(q, r, 9);
@@ -199,7 +170,7 @@ int16_t ram_table_audit_step(void)
         if (w) {
             if (!(*(int16_t *)(q + 0x0a) < (int16_t)w)) {
                 if (!(ncc_dla_state_flags.b.lo & 0x80))
-                    task_signal(8, 0x10);
+                    task_signal(TASK_DLA, 0x10);
             }
         }
         break;
@@ -310,11 +281,11 @@ int16_t ram_table_audit_step(void)
     case 18:
         if (!(ring_flags.b.lo & 0x20) && !(ui_cardslot_flags.b.ncc_call_req_flags & 0x10))
             break;
-        s = (uint8_t *)(ncc_rec_tab_a + (uint16_t)(ncc_rec_tab_a_cursor++) * 10);
-        if (s == *(uint8_t **)&ncc_rec_tab_a_end_w) {
+        s = (uint8_t *)((uint16_t)(ncc_rec_tab_a_cursor++) * 10 + NCC_REC_TAB_A_BYTES);
+        if (s == (const uint8_t *)ncc_rec_tab_a_end_w) {
             ncc_rec_tab_a_cursor--;
             if (ncc_rec_tab_b_cursor < ncc_rec_tab_b_count) {
-                s = (uint8_t *)(ncc_rec_tab_b + (uint16_t)(ncc_rec_tab_b_cursor++) * 10);
+                s = (uint8_t *)((uint16_t)(ncc_rec_tab_b_cursor++) * 10 + NCC_REC_TAB_B_BYTES);
                 if (provision_table_load((struct ptab *)s, ram_u8_9876 + 1))
                     X = 0;
                 return X;
@@ -358,18 +329,18 @@ int16_t ram_table_audit_step(void)
         craft_error_count_clear = 0;
         if (!(ring_flags.b.lo & 0x20)) {
             ui_cardslot_flags.b.ncc_call_req_flags &= 0xef;
-            task_signal(3, 8);
+            task_signal(TASK_STARTUP, 8);
         } else {
-            task_signal(0x11, 0x1000);
+            task_signal(TASK_MENU, 0x1000);
             ring_flags.b.craft_error_flags &= 0xef;
         }
         return 0;
     case 22:
-        if (verify_sum8_record((struct sum8_rec *)*(uint8_t **)0xb2d8, 0x3a))
+        if (verify_sum8_record((struct sum8_rec *)rec_b2d8_hdr.p, 0x3a))
             error_report(0x1c3e);
         break;
     case 23:
-        if (verify_sum8_record((struct sum8_rec *)*(uint8_t **)0xb2d4, 0x51))
+        if (verify_sum8_record((struct sum8_rec *)call_stats_record_ptr.p, 0x51))
             call_stats_record_ptr.w = 0;
         if (index_image_valid) {
             if (ring_header_init(0))
@@ -377,7 +348,7 @@ int16_t ram_table_audit_step(void)
         }
         break;
     case 24:
-        if (verify_sum8_record((struct sum8_rec *)*(uint8_t **)0xb2d2, 0x63))
+        if (verify_sum8_record((struct sum8_rec *)rec_b2d2_hdr.p, 0x63))
             rec_b2d2_hdr.w = 0;
         break;
     case 25:
@@ -385,7 +356,7 @@ int16_t ram_table_audit_step(void)
             boot_nvram_restore_q_init(0);
         if ((term_fault_word_b.b.lo & 3) || (ncc_status_flags_b4d9 & 4)) {
             if (!(ncc_call_req_pend & 0x1000) && !(ncc_dla_state_flags.b.lo & 0x10)) {
-                task_signal(8, 0x1000);
+                task_signal(TASK_DLA, 0x1000);
                 craft_status_flags_9845 |= 4;
             }
         }
@@ -532,12 +503,12 @@ void provision_tables_load_all(void)
 {
     uint8_t *p;
     uint16_t i;
-    for (p = ncc_rec_tab_a; p < *(uint8_t **)&ncc_rec_tab_a_end_w; p += 10) {
+    for (p = NCC_REC_TAB_A_BYTES; p < (const uint8_t *)ncc_rec_tab_a_end_w; p += 10) {
         if (provision_table_load(p, 0))
             return;
         wdog_strobe();
     }
-    for (i = 0, p = ncc_rec_tab_b; i < ncc_rec_tab_b_count; p += 10, i++) {
+    for (i = 0, p = NCC_REC_TAB_B_BYTES; i < ncc_rec_tab_b_count; p += 10, i++) {
         if (provision_table_load(p, 0))
             return;
         wdog_strobe();
@@ -552,7 +523,7 @@ void error_report_gated(uint16_t code)
         return;
     }
     if (code == 0x0d97) {
-        task_signal(0x11, 0x2000);
+        task_signal(TASK_MENU, 0x2000);
         ring_flags.b.craft_error_flags &= 0xef;
         craft_error_count_clear = 0;
     } else {
@@ -587,7 +558,7 @@ void vfd_bringup_step(uint8_t arg)
             for (p = vfd_bringup_msg_a; p < vfd_bringup_msg_b; p++)
                 vfd_put_char(*p);
             vfd_ctrl_cmd(0x14, 0);
-            for (p = vfd_bringup_msg_b; p < vfd_bringup_msg_b_end; p++)
+            for (p = vfd_bringup_msg_b; p < vfd_bringup_msg_b + 7; p++)
                 vfd_put_char(*p);
             irq_disable();
             ctrl43_out_shadow |= 0x20;
@@ -596,7 +567,7 @@ void vfd_bringup_step(uint8_t arg)
             task_set_flags_cur(1, 5);
             break;
         case 4:
-            task_signal(3, 4);
+            task_signal(TASK_STARTUP, 4);
             vfd_ctrl_cmd(0x14, 0);
             break;
         }

@@ -1,5 +1,5 @@
 /* CRDTYPE.C -- Card type match/prefix lookup and SCard DES key check/encrypt.
- * Window 33, logical 57AC-5E10; 10 C function(s).
+ * 10 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,43 +10,26 @@ extern int des_key_schedule(uint8_t *key, struct des_ks *ks);
 extern void des_encrypt_block();
 extern int16_t card_value_decode_4b_table();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CRDBCD.H"
 #include "CRDTYPE.H"
 #include "DESSPTBL.H"
 #include "KTIME.H"
 
-
-
-
-
-
-
-
+#include <STRING.H>   /* memcpy: library calls */
 
 struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 
 /* ---- functions this module calls ---- */
-
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint8_t card_type_match_lookup(uint8_t *p, uint8_t *v);
@@ -235,25 +218,20 @@ void scard_des_key_setup(uint8_t slot)
     if (slot < 8) {
         memcpy(buf, scard_key_table_addr(slot), 8);
         for (i = 0; i < 8; i++)
-            buf[i] ^= des_xor_tbl_31f8[i];
+            buf[i] ^= des_key_xor_tbl[i];
         des_key_schedule(buf, &des_key_c24c[slot][1]);
         des_key_c24c[slot][0] = 1;
     }
 }
 
-/* ---- CONST-pool tables owned by this module (CONSTPL plan B, step4_link.md): segment CONST, pool order =
- * link order of the owners' CONST contributions */
-#pragma SEG(DATA,DATA)
-#pragma SEG(CONST,CONST)
-#ifndef W16
-#define W16(v) ((v) & 0xff), (((v) >> 8) & 0xff)
-#endif
-#ifndef W32
-#define W32(v) ((v) & 0xff), (((v) >> 8) & 0xff), (((v) >> 16) & 0xff), (((v) >> 24) & 0xff)
-#endif
-/* 31f8-3207 (16 B) u16[8] DES key-setup xor table */
-/* des_xor_tbl_31f8: retyped to its users' type (bytes unchanged) */
+/* ---- CONST-pool tables owned by this module (resident CONST segment; pool order = link order of the owners) */
 #pragma SEG(DATA,CONST)
-uint16_t des_xor_tbl_31f8[8] = { 0x00df, 0x00d8, 0x0076, 0x0024, 0x0056, 0x00a6, 0x0063, 0x001a };
+#pragma SEG(CONST,CONST)
+/* ==================================================================================================================
+ * @section TAIL 33  31f8-3207  tail table(s) of the module holding scard_des_key_setup (window 33); 2.12 owner 33
+ * ================================================================================================================== */
+/* 31f8-3207 (16 B) words XORed into the DES key copy (33 scard_des_key_setup; 2.12 holds the same values as bytes); 2.12 2ebd */
+const uint16_t des_key_xor_tbl[8] = {
+    0x00df, 0x00d8, 0x0076, 0x0024, 0x0056, 0x00a6, 0x0063, 0x001a
+};
 #pragma SEG(DATA,DATA)
-

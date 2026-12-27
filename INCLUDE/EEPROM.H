@@ -34,6 +34,4 @@ extern const uint8_t b06_cfg_default_728f[31];
 extern const uint8_t rom_const_7287;
 extern const uint8_t rom_const_728e;
 
-
-
 #endif

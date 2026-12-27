@@ -1,74 +1,19 @@
 /* DIGBUF.C -- Digit buffer: quad copy, populated check. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 3c, logical 6B13-6B8D; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "PERIPH.H"
-#include "CDR.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-
-
-
-
-
-#include "CPUZ180.H"
-#include "CDRSUM.H"
-#include "DIGBUF.H"
-
-
-
-
 
 #define C72_MODE_C655 (alt_digit_mode_flag)    /* c655 */
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-
-
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+#include "CDRSUM.H"
+#include "DIGBUF.H"
 
 /* ---- functions this module calls ---- */
 extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */

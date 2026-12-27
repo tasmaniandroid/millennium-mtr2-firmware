@@ -8,7 +8,6 @@
 #include "CALL.H"
 
 uint8_t dtmf_sess_entry_init(uint8_t arg);
-uint16_t dtmf_sess_poll(uint8_t unused);
 void dtmf_sess_teardown_if_st3(void);
 
 #endif

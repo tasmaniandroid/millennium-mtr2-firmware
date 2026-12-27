@@ -1,67 +1,35 @@
 /* PCHASESS.C -- Protocol channel A session start-up, stream window send and session commands.
- * Window 48, logical 5000-7051; 7 C function(s).
+ * 7 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "PCHANST.H"
-#include "PCHANQ.H"
 #include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
 #include "PCHAN.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "BUFCHAIN.H"
+#include "PCHAMAIN.H"
 #include "PCHASESS.H"
 #include "PCHOPTHK.H"
-/* prototypes from EVTLOG.H, KIPC.H, PCHAMAIN.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void card_msg_0f09_send_wait(uint16_t code);
-extern void pchan_a_build_data_frame(uint8_t mode, uint8_t end_char, uint8_t want_xon, bufh_t *payload);
-extern void pchan_a_clear_wait_flags(void);
-extern void pchan_a_close_link(void);
-extern void pchan_a_cmd_04_and_data(bufh_t *file_info);
-extern void pchan_a_cmd_08_no_args(void);
-extern void pchan_a_cmd_0b_4args(const uint8_t a[4]);
-extern void pchan_a_cmd_10_no_args(void);
-extern void pchan_a_cmd_send_tmpl_259(void);
-extern void pchan_a_cmd_send_tmpl_25c(void);
-extern void pchan_a_purge_outq4(void);
-extern void pchan_a_send_zrqinit_hex(void);
-extern void pchan_a_state_init(uint8_t mode);
-
-
-#include <STRING.H>
-
-
 
 typedef union { uint32_t l; uint8_t b[4]; } b48_u32_t;
 
 typedef struct { pchan_a_state_t a; b48_hdr6_t b; } b48_rec12_t;
 
-
 typedef union { uint16_t w; uint8_t b[2]; } b48_u16_t;
 
-
-
 typedef struct { uint8_t x[3]; uint16_t w; } b48_p3w_t;
-
 
 #define B48_FILL_REC() rec.a = pchan_a.f; rec.b = *(b48_hdr6_t *)evt
 
 typedef b48_hdr6_t b48_b6_t;
-
-
 
 typedef union { uint32_t l; uint8_t b[4]; } b48_u32u_t;
 
@@ -70,8 +38,6 @@ extern uint32_t desc_pool_acquire(uint8_t cls);
 extern void desc_pool_release(uint8_t cls, uint32_t *p);
 extern uint16_t desc_slot_get_field_0a_alt(uint8_t cls, uint32_t h);
 extern void event_log_post();
-extern void pchan_a_cmd_03_4args(uint8_t *p);
-extern void pchan_a_cmd_0a_4args(uint8_t *a);
 extern void task_clear_flags_alt2(int a, int b);
 extern void task_clear_flags_alt();
 extern void task_set_flags_alt2(int a, int b, int c);
@@ -172,7 +138,7 @@ uint8_t pchan_a_stream_window_send(void)
         a[3] = t.b[3];
         pchan_a_cmd_0b_4args(a);
         pchan_a.f.cmd_state = 0x10;
-        task_set_flags_alt2(0x33, 3, pchan_a_task_evt_flags_3);
+        task_set_flags_alt2(TASK_PCHAN_A, 3, pchan_a_task_evt_flags_3);
         return 1;
     }
     if (a_session_blk.win_sent < a_session_blk.stream_window_max) {
@@ -180,7 +146,7 @@ uint8_t pchan_a_stream_window_send(void)
         pchan_a.f.cmd_state = 0x0d;
         if (a_session_blk.stream_hold_flag != 0 || len6 > a_session_blk.stream_window_size) {
             if (a_session_blk.send_started_flag == 0) {
-                task_signal(0x33, 4);
+                task_signal(TASK_PCHAN_A, 4);
                 a_session_blk.send_started_flag = 1;
             }
             return 1;
@@ -189,7 +155,7 @@ uint8_t pchan_a_stream_window_send(void)
     }
     pchan_a_build_data_frame(0, 0x6b, 0, &h1);
     pchan_a.f.cmd_state = 0x0f;
-    task_set_flags_alt2(0x33, 3, pchan_a_task_evt_flags_3);
+    task_set_flags_alt2(TASK_PCHAN_A, 3, pchan_a_task_evt_flags_3);
     return 1;
 }
 
@@ -203,7 +169,7 @@ uint8_t pchan_a_session_startup_handler(b48_evt32_t *evt)
     switch (evt->code) {
     case 4:
         pchan_a.f.close_code_a = evt->code;
-        task_set_flags_alt2(0x33, 1, pchan_a_task_evt_flags_1);
+        task_set_flags_alt2(TASK_PCHAN_A, 1, pchan_a_task_evt_flags_1);
         return 1;
     case 0:
         pchan_a.f.close_code_a = evt->code;
@@ -211,7 +177,7 @@ uint8_t pchan_a_session_startup_handler(b48_evt32_t *evt)
         pchan_a.f.cmd_state = 6;
         pchan_a_send_zrqinit_hex();
         pchan_a.f.cmd_state = 7;
-        task_set_flags_alt2(0x33, 2, pchan_a_task_evt_flags_2);
+        task_set_flags_alt2(TASK_PCHAN_A, 2, pchan_a_task_evt_flags_2);
         return 1;
     case 1:
         pchan_a.f.close_code_a = evt->code;
@@ -221,7 +187,7 @@ uint8_t pchan_a_session_startup_handler(b48_evt32_t *evt)
             pchan_a.f.cmd_state = 6;
             pchan_a_send_zrqinit_hex();
             pchan_a.f.cmd_state = 7;
-            task_set_flags_alt2(0x33, 2, pchan_a_task_evt_flags_2);
+            task_set_flags_alt2(TASK_PCHAN_A, 2, pchan_a_task_evt_flags_2);
             return 1;
         }
         rec.a = pchan_a.f;
@@ -277,7 +243,7 @@ uint8_t pchan_a_session_startup_handler(b48_evt32_t *evt)
         a_session_blk.opt_flag_bit0 = flags & 0x01;
         a_session_blk.opt_flag_bit1 = flags & 0x02;
         a_session_blk.escape_ctl = flags & 0x40;
-        task_clear_flags_alt2(0x33, 2);
+        task_clear_flags_alt2(TASK_PCHAN_A, 2);
         pchan_mgr_status_evt_hdlr(0);
         pchan_a.hdr6 = pchan_a_sess_hdr_init;
         pchan_a.f.session_state = 1;
@@ -297,12 +263,12 @@ uint8_t pchan_a_session_startup_handler(b48_evt32_t *evt)
             pchan_a_cmd_10_no_args();
             pchan_a.f.cmd_state = 0x11;
         }
-        task_clear_flags_alt2(0x33, 2);
+        task_clear_flags_alt2(TASK_PCHAN_A, 2);
         pchan_a.hdr6 = pchan_a_sess_hdr_init;
         pchan_a.f.session_state = 4;
         pchan_a_cmd_08_no_args();
         pchan_a.f.cmd_state = 0x0a;
-        task_set_flags_alt2(0x33, 4, pchan_a_task_evt_flags_4);
+        task_set_flags_alt2(TASK_PCHAN_A, 4, pchan_a_task_evt_flags_4);
         return 1;
     default:
         rec.a = pchan_a.f;
@@ -388,7 +354,7 @@ uint8_t pchan_a_sess_cmd5_7_hdlr(b48_evt32_t *evt)
         pchan_a.f.session_state = 2;
         pchan_a_cmd_04_and_data(&h);
         pchan_a.f.cmd_state = 9;
-        task_set_flags_alt2(0x33, 3, pchan_a_task_evt_flags_3);
+        task_set_flags_alt2(TASK_PCHAN_A, 3, pchan_a_task_evt_flags_3);
         return 1;
     case 5:
     case 0x0a:
@@ -406,7 +372,7 @@ uint8_t pchan_a_sess_cmd5_7_hdlr(b48_evt32_t *evt)
         pchan_a.f.session_state = 4;
         pchan_a_cmd_08_no_args();
         pchan_a.f.cmd_state = 0x0a;
-        task_set_flags_alt2(0x33, 4, pchan_a_task_evt_flags_4);
+        task_set_flags_alt2(TASK_PCHAN_A, 4, pchan_a_task_evt_flags_4);
         return 1;
     default:
         B48_FILL_REC();
@@ -426,7 +392,7 @@ uint8_t pchan_a_sess_cmd2_hdlr_large(b48_evt32_t *evt)
     switch (evt->code) {
     case 0x0d:
         pchan_a.f.close_code_b = evt->code;
-        task_clear_flags_alt(0x33, 3);
+        task_clear_flags_alt(TASK_PCHAN_A, 3);
         desc_pool_release(9, &a_session_blk.h47.sl);
         a_session_blk.h47.sl = 0;
         card_msg_0f09_send_wait(0x9711);
@@ -436,7 +402,7 @@ uint8_t pchan_a_sess_cmd2_hdlr_large(b48_evt32_t *evt)
         return 1;
     case 0x11:
         pchan_a.f.close_code_b = evt->code;
-        task_clear_flags_alt(0x33, 3);
+        task_clear_flags_alt(TASK_PCHAN_A, 3);
         desc_pool_release(9, &a_session_blk.h47.sl);
         a_session_blk.h47.sl = 0;
         if (evt->kind != 3) {
@@ -486,7 +452,7 @@ uint8_t pchan_a_sess_cmd2_hdlr_large(b48_evt32_t *evt)
         }
     case 0x0e:
         pchan_a.f.close_code_b = evt->code;
-        task_clear_flags_alt(0x33, 3);
+        task_clear_flags_alt(TASK_PCHAN_A, 3);
         if (pchan_a.f.retry_count < pchan_a_session_limit_b) {
             pchan_a.f.retry_count++;
             A = desc_pool_acquire(9);
@@ -505,7 +471,7 @@ uint8_t pchan_a_sess_cmd2_hdlr_large(b48_evt32_t *evt)
             } else {
                 pchan_a_cmd_04_and_data(&A);
                 pchan_a.f.cmd_state = 9;
-                task_set_flags_alt(0x33, 3, pchan_a_task_evt_flags_3);
+                task_set_flags_alt(TASK_PCHAN_A, 3, pchan_a_task_evt_flags_3);
             }
         } else {
             rec.a = pchan_a.f;
@@ -538,14 +504,14 @@ uint8_t pchan_a_sess_cmd2_hdlr_large(b48_evt32_t *evt)
             pchan_a_cmd_10_no_args();
             pchan_a.f.cmd_state = 0x11;
         }
-        task_clear_flags_alt(0x33, 3);
+        task_clear_flags_alt(TASK_PCHAN_A, 3);
         desc_pool_release(9, &a_session_blk.h47.sl);
         a_session_blk.h47.sl = 0;
         pchan_a.hdr6 = pchan_a_sess_hdr_init;
         pchan_a.f.session_state = 4;
         pchan_a_cmd_08_no_args();
         pchan_a.f.cmd_state = 0x0a;
-        task_set_flags_alt(0x33, 4, pchan_a_task_evt_flags_4);
+        task_set_flags_alt(TASK_PCHAN_A, 4, pchan_a_task_evt_flags_4);
         return 1;
     default:
         rec.a = pchan_a.f;
@@ -632,7 +598,7 @@ uint8_t pchan_a_sess_cmd_sw_hdr_cp(b48_evt32_t *evt)
     case 0x0c:
     case 0x11:
         pchan_a.f.close_code_b = evt->code;
-        task_clear_flags_alt(0x33, 3);
+        task_clear_flags_alt(TASK_PCHAN_A, 3);
         if (evt->kind != 3) {
             rec.a = pchan_a.f;
             rec.b = *(b48_b6_t *)evt;
@@ -784,7 +750,7 @@ uint8_t pchan_a_sess_cmd_sw_hdr_cp(b48_evt32_t *evt)
         }
     case 0x0b:
         pchan_a.f.close_code_b = evt->code;
-        task_clear_flags_alt(0x33, 3);
+        task_clear_flags_alt(TASK_PCHAN_A, 3);
         if (a_session_blk.stream_hold_flag == 0) {
             rec.a = pchan_a.f;
             rec.b = *(b48_b6_t *)evt;
@@ -795,7 +761,7 @@ uint8_t pchan_a_sess_cmd_sw_hdr_cp(b48_evt32_t *evt)
         card_msg_0f09_send_wait(0x9713);
         pchan_a.f.cmd_status = 2;
         a_session_blk.hdr_pending_flag = 0;
-        task_clear_flags_alt(0x33, 3);
+        task_clear_flags_alt(TASK_PCHAN_A, 3);
         desc_pool_release(9, &a_session_blk.h4b.sl);
         desc_pool_release(9, &a_session_blk.h4f.sl);
         a_session_blk.h4b.sl = 0;
@@ -827,7 +793,7 @@ uint8_t pchan_a_sess_cmd_sw_hdr_cp(b48_evt32_t *evt)
             pchan_a_cmd_10_no_args();
             pchan_a.f.cmd_state = 0x11;
         }
-        task_clear_flags_alt(0x33, 3);
+        task_clear_flags_alt(TASK_PCHAN_A, 3);
         desc_pool_release(9, &a_session_blk.h4b.sl);
         desc_pool_release(9, &a_session_blk.h4f.sl);
         a_session_blk.h4b.sl = 0;
@@ -842,7 +808,7 @@ uint8_t pchan_a_sess_cmd_sw_hdr_cp(b48_evt32_t *evt)
         pchan_a.f.session_state = 4;
         pchan_a_cmd_08_no_args();
         pchan_a.f.cmd_state = 0x0a;
-        task_set_flags_alt(0x33, 4, pchan_a_task_evt_flags_4);
+        task_set_flags_alt(TASK_PCHAN_A, 4, pchan_a_task_evt_flags_4);
         return 1;
     default:
         rec.a = pchan_a.f;

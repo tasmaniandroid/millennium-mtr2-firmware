@@ -1,5 +1,5 @@
 /* CALREC.C -- Call record setup/build/publish; call slot busy far-b3c check. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 2d, logical 6586-68F5; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,43 +10,30 @@ extern void opt0_latched_set_if_on();
 extern void opt_flag_set_bit7_cond();
 extern void packed_digits_append_keyed(uint8_t *d, uint8_t *s, uint8_t n, uint8_t key);
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "AUXDEV.H"
 #include "CALPHNRM.H"
 #include "CALREC.H"
 #include "CALROUTE.H"
 #include "NCCSESS.H"
 
-
-
-
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 
 extern void call_phase_nibble_validate(uint8_t a, uint8_t b);
 extern uint8_t call_route_select_index(uint8_t k);
 extern void ctrl_code_translate_copy(uint8_t *d, uint8_t *s, uint16_t n);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void *memset_alt(void *d, uint8_t v, uint16_t n);
 extern void packed_digits_append_bcd(uint8_t *d, uint8_t *s, uint16_t n);
 

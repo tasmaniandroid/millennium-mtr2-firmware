@@ -1,5 +1,5 @@
 /* UIDISP.C -- Display helpers and UI slot init/reset (packed nibbles, time digits, text lines).
- * Window 18, logical 5000-7A46; 21 C function(s).
+ * 21 C function(s).
  */
 #include "TYPES.H"
 
@@ -9,27 +9,16 @@ extern void tariff_period_len_query();
 extern void tariff_period_charge_query();
 extern uint16_t msgtab_fetch(uint8_t *dst, uint16_t row, uint16_t lang);
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
 #include "UI.H"
-#include "CALL.H"
-#include "EEPROM.H"
 #include "AUXDEV.H"
 #include "CFGSEL.H"
 #include "EVTFLAG.H"
@@ -44,11 +33,6 @@ extern uint16_t msgtab_fetch(uint8_t *dst, uint16_t row, uint16_t lang);
    their functions with the shape its ROM code was compiled against) */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
-
 struct tpl;
 
 struct ui_slot;
@@ -59,14 +43,7 @@ struct tpl_ent { uint8_t a; uint8_t b; uint8_t *p; };
 
 struct tpl { uint8_t flags; uint16_t state; uint8_t cmd; struct tpl_ent s[4]; };
 
-
-
-
-
-
-
 struct ui_element { uint8_t type; uint8_t col; void *payload; };
-
 
 /* ---- functions this module calls ---- */
 
@@ -224,9 +201,9 @@ void ui_slots_reset_task13(void)
     ui_slot_b_field_clear = 0;
     ui_slot_b_flag_clear = 0;
     ui_slot_b_default_id = 0x11;
-    task_clear_flags(0x13, 1);
-    task_clear_flags(0x13, 2);
-    task_clear_byte6(0x13, 0x21);
+    task_clear_flags(TASK_UI, 1);
+    task_clear_flags(TASK_UI, 2);
+    task_clear_byte6(TASK_UI, 0x21);
 }
 
 void ui_slot_b_reset(void)
@@ -235,7 +212,7 @@ void ui_slot_b_reset(void)
     ui_slot_b_field_clear = 0;
     ui_slot_b_flag_clear = 0;
     ui_slot_b_default_id = 0x11;
-    task_clear_flags(0x13, 1);
+    task_clear_flags(TASK_UI, 1);
 }
 
 void ui_slot_init(struct ui_slot *s, uint16_t st)
@@ -378,7 +355,7 @@ void ui_state_post_notify(uint16_t st, uint8_t b, uint16_t ticks)
     ui_slots_reset_task13();
     ui_primary_slot_set(st, b);
     ui_slot_status_flags |= 1;
-    task_set_flags(0x13, 2, ticks);
+    task_set_flags(TASK_UI, 2, ticks);
 }
 
 void ui_render_slots(uint8_t mask)
@@ -560,7 +537,7 @@ uint8_t half;
 void ui_state_set_notify(uint16_t st, uint8_t b, uint16_t ticks)
 {
     ui_state_set_ex(st, b);
-    task_set_flags(0x13, 1, ticks);
+    task_set_flags(TASK_UI, 1, ticks);
 }
 
 void ui_task_start_reset(void) { ui_slots_reset_task13(); vfd_clear_screen(); vfd_ctrl_cmd(0x17, 0); }
@@ -570,7 +547,7 @@ void ui_secondary_slot_set(uint16_t st, uint8_t bits, uint8_t b)
     ui_slot_init((struct ui_slot *)slot_b_p24_b.raw, st);
     ui_slot_status_flags |= bits;
     ui_slot_fill_template((struct tpl *)slot_b_p24_b.raw, b);
-    task_set_flags(0x13, 1, ui_secondary_slot_timeout);
+    task_set_flags(TASK_UI, 1, ui_secondary_slot_timeout);
 }
 
 void ui_secondary_state_set(uint16_t st, uint8_t bits, uint8_t b)
@@ -586,7 +563,7 @@ void ui_state_set_clear_aux(uint8_t arg)
     uint8_t v = arg;
     if (ui_call_screen_flags & 2) {
         ui_task_aux_state = 0;
-        task_set_flags(0x13, 4, 0x7d);
+        task_set_flags(TASK_UI, 4, 0x7d);
     }
     ui_state_set(v);
 }
@@ -599,9 +576,9 @@ int ui_task_handler(int unused)
                 event_flag_update(9, 1, 0);
                 ui_task_phase_counter = 6;
             }
-            timer_slot_start(0x13, 2, 0x108, 0x1e, 0, 0);
+            timer_slot_start(TASK_UI, 2, 0x108, 0x1e, 0, 0);
         } else {
-            timer_cancel(0x13, 2, 0xc000);
+            timer_cancel(TASK_UI, 2, 0xc000);
             event_flag_update(9, 0, 0);
             ui_task_phase_counter = 0;
         }
@@ -612,21 +589,21 @@ int ui_task_handler(int unused)
             if (ui_slot_ctl_state_a.raw[0] & 1) {
                 ui_slot_status_flags |= 1;
                 if (ui_slot_ctl_state_a.raw[0] & 8)
-                    task_signal(0x14, 1);
+                    task_signal(TASK_PERIPH_UI, 1);
                 if (ui_slot_ctl_state_a.raw[0] & 0x10)
-                    task_set_flags(0x14, 4, ui_slot_task_arg_a88d);
+                    task_set_flags(TASK_PERIPH_UI, 4, ui_slot_task_arg_a88d);
             }
             if (ui_slot_status_flags & 4)
-                task_set_flags(0x13, 1, ui_menu_timeout_ticks);
+                task_set_flags(TASK_UI, 1, ui_menu_timeout_ticks);
             ui_render_slots(0x1f);
             return 0;
         } else if (slot_b_p24_b.raw[0] & 1) {
             ui_slot_status_flags = (ui_slot_status_flags & 0xfe) | 2;
             if (slot_b_p24_b.raw[0] & 8)
-                task_signal(0x14, 1);
+                task_signal(TASK_PERIPH_UI, 1);
             if (slot_b_p24_b.raw[0] & 0x10)
-                task_set_flags(0x14, 4, ui_slot_task_arg_a88d);
-            task_set_flags(0x13, 1, ui_menu_timeout_ticks);
+                task_set_flags(TASK_PERIPH_UI, 4, ui_slot_task_arg_a88d);
+            task_set_flags(TASK_UI, 1, ui_menu_timeout_ticks);
             ui_render_slots(0x1f);
             return 0;
         } else if (ui_slot_status_flags & 1) {
@@ -636,7 +613,7 @@ int ui_task_handler(int unused)
     }
     if ((event_grp0.w & 0x80) || (event_grp0.b.ctl_events & 2)) {
         ui_render_slots(0x1f);
-        task_signal(0x26, 1);
+        task_signal(TASK_CALL_STATE_EVENT, 1);
     }
     if (event_grp0.b.line_call_status_flags & 0x20)
         ui_render_slots(2);

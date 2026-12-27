@@ -1,37 +1,19 @@
 /* MSGSW12.C -- Reply SW1/SW2 getters (BE/swapped).
- * Window 75, logical 7807-794B; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
-
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "LRCSTATE.H"
 
-
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
-void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint8_t msg_reply_sw1_get(struct msg_reply_c72 *m);

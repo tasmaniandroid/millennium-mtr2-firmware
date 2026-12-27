@@ -1,43 +1,18 @@
 /* CARDIO.C -- Card byte/bit read-compare, seek callbacks, region read/write steps.
- * Window 6f, logical 5000-593D; 17 C function(s).
+ * 17 C function(s).
  */
 #include "TYPES.H"
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 
-
-
-#include <STRING.H>
-
-
-
-
-
-
-
 #include "CPUZ180.H"
-#include "CRDCMD.H"
-#include "CRDREPLY.H"
-#include "CARDIO.H"
-#include "CRDATR.H"
-#include "KIPC.H"
-#include "SLE4406.H"
 
 #define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
 
@@ -57,7 +32,13 @@
 
 #define Q_P3(req)    (*((req) + 9))
 
-
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "CRDCMD.H"
+#include "CRDREPLY.H"
+#include "CARDIO.H"
+#include "CRDATR.H"
+#include "KIPC.H"
+#include "SLE4406.H"
 
 struct card_slot;    /* incomplete here on purpose: full layout in card/card_types.h; state bit3 is tested inside card_flags_bit3_test */
 
@@ -71,18 +52,18 @@ void card_read_bytes_into_buf(uint8_t n, uint8_t *dst);
 uint8_t card_compare_bytes_to_buf(uint8_t n, uint8_t *buf);
 void card_read_bit_to_buf_b6f(uint8_t *buf);
 uint16_t card_cb_seek_done(void);
-uint16_t card_cb_seek_start(void);
+uint16_t card_wcont_arm_prog_timer_b6f(void);
 uint16_t card_read_region_step(uint8_t first);
-uint16_t card_write_bits_step(uint8_t first);
+uint16_t card_write_bits_run_b6f(uint8_t first);
 uint16_t card_cb_read_region(void);
-uint16_t card_cb_write_bits(void);
+uint16_t card_wcont_reply_status_b6f(void);
 uint16_t card_cmd_set_param_div(uint8_t div);
 uint16_t card_cmd_seek_bit_start_op(uint16_t addr);
-uint16_t card_read_verify(uint16_t addr, uint8_t n, uint16_t *out_n, uint8_t *buf);
-uint16_t card_write_region_start(uint16_t addr, uint8_t n, const uint8_t *data, uint8_t *reply_data);
+uint16_t card_read_verify_b6f(uint16_t addr, uint8_t n, uint16_t *out_n, uint8_t *buf);
+uint16_t card_write_region_start_b6f(uint16_t addr, uint8_t n, const uint8_t *data, uint8_t *reply_data);
 uint16_t card_cmd_set_read_range(uint16_t addr, uint8_t n);
 uint16_t card_cmd_write_bytes(uint16_t addr, uint8_t n, const uint8_t *data);
-uint8_t card_op_done_cb(struct card_slot *s, uint16_t ev);
+uint8_t card_op_done_cb_b6f(struct card_slot *s, uint16_t ev);
 uint16_t dev1_card_cmd(uint8_t *req, uint8_t *reply);
 
 void card_read_bytes_into_buf(uint8_t n, uint8_t *dst)
@@ -121,13 +102,13 @@ uint16_t card_cb_seek_done(void)
     return SW_PENDING;
 }
 
-uint16_t card_cb_seek_start(void)
+uint16_t card_wcont_arm_prog_timer_b6f(void)
 {
     if (event_grp0.b.ctl_events & 1) {
         card_pin_prep_clk_low();
         card_op_pending = 0x50c5;
         card_pin_prep_rst_high();
-        task_set_flags(0x22, 1, card_prog_ticks);
+        task_set_flags(TASK_PERIPH_CMD_RESULT, 1, card_prog_ticks);
     }
     return SW_PENDING;
 }
@@ -141,13 +122,13 @@ uint16_t card_read_region_step(uint8_t first)
     if (card_bit_pos < card_bit_end) {
         card_op_pending = 0x5224;
         card_pin_prep_rst_high();
-        task_set_flags(0x22, 1, card_prog_ticks);
+        task_set_flags(TASK_PERIPH_CMD_RESULT, 1, card_prog_ticks);
         return SW_PENDING;
     }
     return SW_OK;
 }
 
-uint16_t card_write_bits_step(uint8_t first)
+uint16_t card_write_bits_run_b6f(uint8_t first)
 {
     if (first) {
         card_pin_prep_clk_low();
@@ -165,7 +146,7 @@ uint16_t card_write_bits_step(uint8_t first)
         if (!(*card_wr_src_ptr & card_bit_mask_tbl[7 - (card_bit_pos & 7)])) {
             card_pin_prep_rst_low();
             card_op_pending = 0x5250;
-            task_set_flags(0x22, 1, card_prog_ticks);
+            task_set_flags(TASK_PERIPH_CMD_RESULT, 1, card_prog_ticks);
             return SW_PENDING;
         }
         card_read_bit_to_buf_b6f(card_write_bit_index.card_op_data_8965);
@@ -193,10 +174,10 @@ uint16_t card_cb_read_region(void)
     return SW_PENDING;
 }
 
-uint16_t card_cb_write_bits(void)
+uint16_t card_wcont_reply_status_b6f(void)
 {
     if (event_grp0.b.ctl_events & 1) {
-        if (card_write_bits_step(1) == SW_OK) {
+        if (card_write_bits_run_b6f(1) == SW_OK) {
             if (swipe_sensors_read_wrapper())
                 card_reply_status(SW_OK);
             else
@@ -221,12 +202,12 @@ uint16_t card_cmd_seek_bit_start_op(uint16_t addr)
     card_rst_high();
     card_seek(addr);
     card_pin_prep_rst_low();
-    task_set_flags(0x22, 1, card_prog_ticks);
+    task_set_flags(TASK_PERIPH_CMD_RESULT, 1, card_prog_ticks);
     card_op_pending = 0x50e4;
     return SW_PENDING;
 }
 
-uint16_t card_read_verify(uint16_t addr, uint8_t n, uint16_t *out_n, uint8_t *buf)
+uint16_t card_read_verify_b6f(uint16_t addr, uint8_t n, uint16_t *out_n, uint8_t *buf)
 {
     uint8_t tries = 2;
 
@@ -246,14 +227,14 @@ uint16_t card_read_verify(uint16_t addr, uint8_t n, uint16_t *out_n, uint8_t *bu
     return 0x9525u;
 }
 
-uint16_t card_write_region_start(uint16_t addr, uint8_t n, const uint8_t *data, uint8_t *reply_data)
+uint16_t card_write_region_start_b6f(uint16_t addr, uint8_t n, const uint8_t *data, uint8_t *reply_data)
 {
     card_rst_high();
     card_seek(addr * 8);
     card_bit_end = (n + addr) * 8;
     card_wr_src_ptr = (uint8_t *)data;
     card_write_bit_index.card_op_data_8965 = reply_data;
-    return card_write_bits_step(0);
+    return card_write_bits_run_b6f(0);
 }
 
 uint16_t card_cmd_set_read_range(uint16_t addr, uint8_t n)
@@ -284,7 +265,7 @@ uint16_t card_cmd_write_bytes(uint16_t addr, uint8_t n, const uint8_t *data)
     return SW_OK;
 }
 
-uint8_t card_op_done_cb(struct card_slot *s, uint16_t ev)
+uint8_t card_op_done_cb_b6f(struct card_slot *s, uint16_t ev)
 {
     if (ev & 8) {
         card_op_reply_clear_post(SW_NOT_OWNED);
@@ -332,7 +313,7 @@ uint16_t dev1_card_cmd(uint8_t *req, uint8_t *reply)
             if (!card_cmd_precheck(&card_op_status_slot.f))
                 return SW_NOT_OWNED;
             card_power_prepare();
-            return card_read_verify(Q_ADDR(req), Q_P3(req), reply + 1 + 1 + 1, reply + 5);
+            return card_read_verify_b6f(Q_ADDR(req), Q_P3(req), reply + 1 + 1 + 1, reply + 5);
         case 0xd5:                                               /* write region; data, then a trailer = P3 */
             if (Q_LEN(req) != (uint8_t)(Q_P3(req) + 4 + 2))
                 return SW_BAD_LEN;
@@ -342,9 +323,9 @@ uint16_t dev1_card_cmd(uint8_t *req, uint8_t *reply)
                 return SW_BAD_CHECK;
             REPLY_BEGIN(req, reply);
             card_power_prepare();
-            if ((rv = card_write_region_start(Q_ADDR(req), Q_P3(req), req + 10, reply + 5)) == SW_PENDING) {
+            if ((rv = card_write_region_start_b6f(Q_ADDR(req), Q_P3(req), req + 10, reply + 5)) == SW_PENDING) {
                 card_set_rate_table_ptr(&card_op_status_slot.f, 3);    /* stub 34ae */
-                card_op_status_slot.f.op_cb.fn = card_op_done_cb;                        /* 0x5480 */
+                card_op_status_slot.f.op_cb.fn = card_op_done_cb_b6f;                        /* 0x5480 */
             }
             /* reply->len = req[9]: ROM keeps the source ADDRESS in DE across the dest computation (see REPLY_COPY_B1) */
             _asm(_HL = (req + 9), "\tex\tde,hl", "\tld\tl,(ix+6)", "\tld\th,(ix+7)", "\tinc\thl", "\tinc\thl", "\tinc\thl",
@@ -361,7 +342,7 @@ uint16_t dev1_card_cmd(uint8_t *req, uint8_t *reply)
             card_power_prepare();
             if ((rv = card_cmd_set_read_range(Q_ADDR(req), *(req + 10))) == SW_PENDING) {
                 card_set_rate_table_ptr(&card_op_status_slot.f, 3);
-                card_op_status_slot.f.op_cb.fn = card_op_done_cb;
+                card_op_status_slot.f.op_cb.fn = card_op_done_cb_b6f;
             }
             return rv;
         case 0x20:                                               /* write n bytes at addr */

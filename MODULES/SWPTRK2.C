@@ -1,54 +1,32 @@
 /* SWPTRK2.C -- Track-2 parse, expiry YYMM, digit pack, Luhn check, swipe session begin/run.
- * Window 30, logical 68D2-78E7; 9 C function(s), 1 assembly routine(s).
+ * 9 C function(s), 1 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "EEPROM.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
-
-#include "CPUZ180.H"
 #include "CALMSG.H"
 #include "CALPOST.H"
 #include "DLAHAND.H"
 #include "KIPC.H"
+#include "PERTXQ.H"
 #include "SWPTRK2.H"
 
-#undef Y
-
-#undef M
-
+#include <STRING.H>
 
 #define M8(a) (*(uint8_t *)(a))
 
-
-
-
-
 /* ---- functions this module calls ---- */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void periph_txq_put_char(uint8_t ch);
 
 /* ---- functions defined in this module ---- */
 uint16_t luhn_check(uint8_t mode);
@@ -231,13 +209,13 @@ void swipe_session_run(void)
     if (line_sub == 9) {
         if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) {
             call_flags_9540 |= 0x04;
-            task_signal(9, 0x2000);
+            task_signal(TASK_CALL_STATE, 0x2000);
         }
     }
     if (!(dial_pack_flags_9586 & 0x08)) {
         if (!(rec33_table.t[coin_class_idx].flags & 1)) {
             if (call_coin_route_pending)
-                task_signal(9, 0x2000);
+                task_signal(TASK_CALL_STATE, 0x2000);
         }
     }
     src = swipe_char_buf;
@@ -339,7 +317,7 @@ void call_hold_request_by_state(void)
         case 4: case 5: case 6:
             if (!(call_dial_flags_aab9 & 0x40) || !(dial_pack_flags_9586 & 0x08)) {
                 dla_handoff_try_idle_check(1);
-                task_clear_flags(0x1c, 1);
+                task_clear_flags(TASK_CALL_UI_EVENTS, 1);
             }
             call_state_next_code = call_state;
             call_hold_pending_flag = 1;

@@ -1,39 +1,19 @@
 /* SWPCTL.C -- Swipe active/enable/disable helpers and gap blocks.
- * Window 30, logical 5973-59A0; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "EEPROM.H"
 #include "GLOBALS.H"
 
-
-#include "CPUZ180.H"
 #include "SWPCTL.H"
 /* prototypes from KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_block(uint16_t);   /* hand asm, RESIDENT/KIPC.ASM */
-
-#undef Y
-
-#undef M
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void task_flags_reset_clr_slots(uint16_t a);
@@ -51,6 +31,6 @@ void swipe_rx_set_enable(void) { swipe_rx_enable = 1; }
 
 void swipe_disable(void) { swipe_rx_enable = 0; swipe_rx_err_bits = 0; }
 
-void task16_flags_reset(void) { task_flags_reset_clr_slots(0x16); }
+void task16_flags_reset(void) { task_flags_reset_clr_slots(TASK_SWIPE); }
 
-void task16_block(void) { task_block(0x16); }
+void task16_block(void) { task_block(TASK_SWIPE); }

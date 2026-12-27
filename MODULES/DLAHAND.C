@@ -1,5 +1,5 @@
 /* DLAHAND.C -- DLA hand-off: try complete/idle check/finish call, call result dispatch.
- * Window 24, logical 5000-624B; 22 C function(s).
+ * 22 C function(s).
  */
 #include "TYPES.H"
 
@@ -14,34 +14,25 @@ extern void dla_warm_jump();
 extern uint16_t ring_poll_pending_flush(struct ring *r);
 
 #include "TIMERREQ.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
 #include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
 #include "NCCQDESC.H"
 #include "NCCPROV.H"
 #include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "HW.H"
-#include "PERIPH.H"
-#include "CALL.H"
-#include "CDR.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CDRSUM.H"
-#include "CRCRNG.H"
 #include "DIASTR.H"
 #include "DLAHAND.H"
 #include "EVTFLAG.H"
@@ -50,10 +41,11 @@ extern uint16_t ring_poll_pending_flush(struct ring *r);
 #include "LINEND.H"
 #include "NCCSESS.H"
 #include "PERTXQ.H"
+#include "RTCCAL.H"
 #include "RTCDATE.H"
 #include "STABLOCK.H"
 #include "TMRSLOT.H"
-/* prototypes from CFGEEP.H, DIGPACK.H, KIPC.H, RNGREC.H, RTCCAL.H, which this module does not include (it declares one of
+/* prototypes from CFGEEP.H, DIGPACK.H, KIPC.H, RNGREC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern uint8_t ring_header_init(uint8_t mode);
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
@@ -61,12 +53,7 @@ extern void task_set_flags_cur(uint8_t timer, uint16_t ticks);   /* hand asm, RE
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
-
-
+#include <STRING.H>   /* memcpy: library calls */
 
 #undef diag_inc_thunk
 
@@ -74,17 +61,13 @@ extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDE
 
 #define ROM_0014 (*(uint32_t *)0x14)
 
-
 #define P24_BUSY_COND (craft_display_index > 0 || (ui_cardslot_flags.b.lo & 8) != 0 || (ncc_dla_state_flags.b.craft_call_mode_flags & 1) != 0 || (dla_handoff_flags & 3) != 0)
 
 /* ---- functions this module calls ---- */
 
 extern uint8_t config_save(void *src, uint8_t off, uint16_t len);
-extern uint16_t crc16_calc_buf_bank51_alt(uint16_t a, uint16_t b);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t ncc_queue_pending(struct ncc_queue_desc *q, uint8_t flags);
 extern void nibble_unpack(uint16_t dst, uint16_t src, uint8_t n);
-extern void rtc_field_to_epoch_5(uint8_t *k, uint32_t *out);
 extern void task_clear_flags4_locked(uint8_t task, uint16_t flags);
 extern void task_signal_alt(uint16_t a, uint16_t b);
 
@@ -128,8 +111,8 @@ uint16_t dla_handoff_try_complete(uint8_t code)
 uint16_t dla_handoff_try_idle_check(uint8_t mode)
 {
     dla_handoff_idle_flag = 1;
-    task_clear_flags4_locked(9, 0x30);
-    task_clear_flags4_locked(0x1c, 3);
+    task_clear_flags4_locked(TASK_CALL_STATE, 0x30);
+    task_clear_flags4_locked(TASK_CALL_UI_EVENTS, 3);
     if (mode != 2) {
         if ((ncc_call_req_cur.w & 0x18f8) != 0)
             return 0;
@@ -186,9 +169,9 @@ void line_call_state_update(uint16_t arg, uint8_t arg2)
     dla_handoff_clear_state(0);
     if (ui_cardslot_flags.b.lo & 8) {
         if (!ncc_session_flag_b4a2)
-            task_signal_alt(0x11, 0x2000);
+            task_signal_alt(TASK_MENU, 0x2000);
         else
-            task_signal_alt(0x11, 0x8000);
+            task_signal_alt(TASK_MENU, 0x8000);
     }
     if (ncc_call_req_cur.w)
         ncc_call_req_finish();
@@ -203,7 +186,7 @@ void line_call_result_disp_fin(code)   /* K&R: ROM callers push (code, x, y) */
     dla_handoff_clear_state(1);
     craft_op_msg_index = code;
     if ((ui_cardslot_flags.b.lo & 8) != 0)
-        task_signal(0x11, 0x4000);
+        task_signal(TASK_MENU, 0x4000);
 
     mode = 2;
     switch (code) {
@@ -276,13 +259,13 @@ void line_call_result_disp_fin(code)   /* K&R: ROM callers push (code, x, y) */
     if ((ncc_call_req_pend & 0x704) != 0) {
         if (dla_handoff_idle_flag == 0 && (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) != 0) {
             if ((ncc_call_req_pend & 0x400) != 0) {
-                task_signal(9, 0x20);
+                task_signal(TASK_CALL_STATE, 0x20);
                 if ((dial_pack_flags_9586 & 4) != 0)
-                    task_signal_grp(0x10, 0x8000);
+                    task_signal_grp(TASK_UI_CALL_SCREEN, 0x8000);
             }
             if ((ncc_call_req_pend & 0x200) != 0) {
-                task_signal(0x1c, 2);
-                task_signal_grp(0x10, 0x1000);
+                task_signal(TASK_CALL_UI_EVENTS, 2);
+                task_signal_grp(TASK_UI_CALL_SCREEN, 0x1000);
             }
         }
         ncc_call_req_pend &= 0xf8fb;
@@ -305,12 +288,12 @@ uint8_t dla_request_by_mode(uint8_t mode)
 {
     if (mode != 0) {
         if (mode == 3) {
-            timer_slot_start(8, 0x8000, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, 0x1e, 0, 0);
+            timer_slot_start(TASK_DLA, 0x8000, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, 0x1e, 0, 0);
         } else if ((ui_cardslot_flags.b.lo & 8) == 0) {
             if ((term_fault_word_b.b.lo & 4) != 0 && mode == 1)
                 mode = 2;
             if (mode == 1)
-                task_set_flags(8, 1, 0xc8);
+                task_set_flags(TASK_DLA, 1, 0xc8);
             else
                 dla_timer_request(0);
         }
@@ -341,18 +324,18 @@ uint16_t ncc_call_req_finish(void)
     case 0x200:
         if (dla_handoff_idle_flag == 0 && (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) != 0) {
             if (ncc_tx_pending_flag == 0)
-                task_signal(0x1c, 2);
+                task_signal(TASK_CALL_UI_EVENTS, 2);
             else
-                task_signal(0x1c, 1);
+                task_signal(TASK_CALL_UI_EVENTS, 1);
         }
         dla_timer_request(1);
         break;
     case 0x400:
         if (dla_handoff_idle_flag == 0 && (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) != 0) {
             if (ncc_call_req_pending_flag == 0)
-                task_signal(9, 0x20);
+                task_signal(TASK_CALL_STATE, 0x20);
             else
-                task_signal(9, 0x10);
+                task_signal(TASK_CALL_STATE, 0x10);
         }
         dla_timer_request(1);
         break;
@@ -422,16 +405,16 @@ void ncc_tx_cancel(void)
     if (ncc_session_flag_b4a9 == 0) {
         ncc_call_req_pend &= 0xffef;
         ncc_dla_state_flags.b.lo &= 0x7f;
-        timer_cancel(8, 0x10, 0xc000);
-        task_clear_flags4_locked(8, 0x10);
+        timer_cancel(TASK_DLA, 0x10, 0xc000);
+        task_clear_flags4_locked(TASK_DLA, 0x10);
     }
 }
 
 void ncc_call_req_cancel_forced(void)
 {
     ncc_call_req_pend &= 0xdfff;
-    timer_cancel(8, 0x2000, 0xc000);
-    task_clear_flags4_locked(8, 0x2000);
+    timer_cancel(TASK_DLA, 0x2000, 0xc000);
+    task_clear_flags4_locked(TASK_DLA, 0x2000);
 }
 
 /* dla_timer_request: a dla routine between ncc routines -- the ROM places it here (link order kept) */
@@ -443,7 +426,7 @@ void dla_timer_request(uint8_t flag)
             rtc_field_to_epoch_5((route_entry_pool.raw + 599), &timer_now.l);
             if (timer_now.l == 0)
                 timer_now.l = ROM_0014;
-            timer_slot_start(8, 0x8000, TREQ_RTC_RELATIVE, (uint16_t)&timer_now.l, 0, 0);
+            timer_slot_start(TASK_DLA, 0x8000, TREQ_RTC_RELATIVE, (uint16_t)&timer_now.l, 0, 0);
         }
     }
 }
@@ -523,24 +506,24 @@ int dla_handoff_check(uint16_t unused)
         event_grp23.b.queue_events |= 0x40;
     if (event_grp0.b.ctl_events & 4) {
         if (P24_BUSY_COND)
-            timer_slot_start(8, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, 0x1e, 0, 0);
+            timer_slot_start(TASK_DLA, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, 0x1e, 0, 0);
         else
             dla_window_switch();
     }
     if (event_grp23.w & 2) {
         if (P24_BUSY_COND) {
-            timer_slot_start(8, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, 0x1e, 0, 0);
+            timer_slot_start(TASK_DLA, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, 0x1e, 0, 0);
         } else {
             boot_stage = 4;
-            dl_block_check = crc16_calc_buf_bank51_alt(dl_status_block, 0x7f);
-            timer_cancel(8, 0x20, 0xc000);
+            dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
+            timer_cancel(TASK_DLA, 0x20, 0xc000);
             if (config_hook_count == 0 || config_checksum_verify() != 0) {
                 ring_post_pend_c38_idx_img(1);
                 if (cdr_pending_bank_busy(0) != 0 || cdr_pending_bank_busy(1) != 0) {
                     if (ring_poll_pending_flush(&cdr_list_ring.f) != 0)
                         cdr_summary_by_req(1);
                 }
-                task_signal(8, 0x20);
+                task_signal(TASK_DLA, 0x20);
                 hook_count_flags_b9c7 |= 2;
             } else {
                 dla_window_switch();
@@ -606,7 +589,7 @@ int dla_handoff_check(uint16_t unused)
         modem_write_cr0_1b_cr3_00();
         if (dla_handoff_pending_flag != 0) {
             stream_guard = 2;
-            task_signal_grp(8, 0x20);
+            task_signal_grp(TASK_DLA, 0x20);
             return 0;
         }
         event_grp0.b.ctl_events |= 0x20;
@@ -614,11 +597,11 @@ int dla_handoff_check(uint16_t unused)
         if (event_grp0.b.ctl_events & 0x20) {
             dla_handoff_status = 2;
             if (ui_cardslot_flags.b.lo & 8)
-                task_signal(0x11, 0x1000);
+                task_signal(TASK_MENU, 0x1000);
             if ((ncc_call_req_pend & 0xfffe) != 0) {
                 ncc_call_req_pend &= 0xfffe;
                 stream_guard = 4;
-                task_signal(6, 0x1004);
+                task_signal(TASK_NCC_SESSION, 0x1004);
             } else {
                 stream_guard = 3;
                 task_set_flags_cur(2, 0xbb8);
@@ -629,7 +612,7 @@ int dla_handoff_check(uint16_t unused)
         if ((ncc_call_req_pend & 0xfffe) != 0) {
             ncc_call_req_pend &= 0xfffe;
             stream_guard = 4;
-            task_signal(6, 0x1004);
+            task_signal(TASK_NCC_SESSION, 0x1004);
         } else if (event_grp0.b.ctl_events & 2) {
             ncc_call_req_pend &= 0xfffe;
             dla_handoff_clear_state(0);
@@ -679,56 +662,56 @@ void dl_block_fill_settings(void)
     uint8_t buf[70];
 
     buf[6] = 1;
-    buf[7] = dl_settings_byte_b54d;
+    buf[7] = dl_settings_block.sched_flags;
     memcpy(buf + 8, craft_tel_number_rec.raw, 5);
     memcpy(buf + 13, ncc_record_b40a_base.f.dl_settings_field_b40b, 7);
     memcpy(buf + 20, ncc_record_b40a_base.f.dl_settings_field_b412, 4);
-    memcpy(buf + 24, dl_settings_field_b55f, 7);
-    memcpy(buf + 31, dl_settings_field_b566, 4);
+    memcpy(buf + 24, dl_settings_block.fw_load_id, 7);
+    memcpy(buf + 31, dl_settings_block.fw_version, 4);
     buf[35] = 0;
     buf[36] = 0;
     buf[37] = 0;
-    memcpy(buf + 38, dl_settings_field_b570, 32);
+    memcpy(buf + 38, dl_settings_block.settings_ext, 32);
     config_save(buf + 6, 0x22, 0x40);
     memcpy(dl_settings_block_image, buf + 6, 0x40);
-    memcpy(buf, dl_settings_field_b590, 6);
+    memcpy(buf, dl_settings_block.tail_fields, 6);
     config_save(buf, 0x76, 6);
     memcpy(dl_settings_tail_image, buf, 6);
-    dl_block_check = crc16_calc_buf_bank51_alt(dl_status_block, 0x7f);
+    dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
 }
 
 void dl_block_fill_misc(void)
 {
     struct { uint8_t a[10]; uint8_t b[2]; uint16_t w; uint8_t c; } s;
-    memcpy(&s, dl_misc_fields_buf, 14);
-    memcpy(s.b, dl_misc_pair_buf, 2);
-    s.w = dl_misc_word_b56f;
-    s.c = dl_misc_byte_b55e;
+    memcpy(&s, dl_settings_block.misc_fields, 14);
+    memcpy(s.b, dl_settings_block.misc_pair, 2);
+    s.w = dl_settings_block.misc_word_lo;
+    s.c = dl_settings_block.misc_last_byte;
     config_save(&s, 0x62, 0x0f);
     memcpy(dl_misc_block_image, &s, 0x0f);
-    dl_block_check = crc16_calc_buf_bank51_alt(dl_status_block, 0x7f);
+    dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
 }
 
 void dl_block_fill_status(void)
 {
-    dl_status_block[0] = *(volatile uint8_t *)&cfg_task_evt_flags_1;
-    dl_status_block[1] = line_call_step_retry_limit;
-    dl_status_block[2] = cfg_call_retry_limit;
-    *(volatile uint16_t *)0x8008 = cfg_line_dial_evt_flags_a;
-    *(volatile uint16_t *)0x800a = cfg_line_dial_evt_flags_c;
-    dl_status_block[7] = *(volatile uint8_t *)&cfg_line_dial_evt_flags_b;
-    dl_status_block[8] = *(volatile uint8_t *)&cfg_task_evt_flags_2;
-    dl_status_block[9] = ledger_aaca.b.lo;
-    dl_status_block[10] = ledger_aaca.b.hi;
-    dl_status_block[11] = line_call_status_flags_2;
-    memcpy(&dl_status_block[12], slot_cfg_b9b1, 0x0f);
+    dl_status_block.f.task_evt_flags_1 = *(volatile uint8_t *)&cfg_task_evt_flags_1;
+    dl_status_block.f.step_retry_limit = line_call_step_retry_limit;
+    dl_status_block.f.call_retry_limit = cfg_call_retry_limit;
+    dl_status_block.f.line_dial_evt_flags_a = cfg_line_dial_evt_flags_a;
+    dl_status_block.f.line_dial_evt_flags_c = cfg_line_dial_evt_flags_c;
+    dl_status_block.f.line_dial_evt_flags_b = *(volatile uint8_t *)&cfg_line_dial_evt_flags_b;
+    dl_status_block.f.task_evt_flags_2 = *(volatile uint8_t *)&cfg_task_evt_flags_2;
+    dl_status_block.f.ledger_lo = ledger_aaca.b.lo;
+    dl_status_block.f.ledger_hi = ledger_aaca.b.hi;
+    dl_status_block.f.call_status_flags_2 = line_call_status_flags_2;
+    memcpy(dl_status_block.f.slot_cfg, slot_cfg_b9b1, 0x0f);
     ram_u8_8020 = 1;
     ram_u8_8021 = 0x0a;
     ram_u8_8022 = 5;
     ram_u8_8023 = 1;
     ram_u8_8024 = 0x0a;
     ram_u8_8025 = 5;
-    dl_block_check = crc16_calc_buf_bank51(dl_status_block, 0x7f);
+    dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
 }
 
 void dla_session_end_arm(void)
@@ -744,9 +727,9 @@ void dla_session_end_arm(void)
     if (cdr_pending_bank_busy(0) != 0 || cdr_pending_bank_busy(1) != 0) {
         if (ring_poll_pending_flush(&cdr_list_ring.f) != 0)
             cdr_summary_by_req(1);
-        task_signal(8, 2);
+        task_signal(TASK_DLA, 2);
     } else {
-        task_set_flags(8, 3, 0xfa);
+        task_set_flags(TASK_DLA, 3, 0xfa);
     }
 }
 

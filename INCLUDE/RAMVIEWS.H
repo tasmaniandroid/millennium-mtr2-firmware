@@ -201,4 +201,9 @@ union sm_cba5_dial_ctx_view {
     struct sm_rec *sm_rec;   /* view: sm_cba5 */
 };
 
+union dl_status_block_view {
+    struct dl_status_block_s f;
+    uint8_t raw[0x1b];   /* byte view (checksummed by dl_block_check) */
+};
+
 #endif

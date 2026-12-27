@@ -9,6 +9,6 @@
 
 uint8_t card_call_op_cb_27c_d(uint8_t *s, uint16_t other);
 void card_op_reset_bitpos_b6f(void);
-void card_op_complete(void);
+void card_op_complete_b6f(void);
 
 #endif

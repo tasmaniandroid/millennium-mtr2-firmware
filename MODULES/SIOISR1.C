@@ -1,5 +1,5 @@
 /* SIOISR1.C -- ASCI1 status ISR, error/rx hook calls and active/idle handler install.
- * Window 00, logical 6E7D-6F02; 1 C function(s), 6 assembly routine(s).
+ * 1 C function(s), 6 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -9,46 +9,18 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "Z180.H"
 
-
-
-
-
-
-
-
-
-#include "CPUZ180.H"
 #include "RTCCAL.H"
 #include "SIOISR1.H"
 
-
-
-
-
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
-uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 void uart1_install_idle_handlers(void);

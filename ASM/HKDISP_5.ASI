@@ -1,4 +1,5 @@
 ; HKDISP_5.ASI: b03_gap_5c30 @ 03:5c30 (800 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _B03_GAP_5C30::
 	ld	a,1h
 	out0	(7h),a
@@ -123,7 +124,7 @@ L08ca8:
 	ld	(_hook_vec_ptr_1),hl
 	ld	a,5h
 	ld	(_b4e_state_c239),a
-	ld	l,29h
+	ld	l,TASK_PCHAN_B_EVENT
 	ld	de,8h
 	call	_task_post_evt_nodata
 	ret
@@ -149,7 +150,7 @@ L08d69:
 	ld	(_ram_u8_c236),a
 	ld	a,5h
 	ld	(_b4e_state_c239),a
-	ld	l,29h
+	ld	l,TASK_PCHAN_B_EVENT
 	ld	de,8h
 	call	_task_post_evt_nodata
 	ret
@@ -168,7 +169,7 @@ L08d88:
 	ld	(_ram_u8_c23b),a
 	ld	hl,(_ram_u16_c21b)
 	ld	(_b4e_txq_read_ptr),hl
-	ld	l,29h
+	ld	l,TASK_PCHAN_B_EVENT
 	ld	de,8h
 	call	_task_post_evt_nodata
 	ret
@@ -210,7 +211,7 @@ L08dfa:
 	ld	(_ram_u8_c236),a
 	ld	a,2h
 	ld	(_b4e_state_c239),a
-	ld	l,29h
+	ld	l,TASK_PCHAN_B_EVENT
 	ld	de,8h
 	call	_task_post_evt_nodata
 	ret
@@ -280,7 +281,7 @@ L08e9f:
 	ld	(_hook_vec_ptr_2),hl
 	ld	a,3h
 	ld	(_ram_u8_c236),a
-	ld	l,29h
+	ld	l,TASK_PCHAN_B_EVENT
 	ld	de,80h
 	call	_task_post_evt_nodata
 	ret
@@ -312,7 +313,7 @@ L08eeb:
 	ld	(_b4e_state_c239),a
 	ld	a,3h
 	ld	(_ram_u8_c236),a
-	ld	l,29h
+	ld	l,TASK_PCHAN_B_EVENT
 	ld	de,80h
 	call	_task_post_evt_nodata
 	ret
@@ -342,7 +343,7 @@ L08eeb:
 	ld	(_ram_u8_c236),a
 	ld	a,2h
 	ld	(_b4e_state_c239),a
-	ld	l,29h
+	ld	l,TASK_PCHAN_B_EVENT
 	ld	de,80h
 	call	_task_post_evt_nodata
 	ret

@@ -4,17 +4,14 @@
 
 #include "TYPES.H"
 #include "APDUFN.H"
+#include "CONST_TA.H"
 
 /* constants moved from apdu.c for the allocator extractor */
 #define APDU_ENTRY_STRIDE 0x0F
 #define APDU_TABLE_LAST   (&apdu_proto_table[0])      /* one-entry table: entry 0 is the last */
-
-/* Session handler cells: ROM words holding far-call stubs. apdu_cur_ctx (cc77) points at one.
- *   0x323C -> stub 0x3304 -> apdu_session_proc_b     0x323E -> stub 0x32FE -> apdu_session_proc_a
- *   0x3240 -> stub 0x32F8 -> apdu_session_clear_ctx  0x3242 -> stub 0x32F2 -> apdu_session_slot9_finish */
-#define CELL_PROC_B   ((const uint16_t *)0x323C)
-#define CELL_PROC_A   ((const uint16_t *)0x323E)
-#define CELL_SLOT9    ((const uint16_t *)0x3242)
+#define CELL_PROC_B   ((const uint16_t *)&apdu_session_cells[0])
+#define CELL_PROC_A   ((const uint16_t *)&apdu_session_cells[1])
+#define CELL_SLOT9    ((const uint16_t *)&apdu_session_cells[3])
 /* op codes accepted by the state machine (the table slots pass them) */
 #define SESS_OP_NONE   0
 #define SESS_OP_BEGIN  1   /* table cmd slot  (step_1): read+verify run, proc_b */
@@ -47,15 +44,6 @@
 #define SW_INS_UNSUPP   0x6D00u  /* "instruction not supported" -- reply to peer-originated cmds*/
 #define SW_FW_NOMATCH   0x9500u  /* firmware-specific (not ISO): ctx/record check failed        */
 #define SW_FW_MISMATCH  0x9506u  /* firmware-specific: security data did not verify             */
-
-/* ---- frame layout shared with the peripheral message bus (periph_msg_*) ------------------- */
-typedef struct apdu_frame {
-    uint8_t  type;      /* +0  frame type/id (08 in the staged templates; dispatch also reads +2)*/
-    uint8_t  dest;      /* +1  0x0C = destination endpoint (periph_reply_alloc(0x0C))          */
-    uint8_t  kind;      /* +2  frame kind; 0/2 = peer command, 3 = invalid, else reply         */
-    uint16_t len;       /* +3  LE payload length INCLUDING the trailing 2-byte SW on replies    */
-    uint8_t  payload[1];/* +5  APDU (CLA INS P1 P2 Lc ...) out, or data+SW1 SW2 on replies     */
-} apdu_frame_t;
 typedef struct tpl7_s  { uint8_t b[7];  } tpl7_t;
 typedef struct tpl10_s { uint8_t b[10]; } tpl10_t;
 typedef struct tpl11_s { uint8_t b[11]; } tpl11_t;
@@ -99,7 +87,5 @@ extern cmd_entry_t cmd_table[];          /* bank_75:59f6 (ROM) */
 struct card_req_buf { uint8_t b0; uint8_t b1; uint16_t len; uint8_t data[1]; };
 struct q5a_hdr { uint8_t b0, b1, b2, b3, b4[2]; };
 struct q5a_se { uint8_t f; uint16_t a; uint16_t b; };
-
-
 
 #endif

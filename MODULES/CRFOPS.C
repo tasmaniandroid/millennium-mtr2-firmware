@@ -1,5 +1,5 @@
 /* CRFOPS.C -- Craft op-codes: digit entry, number write/show, line/display/dialpad/answer checks, op run. ROM object (pinned, one object); mixed by the original, not split.
- * Window 0f, logical 5000-7327; 26 C function(s).
+ * 26 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -32,36 +32,26 @@
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
 extern void error_counters_clear();
-extern void  periph_rx_frame_handle();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void periph_rx_frame_handle(uint8_t flags);
 extern void dla_handoff_try_complete();
 extern void msgq_init_buf_set_cursor(uint8_t a);
 extern void display_text_line_from_tbl();
 extern uint8_t nibble_append_bounded(uint8_t *dst, uint8_t dmax, uint8_t *src, uint8_t smax, uint8_t term);
 
 #include "TIMERREQ.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "CRAFT.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "EEPROM.H"
 #include "GLOBALS.H"
 #include "HW.H"
-#include "UI.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CRFMENU.H"
 #include "CRFOPS.H"
 #include "EVTFLAG.H"
@@ -72,13 +62,7 @@ extern uint8_t nibble_append_bounded(uint8_t *dst, uint8_t dmax, uint8_t *src, u
    their functions with the shape its ROM code was compiled against) */
 extern uint8_t hw_input_sense(uint8_t sel);
 
-
-
-
-
-
-
-
+#include <STRING.H>   /* memcpy, memset: library calls */
 
 struct rs_rec {
     uint8_t flags;
@@ -90,11 +74,6 @@ struct rs_rec {
     uint8_t (*fn)(void);
 };
 
-
-
-
-#include <STRING.H>
-
 /* ---- functions this module calls ---- */
 
 extern uint8_t config_block_rw(void *, uint8_t, uint16_t);
@@ -102,8 +81,6 @@ extern void context_push();
 extern uint8_t crc16_table_calc();
 extern void  error_report();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t get_install_mode(void);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void nibble_array_put_next(uint8_t *, uint8_t *, uint8_t);
 extern void task_clear_flags4_locked();
 extern void task_set_flag40();
@@ -200,7 +177,7 @@ uint8_t craft_digit_entry_handler(uint8_t ev, uint8_t digit, uint8_t n, int mode
     case 1:
         switch (digit) {
         case 0x36:
-            timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+            timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
             *out = 1;
             r = 1;
             break;
@@ -233,7 +210,7 @@ uint8_t craft_op_check_co_line(uint8_t op, uint8_t key, uint8_t *out)
         } else {
             call_state_post(0x10b);
             craft_test_mode = 1;
-            context_push(0x12, 0x8000, 0);
+            context_push(TASK_CRAFT_TEST, 0x8000, 0);
             craft_op_step = 3;
             craft_op_answer_flags.b.craft_op_status_flags |= 0x11;
             task11_clear_lo4_flags(0xf);
@@ -249,7 +226,7 @@ uint8_t craft_op_check_co_line(uint8_t op, uint8_t key, uint8_t *out)
         case 5:
             if (op == 1) {
                 if (key == 0x36) {
-                    timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                    timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                     if (!craft_session_active) {
                         if ((*(menu_cur_raw.p + 1 + 1) & 2) && craft_op_step == 5) {
                             craft_op_check_co_line(0, 0, 0);
@@ -270,10 +247,10 @@ uint8_t craft_op_check_co_line(uint8_t op, uint8_t key, uint8_t *out)
         case 2:
             if (op == 1) {
                 if (key == 0x62) {
-                    timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                    timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                     call_state_post(0x10b);
                     craft_test_mode = 1;
-                    context_push(0x12, 0x8000, 0);
+                    context_push(TASK_CRAFT_TEST, 0x8000, 0);
                     craft_op_step = 3;
                     craft_op_answer_flags.b.craft_op_status_flags |= 0x11;
                     task11_clear_lo4_flags(0xf);
@@ -282,8 +259,8 @@ uint8_t craft_op_check_co_line(uint8_t op, uint8_t key, uint8_t *out)
             break;
         case 3:
             if (op == 1) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
-                context_push(0x12, 0x4000, key);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
+                context_push(TASK_CRAFT_TEST, 0x4000, key);
                 break;
             }
             if (op == 3) {
@@ -327,7 +304,7 @@ uint8_t craft_op_answer_detection(uint8_t op, uint8_t key, uint8_t *out)
         } else {
             call_state_post(0x113);
             craft_test_mode = 2;
-            task_signal(0x12, 0x8000);
+            task_signal(TASK_CRAFT_TEST, 0x8000);
             craft_op_step = 3;
             craft_op_answer_flags.b.craft_op_status_flags |= 0x11;
             task11_clear_lo4_flags(0xf);
@@ -344,7 +321,7 @@ uint8_t craft_op_answer_detection(uint8_t op, uint8_t key, uint8_t *out)
         case 5:
             if (op == 1) {
                 if (key == 0x36) {
-                    timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                    timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                     if (craft_op_step != 4 && craft_op_state_code == 0x3e9)
                         goto l_case2;
                     if (!craft_session_active) {
@@ -367,10 +344,10 @@ uint8_t craft_op_answer_detection(uint8_t op, uint8_t key, uint8_t *out)
         case 2:
 l_case2:
             if (craft_session_active) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 call_state_post(0x113);
                 craft_test_mode = 2;
-                task_signal(0x12, 0x8000);
+                task_signal(TASK_CRAFT_TEST, 0x8000);
                 craft_op_step = 3;
                 craft_op_answer_flags.b.craft_op_status_flags |= 0x11;
                 task11_clear_lo4_flags(0xf);
@@ -378,8 +355,8 @@ l_case2:
             break;
         case 3:
             if (op == 1) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
-                context_push(0x12, 0x4000, key);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
+                context_push(TASK_CRAFT_TEST, 0x4000, key);
                 break;
             }
             if (op == 3) {
@@ -423,21 +400,21 @@ uint8_t craft_op_check_display(uint8_t op, uint8_t key, uint8_t *out)
             vfd_put_char(0xb8);
             craft_display_index++;
         }
-        task_set_flags(0x11, 1, 0x1f4);
+        task_set_flags(TASK_MENU, 1, 0x1f4);
         craft_op_step = 2;
         break;
     case 2:
         switch (craft_op_step) {
         case 2:
             vfd_clear_screen();
-            task_set_flags(0x11, 1, 0x64);
+            task_set_flags(TASK_MENU, 1, 0x64);
             craft_display_index = 0;
             craft_op_step++;
             break;
         case 3:
             vfd_set_cursor(craft_display_index);
             vfd_put_char(0xb8);
-            task_set_flags(0x11, 1, 0x32);
+            task_set_flags(TASK_MENU, 1, 0x32);
             craft_op_step++;
             break;
         case 4:
@@ -446,7 +423,7 @@ uint8_t craft_op_check_display(uint8_t op, uint8_t key, uint8_t *out)
             if (++craft_display_index == 0x28) {
                 ret = 1;
             } else {
-                task_set_flags(0x11, 1, 0xc);
+                task_set_flags(TASK_MENU, 1, 0xc);
                 craft_op_step = 3;
             }
             break;
@@ -484,7 +461,7 @@ uint8_t craft_op_check_dialpad(uint8_t op, uint8_t key, uint8_t *out)
         switch (craft_op_step) {
         case 3:
             if (key == 0x62) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 call_state_post(0x133);
                 vfd_set_cursor(0);
                 vfd_ctrl_cmd(0x15, 0);
@@ -492,7 +469,7 @@ uint8_t craft_op_check_dialpad(uint8_t op, uint8_t key, uint8_t *out)
             }
             break;
         case 2:
-            timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+            timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
             switch (key) {
             case 0x34:
                 key = 0x20;
@@ -597,7 +574,7 @@ uint8_t install_wizard_digit_entry(uint8_t ev, uint8_t key, uint8_t n, uint8_t m
         craft_op_step = 2;
         break;
     case 1:
-        timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+        timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
         switch (key) {
         case 0x34:
             if (mode == 2 && craft_display_index == 0) return 0;
@@ -808,7 +785,7 @@ void craft_string_show(uint8_t a, uint8_t b, uint8_t *c)
 
 void craft_op_run_shared_finish(uint8_t *p)
 {
-    timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+    timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
     ncc_dla_state_flags.b.craft_call_mode_flags |= 0x40;
     if (*p & 1)
         craft_status_bytes.f.craft_status_flags_9843 |= 2;
@@ -816,7 +793,7 @@ void craft_op_run_shared_finish(uint8_t *p)
         craft_status_flags_9845 |= 2;
     else
         craft_status_flags_9845 |= 1;
-    task_signal(8, 0x1000);
+    task_signal(TASK_DLA, 0x1000);
     call_state_post(0x115);
     craft_op_answer_flags.b.craft_op_status_flags |= 1;
     task11_clear_lo4_flags(0xf);
@@ -831,7 +808,7 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
     switch (op) {
     case 0:
         task11_clear_lo4_flags(6);
-        timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+        timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
         if (p->flags & 1) {
             if (p->fn() && config_image.sig2 == 0x1f2e) {
                 if (p->flags & 8) {
@@ -856,7 +833,7 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
         break;
     case 1:
         task11_clear_lo4_flags(6);
-        timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+        timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
         *out = 1;
         switch (craft_op_step) {
         case 6:
@@ -869,13 +846,13 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
             break;
         case 11:
             if (key == 0x36) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 craft_ncc_number_write(0, 0, 0);
                 *out = 1;
                 break;
             }
             if (key == 0x38) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 call_state_post(p->m5);
                 craft_op_step = 0xa;
                 *out = 1;
@@ -883,7 +860,7 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
             break;
         case 10:
             if (key == 0x38) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 *out = 1;
                 if (!(p->flags & 0x10)) {
                     if (p->flags & 0x20) {
@@ -920,12 +897,12 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
             break;
         case 12:
             if (key == 0x38) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 *out = 1;
                 ncc_dla_state_flags.b.craft_call_mode_flags &= 0xbf;
                 dla_handoff_try_complete(8);
-                task_clear_flags4_locked(0x11, 0xff00);
-                timer_cancel(0x11, TREQ_ABSOLUTE, TREQ_ANY_CLASS);
+                task_clear_flags4_locked(TASK_MENU, 0xff00);
+                timer_cancel(TASK_MENU, TREQ_ABSOLUTE, TREQ_ANY_CLASS);
                 if (p->flags & 0x10) {
                     ret = 1;
                     break;
@@ -942,7 +919,7 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
             break;
         case 8:
             if (key == 0x36) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 *out = 1;
                 ncc_dla_state_flags.b.craft_call_mode_flags &= 0xbf;
                 ret = 1;
@@ -1000,8 +977,8 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
         if (craft_op_step == 0xa || craft_op_step == 0xb)
             break;
         ncc_dla_state_flags.b.craft_call_mode_flags &= 0xbf;
-        task_clear_flags4_locked(0x11, 0x100);
-        timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+        task_clear_flags4_locked(TASK_MENU, 0x100);
+        timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
         if (key == 0x10) {
             if (p->flags & 1)
                 m = 0x143;
@@ -1044,7 +1021,7 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
             craft_op_step = 9;
         }
         if (key & 0x40) {
-            m = tbl_2f93[craft_op_msg_index];
+            m = craft_op_msg_tbl[craft_op_msg_index];
             craft_op_step = 9;
         }
         craft_digit_entry_prompt(0, 0, 2, m, craft_op_step - 8);
@@ -1061,7 +1038,7 @@ uint8_t craft_op_vfd_brightness(uint8_t op, uint8_t key)
     case 1:
         craft_vfd_brightness_level = (uint8_t)(key - 0x22) >> 1;
         if ((int)craft_vfd_brightness_level >= 0 && (int)craft_vfd_brightness_level <= 2) {
-            timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+            timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
             craft_vfd_brightness_level = craft_vfd_brightness_level * 16;
             vfd_put_char(0x1a);
             vfd_put_char(craft_vfd_brightness_level);
@@ -1090,17 +1067,17 @@ uint8_t craft_op_out_of_service(uint8_t op, uint8_t key, uint8_t *out)
                 return 1;
             }
             if (key == 0x22 && config_image.install_mode != 3) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 *out = 1;
                 craft_op_out_of_service_msg = 0x3e6;
                 term_fault_word_a.b.lo |= 2;
             } else if (key == 0x24 && config_image.install_mode != 1) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 *out = 1;
                 craft_op_out_of_service_msg = 0x3e5;
                 term_fault_word_a.b.craft_oos_flags |= 2;
             } else if (key == 0x26) {
-                timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+                timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 *out = 1;
                 craft_op_out_of_service_msg = 0x3e7;
                 term_fault_word_b.b.craft_change_flags |= 1;
@@ -1187,7 +1164,7 @@ uint8_t craft_op_check_memory(uint8_t op, uint8_t key, uint8_t *out)
         ring_flags.b.craft_error_flags |= 0x10;
         craft_op_answer_flags.b.craft_op_status_flags |= 1;
         task11_clear_lo4_flags(0xf);
-        task_set_flag40(2);
+        task_set_flag40(TASK_RAM_AUDIT);
         break;
     case 3:
         flag = 0;
@@ -1205,7 +1182,7 @@ uint8_t craft_op_check_memory(uint8_t op, uint8_t key, uint8_t *out)
         if (key == 0x38)
             *out = 1;
         if (craft_op_step == 3) {
-            timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+            timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
             *out = 1;
             craft_digit_entry_prompt(op, key, 2, d, flag);
             return;
@@ -1223,15 +1200,15 @@ uint8_t craft_op_fw_version(uint8_t op, uint8_t key, uint8_t *out)
     case 0:
         vfd_set_cursor(3);
         for (i = 0; i < 7; i++)
-            vfd_put_char(fw_str_1993[i]);
+            vfd_put_char(fw_load_id_text[i]);
         vfd_set_cursor(0xd);
         for (i = 0; i < 4; i++)
-            vfd_put_char(fw_str_199a[i]);
+            vfd_put_char(fw_version_text[i]);
         break;
     case 1:
         switch (key) {
         case 0x36:
-            timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+            timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
             *out = 1;
             ret = 1;
             break;
@@ -1256,7 +1233,7 @@ uint8_t craft_op_output_debug(uint8_t op, uint8_t key, uint8_t *out)
         return 1;
     case 0x54:
         *out = 1;
-        timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+        timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
         if (craft_op_step < 2)
             return 0;
         if (craft_op_step == 2)
@@ -1267,7 +1244,7 @@ uint8_t craft_op_output_debug(uint8_t op, uint8_t key, uint8_t *out)
     case 0x56:
         break;
     case 0x58:
-        timer_slot_start(0x11, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, tmr_w_2f8b, 0, 0);
+        timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
         *out = 1;
         error_counters_clear(1);
         break;

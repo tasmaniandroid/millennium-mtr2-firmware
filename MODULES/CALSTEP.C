@@ -1,5 +1,5 @@
 /* CALSTEP.C -- Call step advance/save, step-table run, call state machine, type gating.
- * Window 2a, logical 5000-61E9; 6 C function(s).
+ * 6 C function(s).
  */
 #include "TYPES.H"
 
@@ -26,30 +26,17 @@ extern uint8_t dialstr_check_and_flag();
 extern uint8_t dialstr_input_event_encode();
 extern uint8_t dialstr_input_event_decode();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "CDR.H"
 #include "AUXDEV.H"
 #include "CALACT.H"
 #include "CALCDRPF.H"
@@ -63,15 +50,14 @@ extern uint8_t dialstr_input_event_decode();
 #include "CALPOST.H"
 #include "CALREC.H"
 #include "CALRTINI.H"
-#include "CALSLOT.H"
 #include "CALSTEP.H"
+#include "CALTONE.H"
 #include "CALWTMR.H"
 #include "CDRREC.H"
 #include "CNHOOK.H"
 #include "DIANUM.H"
 #include "DIAVALID.H"
 #include "DLAHAND.H"
-#include "EVTMORE.H"
 #include "FARFETCH.H"
 #include "HWPORTC3.H"
 #include "KSCHED.H"
@@ -88,10 +74,7 @@ extern uint8_t periph_txq_put_byte_flag10(uint8_t ch);
 extern uint8_t periph_txq_put_char(uint8_t ch);
 extern void task_or_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
+#include <STRING.H>   /* memcpy, memset_alt: library calls */
 
 /* ---- functions this module calls ---- */
 
@@ -99,7 +82,6 @@ extern uint8_t call_alt_dial();
 extern void call_gate_dispatch_check();
 extern void call_state_step();
 extern void error_report();
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void *memset_alt(void *d, uint8_t v, uint16_t n);
 extern void packed_digits_append_bcd();
 extern void task_clear_flags();
@@ -130,7 +112,7 @@ void call_step_table_run_P2a(uint16_t flags, uint8_t *ptr)
     uint8_t r;
     uint8_t cont;
     uint8_t *p;
-    struct step_ent *ent;
+    const struct step_ent *ent;
 
     cont = 0;
     if (flags & 0x20) {
@@ -189,28 +171,28 @@ uint16_t call_state_machine(uint16_t key)
     uint8_t  buf[0x34];
 
     memset_alt(buf, 0, 0x34);
-    if ((event_grp23.w & 1) && aux_dev_ready_test() &&
+    if ((event_grp23.w & 1) && ui_dial_flag012_test() &&
         (call_state == 0xd || dial_valid_flag_9476 == 9 || dial_valid_flag_9476 == 6) &&
         craft_session_active == 1 && call_state != 0x13 && call_state != 0x14 &&
         !(periph_txq_option_flags & 0x10) && call_key_buf_wr_ptr < &call_key_buf[29]) {
         *call_key_buf_wr_ptr++ = key;
-        task_signal(0x26, 0x10);
+        task_signal(TASK_CALL_STATE_EVENT, 0x10);
     }
     if ((event_grp0.b.line_call_status_flags & 0x40) && swipe_rx_status_code)
         call_phase_set1_clear_tasks();
     if (event_grp0.b.line_call_status_flags & 0x20) {
         call_state_enter_3_sig_task();
-        task_signal(0x1c, 0x1000);
+        task_signal(TASK_CALL_UI_EVENTS, 0x1000);
     }
     if ((event_grp23.w & 0x2000) && (call_flags_9540 & 1)) {
         call_phase = 0x10;
-        task_signal(0x1c, 0x1000);
+        task_signal(TASK_CALL_UI_EVENTS, 0x1000);
     }
     if (event_grp23.w & 0x4000) {
         call_record_setup();
         if (call_state == 1 || call_state == 2 || call_state == 3)
             call_setup_compare(8);
-        task_signal(0x1c, 0x1000);
+        task_signal(TASK_CALL_UI_EVENTS, 0x1000);
     }
     if ((event_grp23.w & 0x4000) && call_hold_pending_flag && call_state != 2) {
         call_state = 0x13;
@@ -218,7 +200,7 @@ uint16_t call_state_machine(uint16_t key)
         call_hold_pending_flag = 0;
         if (!ui_dial_flag0_test())
             periph_txq_put_char(0x2e);
-        task_signal(0x10, 0x20);
+        task_signal(TASK_UI_CALL_SCREEN, 0x20);
     }
     if (event_grp23.w & 0x800) {
         if (call_state == 0xd)
@@ -235,16 +217,16 @@ uint16_t call_state_machine(uint16_t key)
         if (event_grp23.w & 0x2000)
             call_state = 4;
         if (event_grp0.b.ctl_events & 8)
-            task_signal(9, 0x2000);
+            task_signal(TASK_CALL_STATE, 0x2000);
     }
     if (dial_valid_flag_9476 != 9 && ((dial_class_flags_942c & 2) || (call_mode_sel_code == 0xff && !(call_flags_a & 8))) &&
         (event_grp0.b.ctl_events & 4) && call_state != 5 &&
         (!(call_flags_9466 & 0x40) || (call_state != 0xa && call_state != 0xd && call_state != 0x13)))
-        task_signal_grp(0x10, 0x100);
+        task_signal_grp(TASK_UI_CALL_SCREEN, 0x100);
     switch (call_state) {
     case 0:
         if (event_grp23.w & 0x100) {
-            task_signal_grp(0x10, 0x20);
+            task_signal_grp(TASK_UI_CALL_SCREEN, 0x20);
             call_state = 0xf;
             if (!(call_dial_flags_aab9 & 4))
                 portc3_release_seq();
@@ -259,7 +241,7 @@ uint16_t call_state_machine(uint16_t key)
             call_route_buffers_init();
             call_mode_9465 = (call_mode_9465 & 0xf0) | 2;
             call_route_hdr.call_state_9445 = 0x2f;
-            context_push(0x10, 1, 0);
+            context_push(TASK_UI_CALL_SCREEN, 1, 0);
             call_state = 2;
             periph_txq_put_char(0x41);
             call_msg_digit_buf.call_route_step_idx = 0;
@@ -269,7 +251,7 @@ uint16_t call_state_machine(uint16_t key)
             if (rec_b2d6_hdr.w == 0 && rec_b2d8_hdr.w == 0)
                 cdr_open_record_stage();
             call_route_buffers_init();
-            task_signal_grp(0x10, 0x10);
+            task_signal_grp(TASK_UI_CALL_SCREEN, 0x10);
             bp = buf;
             nibble_unpack(line_records.rows[key] + 3, bp, 0x10);
             if (buf[0] == 0xc && buf[1] == 0xc && (periph_txq_option_flags & 1)) {
@@ -280,7 +262,7 @@ uint16_t call_state_machine(uint16_t key)
                 ui_dial_flags |= 1;
                 aux_dev_reset_list();
                 speech_prompt_reset_on_wait();
-                context_push(0x10, 1, 0);
+                context_push(TASK_UI_CALL_SCREEN, 1, 0);
                 break;
             }
             if (call_line_rec_plain_test(key) == 0) {
@@ -290,7 +272,7 @@ uint16_t call_state_machine(uint16_t key)
                 periph_txq_put_char(0x41);
                 call_line_slot_select_start(2, key);
             } else {
-                context_push(0x10, 6, 0);
+                context_push(TASK_UI_CALL_SCREEN, 6, 0);
             }
         }
         if (((event_grp0.b.line_call_status_flags & 0x40) && swipe_rx_status_code) || (event_grp0.b.line_call_status_flags & 0x20)) {
@@ -301,16 +283,16 @@ uint16_t call_state_machine(uint16_t key)
     case 2:
         if ((event_grp23.w & 1) && !(call_flags_9466 & 4)) {
             if (ui_dial_flag0_test() == 0) {
-                context_push(0x10, 1, 0);
+                context_push(TASK_UI_CALL_SCREEN, 1, 0);
                 call_step_table_run_P2a(0x120, &key);
             }
         } else {
             if (event_grp23.w & 2) {
                 if (call_line_rec_plain_test(key) == 0) {
-                    task_signal_grp(0x10, 0x10);
+                    task_signal_grp(TASK_UI_CALL_SCREEN, 0x10);
                     break;
                 }
-                context_push(0x10, 6, 0);
+                context_push(TASK_UI_CALL_SCREEN, 6, 0);
             }
             if (event_grp23.w & 8) {
                 if ((call_class_a.type & 0xf) == 8)
@@ -333,7 +315,7 @@ uint16_t call_state_machine(uint16_t key)
             call_hold_pending_flag = 0;
             if (!ui_dial_flag0_test())
                 periph_txq_put_char(0x2e);
-            task_signal(0x10, 0x20);
+            task_signal(TASK_UI_CALL_SCREEN, 0x20);
         } else {
             if ((event_grp23.w & 0x2000) && dial_pack_state_9582 == 2 && line_sub == 9)
                 coin_accept();
@@ -342,7 +324,7 @@ uint16_t call_state_machine(uint16_t key)
                 coin_accept();
         }
         if (event_grp0.b.line_call_status_flags & 0x60)
-            task_clear_flags(9, 1);
+            task_clear_flags(TASK_CALL_STATE, 1);
         if ((event_grp0.b.line_call_status_flags & 0x20) && call_setup_dialed_number())
             call_mode_set_bit2_dispatch();
         if ((event_grp23.w & 0x2000) && (call_flags_9540 & 1) && call_setup_dialed_number()) {
@@ -371,7 +353,7 @@ uint16_t call_state_machine(uint16_t key)
         }
         if ((event_grp23.w & 0x4000) || ((event_grp23.w & 0x2000) && (call_flags_9540 & 1))) {
             call_flags_a &= 0x7f;
-            task_clear_flags(9, 3);
+            task_clear_flags(TASK_CALL_STATE, 3);
             ui_prompt_mode_flags &= 0xfffe;
             if (call_mode_sel_code == 0)
                 call_mode_sel_code = 0xff;
@@ -380,7 +362,7 @@ uint16_t call_state_machine(uint16_t key)
         break;
     case 6:
         if (event_grp23.w & 0x10) {
-            task_clear_flags(9, 1);
+            task_clear_flags(TASK_CALL_STATE, 1);
             ui_call_screen_state = 3;
             call_setup_compare(0x40);
         } else if ((event_grp0.b.ctl_events & 1) || (event_grp23.w & 0x20)) {
@@ -389,21 +371,21 @@ uint16_t call_state_machine(uint16_t key)
                 dla_handoff_try_complete(0xb);
                 line_event_notify(0xa);
             } else {
-                task_clear_flags(9, 1);
+                task_clear_flags(TASK_CALL_STATE, 1);
                 line_event_notify(9);
             }
             call_msg_flags |= 0x40;
             if (!(ui_cardslot_flags.b.lo & 1) || (dial_pack_flags_9586 & 4))
                 ui_event_handler(4, 0);
             else if (call_phase == 0x10)
-                task_signal(0x1c, 0x400);
+                task_signal(TASK_CALL_UI_EVENTS, 0x400);
             else if (call_dial_flags_aab9 & 0x40)
-                task_signal(0x1c, 0x400);
+                task_signal(TASK_CALL_UI_EVENTS, 0x400);
             else
                 call_state_step(1);
         } else {
             if (event_grp23.w & 0x400)
-                context_push(0x10, 0x1000, 0);
+                context_push(TASK_UI_CALL_SCREEN, 0x1000, 0);
             if ((event_grp23.w & 0x2000) && (call_flags_9540 & 1))
                 call_gate_dispatch_check(1);
             if (event_grp23.w & 8) {
@@ -422,9 +404,9 @@ uint16_t call_state_machine(uint16_t key)
     case 7:
         if (event_grp0.w & 0x10) {
             if (!(call_flags_9466 & 4) || !(line_records.rows[ui_call_screen_tab_index][0] & 1))
-                context_push(0x10, 0x200, 0);
+                context_push(TASK_UI_CALL_SCREEN, 0x200, 0);
             if ((dial_class_flags_942c & 2) || (call_mode_sel_code == 0xff && !(call_flags_a & 8)))
-                task_set_flags(9, 3, 0xc8);
+                task_set_flags(TASK_CALL_STATE, 3, 0xc8);
         }
         if (event_grp0.w & 0x40) {
             if (call_dial_pack_entry_check()) {
@@ -447,16 +429,16 @@ L5b11:
                 }
                 if (call_dial_driver(key) == 0) {
                     speech_prompt_state_reset();
-                    task_signal(0xd, 1);
-                    task_or_byte6(9, 2);
+                    task_signal(TASK_RELAY_SEQ_A, 1);
+                    task_or_byte6(TASK_CALL_STATE, 2);
                     call_state = 8;
                 } else
                     call_state = 9;
             } else {
                 if (call_alt_dial(key) == 0) {
                     speech_prompt_state_reset();
-                    task_signal(0xd, 1);
-                    task_or_byte6(9, 2);
+                    task_signal(TASK_RELAY_SEQ_A, 1);
+                    task_or_byte6(TASK_CALL_STATE, 2);
                     call_state = 8;
                 } else
                     call_state = 0xb;
@@ -490,7 +472,7 @@ L5b11:
                     if ((call_route_hdr.dial_byte_9444 & 4) || ((call_flags_9466 & 4) && (line_records.rows[ui_call_screen_tab_index][0] & 0x20)))
                         periph_txq_put_char(0x2e);
                 }
-                context_push(0x10, 0x400, 0);
+                context_push(TASK_UI_CALL_SCREEN, 0x400, 0);
             } else {
                 call_state = 9;
                 call_tone(4);
@@ -500,7 +482,7 @@ L5b11:
                 call_tone(1);
                 if ((call_route_hdr.dial_byte_9444 & 4) || ((call_flags_9466 & 4) && (line_records.rows[ui_call_screen_tab_index][0] & 0x20)))
                     periph_txq_put_char(0x2e);
-                context_push(0x10, 0x400, 0);
+                context_push(TASK_UI_CALL_SCREEN, 0x400, 0);
             } else {
                 call_state = 0xb;
                 call_tone(4);
@@ -517,10 +499,10 @@ L5b11:
         if (event_grp23.w & 1) {
             dtmf_poll_a_pending = 0;
             if (call_dial_digit_append(0x100, &key)) {
-                task_clear_flags(9, 1);
+                task_clear_flags(TASK_CALL_STATE, 1);
                 call_dial_digit_flag = 0;
                 call_type_code_resolve_pub();
-                task_set_flags(9, 3, 0x1f4);
+                task_set_flags(TASK_CALL_STATE, 3, 0x1f4);
                 call_state = 0xd;
             }
         }
@@ -529,7 +511,7 @@ L5b11:
                 call_dial_digit_flag = 0;
                 call_dial_digit_append(1, 0);
                 call_type_code_resolve_pub();
-                task_set_flags(9, 3, 0x1f4);
+                task_set_flags(TASK_CALL_STATE, 3, 0x1f4);
                 call_state = 0xd;
             }
         }
@@ -542,7 +524,7 @@ L5b11:
     case 13:
         b2a_gap_6d23(key);
         if ((call_flags_9466 & 0x40) && (event_grp0.b.ctl_events & 4)) {
-            task_signal(0x1f, 0x10);
+            task_signal(TASK_RATE_MSG, 0x10);
             if (ui_dial_flag0_test())
                 call_timer_start_task_26();
         }
@@ -551,7 +533,7 @@ L5b11:
         break;
     case 15:
         if (event_grp23.w & 0x200) {
-            task_signal_grp(0x10, 0x40);
+            task_signal_grp(TASK_UI_CALL_SCREEN, 0x40);
             call_state = 0;
         }
         break;
@@ -561,7 +543,7 @@ L5b11:
                 task_set_flags_cur(4, 0x19);
             else {
                 call_tone(1);
-                context_push(0x10, 0x400, 0);
+                context_push(TASK_UI_CALL_SCREEN, 0x400, 0);
             }
         }
         if (event_grp0.b.ctl_events & 8) {
@@ -570,7 +552,7 @@ L5b11:
             periph_txq_put_byte_flag10(la);
             periph_txq_put_char(0x26);
             call_tone(1);
-            context_push(0x10, 0x400, 0);
+            context_push(TASK_UI_CALL_SCREEN, 0x400, 0);
         }
         break;
     case 17:
@@ -578,7 +560,7 @@ L5b11:
     case 18:
         if (event_grp0.b.ctl_events & 1) {
             if (dla_handoff_flags & 2)
-                task_set_flags(9, 1, 0x1f4);
+                task_set_flags(TASK_CALL_STATE, 1, 0x1f4);
             else
                 call_teardown_idle_state();
         }
@@ -592,12 +574,12 @@ L5b11:
         pin_buf[4 - call_pin_digits_remaining] = key;
         if (call_pin_digits_remaining != 0) {
             if (event_grp23.w & 1) {
-                context_push(0x10, 1, 0);
+                context_push(TASK_UI_CALL_SCREEN, 1, 0);
                 call_pin_digits_remaining--;
             }
         }
         if (call_pin_digits_remaining == 0) {
-            task_set_flags(9, 2, 0x32);
+            task_set_flags(TASK_CALL_STATE, 2, 0x32);
             call_pin_digits_remaining = 4;
             call_state = 0x14;
         }
@@ -607,7 +589,7 @@ L5b11:
             call_msg_digit_buf.call_hook_return_flag = 1;
             call_state = call_state_next_code;
             call_state_next_code = 0x13;
-            task_signal_grp(0x10, 0x80);
+            task_signal_grp(TASK_UI_CALL_SCREEN, 0x80);
             cdr_pin_digits_rec.raw[0] = 0xee;
             cdr_pin_digits_rec.raw[1] = 0xee;
             packed_digits_append_bcd(cdr_pin_digits_rec.raw, pin_buf, 4);
@@ -655,24 +637,17 @@ uint8_t call_type_gate(void)
             (call_class_a.type & 0x0f) != 7) ? 1 : 0;
 }
 
-/* ---- CONST-pool tables owned by this module (CONSTPL plan B, step4_link.md): segment CONST, pool order =
- * link order of the owners' CONST contributions */
-#pragma SEG(DATA,DATA)
-#pragma SEG(CONST,CONST)
-#ifndef W16
-#define W16(v) ((v) & 0xff), (((v) >> 8) & 0xff)
-#endif
-#ifndef W32
-#define W32(v) ((v) & 0xff), (((v) >> 8) & 0xff), (((v) >> 16) & 0xff), (((v) >> 24) & 0xff)
-#endif
-/* 31e8-31f7 (16 B) 4 x {id,handler}; handlers 3b38/3b2c/3b32/3b92 */
-/* step_tab_31e8: the users' struct step_ent (bank_2a.c), handlers symbolic */
+/* ---- CONST-pool tables owned by this module (resident CONST segment; pool order = link order of the owners) */
 #pragma SEG(DATA,CONST)
-const struct step_ent step_tab_31e8[4] = {
+#pragma SEG(CONST,CONST)
+/* ==================================================================================================================
+ * @section TAIL 2a  31e8-31f7  tail table(s) of the module holding call_step_table_run_P2a (window 2a); 2.12 owner 2a
+ * ================================================================================================================== */
+/* 31e8-31f7 (16 B) call-route step table {kind, handler} (2a call_step_table_run_P2a; coin_hook_return tests an entry's kind); 2.12 2ead */
+const struct step_ent step_tab[4] = {
     { 0x0000, (uint8_t (*)(uint16_t, uint8_t *))dialstr_check_and_flag },
     { 0x0001, (uint8_t (*)(uint16_t, uint8_t *))dialstr_input_event_decode },
     { 0x0002, (uint8_t (*)(uint16_t, uint8_t *))dialstr_input_event_encode },
     { 0x0003, (uint8_t (*)(uint16_t, uint8_t *))dialstr_stack_top_check }
 };
 #pragma SEG(DATA,DATA)
-

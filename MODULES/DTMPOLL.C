@@ -1,5 +1,5 @@
 /* DTMPOLL.C -- DTMF code poll and DTMF timeout polls.
- * Window 00, logical 68EC-6E7C; 3 C function(s).
+ * 3 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,49 +10,22 @@ extern void aux_dev_latch43_reset();
 extern void ui_event_handler(uint8_t a, uint8_t b);
 extern void speech_prompt_reset_on_wait();
 
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "Z180.H"
-
-
-
-
-
-
-
-
 
 #include "CPUZ180.H"
 #include "AUXDEV.H"
 #include "CALWTMR.H"
 #include "RTCCAL.H"
 
-
-
-
-
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
 
-uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern void task_signal(uint16_t task, uint16_t events);
 extern void task_signal_grp(uint16_t task, uint16_t events);
 
@@ -127,7 +100,7 @@ void dtmf_code_poll(void)
                     if (aux_dev_capture_tick_count >= aux_dev_capture_threshold_b) {
                         *aux_dev_dtmf_wr_ptr_c = 0;
                         aux_dev_dtmf_wr_ptr_c = aux_dev_dtmf_buf_d;
-                        task_signal(0x26, 2);
+                        task_signal(TASK_CALL_STATE_EVENT, 2);
                         aux_dev_capture_phase = 1;
                         aux_dev_digit_count = 0;
                     }
@@ -155,11 +128,11 @@ void dtmf_code_poll(void)
                     if (ui_dial_flags & 0x200) {
                         if (aux_dev_capture_tick_count >= aux_dev_capture_threshold_a) {
                             aux_dev_capture_active_flag = 0;
-                            task_signal(0x26, 4);
+                            task_signal(TASK_CALL_STATE_EVENT, 4);
                         }
                     } else if (!(ui_dial_flags & 0x1000)) {
                         aux_dev_capture_active_flag = 0;
-                        task_signal(0x26, 4);
+                        task_signal(TASK_CALL_STATE_EVENT, 4);
                     }
                 }
             } else if (aux_dev_capture_phase == 2) {
@@ -174,14 +147,14 @@ void dtmf_code_poll(void)
                         aux_dev_digit_count = 0;
                         if (ui_dial_flags & 0x10) {
                             aux_dev_capture_active_flag = 0;
-                            task_signal(0x26, 4);
+                            task_signal(TASK_CALL_STATE_EVENT, 4);
                         }
                     }
                 } else {
                     aux_dev_capture_tick_count++;
                     if (aux_dev_capture_tick_count >= aux_dev_capture_threshold_a) {
                         aux_dev_capture_active_flag = 0;
-                        task_signal(0x26, 4);
+                        task_signal(TASK_CALL_STATE_EVENT, 4);
                     }
                 }
             } else if (aux_dev_capture_phase == 3) {
@@ -199,14 +172,14 @@ void dtmf_code_poll(void)
                     aux_dev_capture_tick_count++;
                     if (aux_dev_capture_tick_count >= aux_dev_capture_threshold_a) {
                         aux_dev_capture_active_flag = 0;
-                        task_signal(0x26, 4);
+                        task_signal(TASK_CALL_STATE_EVENT, 4);
                     }
                 }
             } else {
                 aux_dev_capture_tick_count++;
                 if (aux_dev_capture_tick_count >= aux_dev_capture_threshold_b) {
                     aux_dev_capture_active_flag = 0;
-                    task_signal(0x26, 4);
+                    task_signal(TASK_CALL_STATE_EVENT, 4);
                 }
             }
         }
@@ -237,7 +210,7 @@ void dtmf_timeout_poll_a(void)
                     *aux_dev_91a0.p = 0;
                     aux_dev_91a0.p = dial_digit_save_buf;
                     dtmf_poll_a_pending = 0;
-                    task_signal(0x26, 8);
+                    task_signal(TASK_CALL_STATE_EVENT, 8);
                 }
             } else {
                 aux_dev_capture_tick_count++;

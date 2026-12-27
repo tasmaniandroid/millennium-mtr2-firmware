@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "APDU.H"
 
-uint16_t apdu_cmd_dispatch_by_type(apdu_frame_t *msg, void *arg);
 uint16_t apdu_cmd_forward_to_ctx(void **msgp, const uint16_t *cell);
 const uint16_t *apdu_cur_handler_get(void);
 void apdu_handler_check(uint16_t arg);

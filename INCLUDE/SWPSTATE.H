@@ -11,7 +11,6 @@ uint8_t swipe_buffer_empty_check(void);
 void swipe_reset_restart_dma(void);
 void swipe_sensors_read(void);
 void swipe_state_clear(void);
-uint16_t swipe_state_idle(uint16_t unused);
 void swipe_state_run_if_active(void);
 
 #endif

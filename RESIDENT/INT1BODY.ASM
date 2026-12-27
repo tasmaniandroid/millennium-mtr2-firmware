@@ -11,6 +11,7 @@
 ; Names: _far_bBB_TTTT = the linker's __bank_entry veneer for bank BB:TTTT.
 ;==============================================================================================
 	.z180
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 	.extern	_coin_task_flag
 	.extern	_coin_uart_rx_event_post
 	.extern	_coin_uart_tx_next_or_dis
@@ -47,7 +48,7 @@ L0e7e:
 	ld	a,(_coin_task_flag)
 	set	1,a
 	ld	(_coin_task_flag),a
-	ld	l,1bh
+	ld	l,TASK_PERIPH_POLL
 	ld	de,800h
 	call	_task_post_evt_nodata
 	ret

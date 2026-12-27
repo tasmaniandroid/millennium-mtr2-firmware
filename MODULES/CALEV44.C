@@ -1,27 +1,17 @@
 /* CALEV44.C -- Call event codes 44/46 by 9xxx.
- * Window 2d, logical 6B94-6C13; 1 C function(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "AUXDEV.H"
 #include "PERTXQ.H"
-
-
-
-
 
 /* ---- functions this module calls ---- */
 

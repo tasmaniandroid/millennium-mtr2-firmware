@@ -1,30 +1,16 @@
 /* CRFCMD.C -- Craft command result set, coin-unit check, value compare; craft op cleanup task 11. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 54, logical 7138-7B14; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
 #include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "CRAFT.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CRFCMD.H"
 #include "CRFMENU.H"
 #include "CRFOPS.H"
@@ -39,13 +25,7 @@
 extern void task_clr_ev_bits_by_id_exit(uint16_t a, uint16_t b);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void tcb_or_flags4_by_id_locked(uint16_t a, uint16_t b);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
-
-
-#define F4936() timer_slot_start(0x11, 2, 0x108, tmr_w_2f8b, 0, 0)
+#define F4936() timer_slot_start(TASK_MENU, 2, 0x108, menu_tmo_default, 0, 0)
 
 /* ---- functions this module calls ---- */
 extern void cur_tcb_clear_all_flags6(uint16_t a);
@@ -64,7 +44,7 @@ uint8_t craft_cmd_result_set(uint8_t op, uint8_t kind, uint8_t val, uint8_t cmd)
 {
     if (op == 4) {
         if (kind == 'I' || kind == 'D') {
-            tcb_or_flags4_by_id_locked(0x11, 8);
+            tcb_or_flags4_by_id_locked(TASK_MENU, 8);
             craft_op_step = 0x0a;
             craft_digit_entry_prompt(0, 0, 2, kind, craft_op_step == 0x0a);
             return 0;
@@ -74,7 +54,7 @@ uint8_t craft_cmd_result_set(uint8_t op, uint8_t kind, uint8_t val, uint8_t cmd)
     } else if (op == 3) {
         craft_op_step = val;
         periph_cmd_arg_dispatch(cmd);
-        task_set_flags(0x11, 4, 0x3e8);
+        task_set_flags(TASK_MENU, 4, 0x3e8);
     }
     return 1;
 }
@@ -103,17 +83,17 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
         if (config_image.install_mode == 1) return 1;
         call_state_post(0x115);
         craft_op_answer_flags.b.craft_op_status_flags |= 9;
-        task_clr_ev_bits_by_id_exit(0x11, 8);
-        tcb_clear_bits_ix9_by_id(0x11, 8);
+        task_clr_ev_bits_by_id_exit(TASK_MENU, 8);
+        tcb_clear_bits_ix9_by_id(TASK_MENU, 8);
         periph_cmd_arg_dispatch(0x67);
-        task_set_flags(0x11, 4, 0x64);
+        task_set_flags(TASK_MENU, 4, 0x64);
         craft_op_step = 2;
         break;
     case 2:
         if (a == 4 && (b == 0x41 || b == 0x44 || b == 0x49)) {
             F4936();
             periph_cmd_arg_dispatch(0x6c);
-            task_set_flags(0x11, 4, 0x1f4);
+            task_set_flags(TASK_MENU, 4, 0x1f4);
             craft_op_step = 5;
             break;
         }
@@ -121,7 +101,7 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
             F4936();
             periph_cmd_arg_dispatch(0x6b);
             craft_op_step = 3;
-            task_set_flags(0x11, 4, 0x19);
+            task_set_flags(TASK_MENU, 4, 0x19);
             break;
         }
         if (a == 4 || a == 3) {
@@ -148,7 +128,7 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
     case 3:
         F4936();
         periph_cmd_arg_dispatch(0x6c);
-        task_set_flags(0x11, 4, 0x1f4);
+        task_set_flags(TASK_MENU, 4, 0x1f4);
         craft_op_step = 5;
         craft_install_pending[0] = 0;
         break;
@@ -157,19 +137,19 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
         if (craft_install_pending[0] < 0x10) {
             if (coin_unit_flags_tab[craft_install_pending[0]] & 1) buf[0] = 0x65;
             else buf[0] = 0x64;
-            buf[1] = t1e_tab_2f2e[craft_install_pending[0]++];
+            buf[1] = coin_code_chars[craft_install_pending[0]++];
             periph_tx_bytes(buf, 2);
-            task_set_flags(0x11, 4, 6);
+            task_set_flags(TASK_MENU, 4, 6);
             break;
         }
         periph_cmd_arg_dispatch(0x6b);
-        task_set_flags(0x11, 4, 6);
+        task_set_flags(TASK_MENU, 4, 6);
         craft_op_step = 7;
         break;
     case 7:
         if (a == 3) {
             periph_cmd_arg_dispatch(0x6b);
-            task_set_flags(0x11, 4, 0x19);
+            task_set_flags(TASK_MENU, 4, 0x19);
             craft_op_step = 8;
             break;
         }
@@ -183,7 +163,7 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
     case 8:
         if (a == 3) {
             periph_cmd_arg_dispatch(0x67);
-            task_set_flags(0x11, 4, 0x64);
+            task_set_flags(TASK_MENU, 4, 0x64);
             craft_op_step = 9;
             break;
         }
@@ -203,7 +183,7 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
             F4936();
             periph_phase_request_push(6);
             call_state_post(0x134);
-            task_set_flags(0x11, 4, 0x3e8);
+            task_set_flags(TASK_MENU, 4, 0x3e8);
             craft_op_step = 0x0b;
             break;
         }
@@ -227,7 +207,7 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
         if (r == 0x69) break;
         if (r == 0) {
             vfd_clear_screen();
-            task_set_flags(0x11, 4, 0x44c);
+            task_set_flags(TASK_MENU, 4, 0x44c);
             if (craft_op_step == 0x0b) {
                 ui_state_post_notify(0x134, 0, 0x64);
                 craft_op_step = 0x0c;
@@ -239,8 +219,8 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
         }
         craft_digit_entry_prompt(0, 0, 2, r, 1);
         periph_phase_request_push(3);
-        task_set_flags(0x11, 4, 0x190);
-        tcb_or_flags4_by_id_locked(0x11, 8);
+        task_set_flags(TASK_MENU, 4, 0x190);
+        tcb_or_flags4_by_id_locked(TASK_MENU, 8);
         craft_op_step = 0x0a;
         break;
     case 10:
@@ -249,13 +229,13 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
             craft_op_answer_flags.b.craft_op_status_flags &= 0xf7;
             vfd_clear_screen();
             if (b == 0x38) {
-                tcb_clear_bits_ix9_by_id(0x11, 8);
+                tcb_clear_bits_ix9_by_id(TASK_MENU, 8);
                 craft_op_step = 0x12;
                 return 0;
             }
             if (b == 0x36) {
                 if (craft_op_state_code == 0x3e9) {
-                    tcb_clear_bits_ix9_by_id(0x11, 8);
+                    tcb_clear_bits_ix9_by_id(TASK_MENU, 8);
                     return 0;
                 }
                 periph_phase_request_push(3);
@@ -267,7 +247,7 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
             if (craft_op_state_code != 0x3e9) break;
             craft_op_answer_flags.b.craft_op_status_flags |= 8;
             periph_cmd_arg_dispatch(0x67);
-            task_set_flags(0x11, 4, 0x64);
+            task_set_flags(TASK_MENU, 4, 0x64);
             craft_op_step = 9;
             break;
         }
@@ -283,15 +263,15 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
         if (r == 0) {
             craft_op_step = 0x0e;
             periph_phase_request_push(3);
-            task_set_flags(0x11, 4, 0x3e8);
+            task_set_flags(TASK_MENU, 4, 0x3e8);
             call_state_post(0x148);
             break;
         }
-        tcb_or_flags4_by_id_locked(0x11, 8);
+        tcb_or_flags4_by_id_locked(TASK_MENU, 8);
         craft_op_step = 0x0a;
         craft_digit_entry_prompt(0, 0, 2, r, craft_op_step == 0x0a);
         periph_phase_request_push(3);
-        task_set_flags(0x11, 4, 0x190);
+        task_set_flags(TASK_MENU, 4, 0x190);
         break;
     case 14:
         craft_cmd_result_set(a, b, 0x0f, 0x72);
@@ -340,7 +320,7 @@ void craft_op_cleanup_task_11(void)
     swipe_disable();
     swipe_state_clear();
     ncc_dla_state_flags.b.craft_call_mode_flags &= 0xfb;
-    task_clear_flags(0x11, 4);
-    task_clear_flags4_locked(0x11, 0xff00);
-    cur_tcb_clear_all_flags6(0x11);
+    task_clear_flags(TASK_MENU, 4);
+    task_clear_flags4_locked(TASK_MENU, 0xff00);
+    cur_tcb_clear_all_flags6(TASK_MENU);
 }

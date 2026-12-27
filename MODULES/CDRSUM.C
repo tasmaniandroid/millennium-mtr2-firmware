@@ -1,35 +1,26 @@
 /* CDRSUM.C -- CDR summary event handler/build/CRC and pending-bank checks.
- * Window 3c, logical 5F8A-6B12; 15 C function(s).
+ * 15 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
 #include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DT6.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "PERIPH.H"
 #include "CDR.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
 
+#define SLOT_AT(i)  (CDR_SLOT_BASE + (uint16_t)(i) * CDR_SLOT_STRIDE)
 
+#define CS_U8(o)  (*(uint8_t *)(CDR_SLOT_BASE + (uint16_t)idx * CDR_SLOT_STRIDE + 2 + (o)))
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-
-#include "CPUZ180.H"
 #include "CDRRESET.H"
 #include "CDRSUM.H"
 #include "KIPC.H"
@@ -37,61 +28,17 @@
 #include "NCCSESS.H"
 #include "PERTXQ.H"
 #include "TMRSLOT.H"
+
+#include <STRING.H>
+
 /* prototypes from RNGREC.H, RTCCAL.H, SIONCC1.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void ring_rec_commit_and_notify(uint16_t entry, const uint8_t *rec, uint8_t flag);
-
-
-
-
-
-
-
-
-#define SLOT_AT(i)  (CDR_SLOT_BASE + (uint16_t)(i) * CDR_SLOT_STRIDE)
-
-#define CS_U8(o)  (*(uint8_t *)(CDR_SLOT_BASE + (uint16_t)idx * CDR_SLOT_STRIDE + 2 + (o)))
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void cdr_summary_by_req_alt(uint16_t req);
 extern void crc16_table_calc(uint8_t len, const uint8_t *data, uint8_t *out2);
 extern void duration3_to_seconds(uint8_t *src, uint32_t *dst);
-extern int  memcmp();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void * ring_poll_pending_flush();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t rtc_epoch_to_datetime(const uint32_t *src, struct dt6 *dst);
 extern void rtc_epoch_to_field_4(uint32_t *secs, uint8_t *dur3);
@@ -119,11 +66,11 @@ uint16_t cdr_summary_event_handler(uint16_t unused)
     if (event_grp23.w & 1)
         cdr_summary_by_req_alt(0);
     if (event_grp23.w & 2) {
-        timer_cancel(0x2e, 1, 0xc000);
+        timer_cancel(TASK_CDR_SUMMARY, 1, 0xc000);
         cdr_summary_by_req_alt(2);
     }
     if (event_grp23.w & 4) {
-        timer_cancel(0x2e, 2, 0xc000);
+        timer_cancel(TASK_CDR_SUMMARY, 2, 0xc000);
         cdr_summary_timer_rearm(0, 0);
     }
     return 0;
@@ -212,8 +159,8 @@ uint8_t cdr_slot_find_by_key(uint8_t *key)
         if (b != 0x63) {
             res = b;
         } else {
-            timer_cancel(0x2e, 1, 0xc000);
-            timer_cancel(0x2e, 2, 0xc000);
+            timer_cancel(TASK_CDR_SUMMARY, 1, 0xc000);
+            timer_cancel(TASK_CDR_SUMMARY, 2, 0xc000);
             if (!cdr_slots_shift_and_clear()) {
                 error_report(0x2030);
                 res = 0x63;
@@ -251,8 +198,8 @@ void cdr_summary_by_req(uint8_t req)
         cdr_slots_post_all();
         cdr_summary_timer_rearm(0, 0);
     } else if (req == 0) {
-        timer_cancel(0x2e, 1, 0xc000);
-        timer_cancel(0x2e, 2, 0xc000);
+        timer_cancel(TASK_CDR_SUMMARY, 1, 0xc000);
+        timer_cancel(TASK_CDR_SUMMARY, 2, 0xc000);
         if (!cdr_slots_shift_and_clear())
             error_report(0x2030);
         cdr_summary_timer_rearm(1, 1);
@@ -260,7 +207,7 @@ void cdr_summary_by_req(uint8_t req)
         if (call_idle_state_check()) {
             cdr_summary_build_active();
             if (!cdr_pending_bank_busy(1))
-                task_signal(0x2e, 4);
+                task_signal(TASK_CDR_SUMMARY, 4);
             else
                 cdr_summary_timer_rearm(1, 1);
         } else {
@@ -401,13 +348,13 @@ void cdr_summary_timer_rearm(uint8_t flag, uint8_t delay)
         if (flag == 0) {
             u = dl_schedule_timer_arg.l + 0x15180UL;
             rtc_round_down_to_unit_u32(&a, &u);
-            timer_slot_start(0x2e, 1, 0x10, &a, 0, 0);
+            timer_slot_start(TASK_CDR_SUMMARY, 1, 0x10, &a, 0, 0);
         }
-        timer_cancel(0x2e, 2, 0xc000);
+        timer_cancel(TASK_CDR_SUMMARY, 2, 0xc000);
     } else {
         t = dl_schedule_timer_arg.l + 0x0fUL;
-        timer_slot_start(0x2e, 2, 0x10, &t, 0, 0);
-        timer_cancel(0x2e, 1, 0xc000);
+        timer_slot_start(TASK_CDR_SUMMARY, 2, 0x10, &t, 0, 0);
+        timer_cancel(TASK_CDR_SUMMARY, 1, 0xc000);
     }
 }
 
@@ -439,11 +386,11 @@ void cdr_post_commit(void)
     if (cdr_pending_bank_busy(0) < 0x0b)
         return;
 
-    timer_cancel(0x2e, 2, 0xc000);
-    timer_cancel(0x2e, 1, 0xc000);
+    timer_cancel(TASK_CDR_SUMMARY, 2, 0xc000);
+    timer_cancel(TASK_CDR_SUMMARY, 1, 0xc000);
     cdr_summary_build_active();
     if (cdr_pending_bank_busy(1) == 0)
-        task_signal(0x2e, 4);
+        task_signal(TASK_CDR_SUMMARY, 4);
     else
         cdr_summary_timer_rearm(1, 1);
 }

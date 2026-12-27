@@ -14,6 +14,4 @@ extern const struct prompt_tbl prompt_en_tbl;
 extern const struct prompt_tbl prompt_es_tbl;
 extern const struct prompt_tbl prompt_fr_tbl;
 
-
-
 #endif

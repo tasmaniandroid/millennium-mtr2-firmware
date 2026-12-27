@@ -1,77 +1,15 @@
 /* EVTLOG.C -- Event log post, BCD timestamp encode and event ring zero fill.
- * Window 3c, logical 7131-7429; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "PERIPH.H"
 #include "CDR.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-
-
-
-
-
-#include "CPUZ180.H"
-#include "CDRSUM.H"
-#include "EVTLOG.H"
-#include "KTIME.H"
-#include "TBLCOPY.H"
-
-
-
-
-
-
-
-
-
-
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
@@ -81,6 +19,13 @@ uint8_t bcd_encode_byte(uint8_t v);
 void event_ring_zero_fill(void);
 void event_timestamp_encode_bcd(uint8_t *out);
 uint8_t *event_log_post(uint8_t code, uint8_t subcode, uint16_t payload_len, const void *payload);
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#include "CDRSUM.H"
+#include "EVTLOG.H"
+#include "KTIME.H"
+#include "TBLCOPY.H"
 
 /* frm_init @ 3c:7131-7151: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)

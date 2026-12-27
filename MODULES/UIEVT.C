@@ -1,43 +1,22 @@
 /* UIEVT.C -- UI input event handler, idle status refresh, call charge display update, show-msg; uI show-message 1b/32 by mode. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 12, logical 6C33-740B; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
 
-/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern uint8_t lrc_latch_b_exceeds_limit();
-extern void call_stat_via_tariff_lkup();
-extern uint8_t swipe_buffer_empty_check();
-extern void call_star_a_key_message();
-extern void call_timer_start_task_26();
-
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "CALL.H"
-#include "AUXDEV.H"
-#include "CALSHOW.H"
 #include "LRCSTATE.H"
-#include "SWPCTL.H"
+#include "CALSHOW.H"
 #include "SWPSTATE.H"
+#include "AUXDEV.H"
+#include "SWPCTL.H"
 #include "UIDISP.H"
 #include "UIEVT.H"
 #include "UISLOT.H"
@@ -48,16 +27,11 @@ extern void call_timer_start_task_26();
    their functions with the shape its ROM code was compiled against) */
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
 /* ---- functions this module calls ---- */
 
 extern void error_report();
 extern void task_or_byte6();
 extern void task_set_flags();
-extern void ui_msg_request_alt();
-extern void ui_state_set_alt();
 
 /* ---- functions defined in this module ---- */
 int ui_input_event_handler_large(int unused);
@@ -69,12 +43,12 @@ void ui_show_msg_1b_or_32_by_thr(void);
 int ui_input_event_handler_large(int unused)
 {
     if ((event_grp23.w & 1) || (event_grp23.w & 2)) {
-        task_or_byte6(0x19, 0x40);
+        task_or_byte6(TASK_UI_INPUT, 0x40);
         ui_input_sub_a = 0;
         ui_input_count = 0;
         ui_input_mode = 0;
         if (event_grp23.w & 2)
-            task_set_flags(0x19, 3, ui_task_flag_arg);
+            task_set_flags(TASK_UI_INPUT, 3, ui_task_flag_arg);
     }
 
     if (event_grp23.w & 1) {
@@ -82,12 +56,12 @@ int ui_input_event_handler_large(int unused)
             if (swipe_rx_status_code != 0 && swipe_rx_status_code != 1) {
                 ui_input_mode = 2;
                 if (swipe_active_flag == 0)
-                    task_set_flags(0x19, 2, 10);
+                    task_set_flags(TASK_UI_INPUT, 2, 10);
             } else if (call_input_mode == 1) {
-                ui_state_set_alt(0x0e);
+                ui_state_set(0x0e);
                 ui_slot_ctl_post_0x11(2);
             } else {
-                ui_state_set_alt(0x39);
+                ui_state_set(0x39);
                 ui_slot_ctl_post_0x11(0x66);
                 ui_secondary_slot_set(0x3a, 4, 0);
             }
@@ -98,12 +72,12 @@ int ui_input_event_handler_large(int unused)
         if (swipe_rx_status_code != 0 && swipe_rx_status_code != 1) {
             ui_input_mode = 2;
             if (swipe_active_flag == 1) {
-                ui_state_set_alt(0x0a);
-                task_set_flags(0x19, 2, ui_task_flags_arg);
+                ui_state_set(0x0a);
+                task_set_flags(TASK_UI_INPUT, 2, ui_task_flags_arg);
             } else
                 event_grp0.b.ctl_events |= 2;
         } else {
-            ui_state_set_alt(0x3c);
+            ui_state_set(0x3c);
             ui_slot_ctl_post_0x11(5);
             ui_secondary_slot_set(0x3a, 4, 0);
         }
@@ -132,14 +106,14 @@ int ui_input_event_handler_large(int unused)
             }
             return 0;
         } else {
-            task_clear_flags(0x19, 3);
+            task_clear_flags(TASK_UI_INPUT, 3);
             ui_event_handler(0x10, 0);
             switch (swipe_rx_status_code) {
             case 0:
                 break;
             case 1:
                 periph_task14_clear_notify();
-                task_set_flags(0x19, 2, ui_input_timeout_ticks);
+                task_set_flags(TASK_UI_INPUT, 2, ui_input_timeout_ticks);
                 ui_input_mode = 1;
                 break;
             case 2:
@@ -147,40 +121,40 @@ int ui_input_event_handler_large(int unused)
                 if (swipe_buffer_empty_check())
                     ui_task_start_reset();
                 else
-                    ui_state_set_alt(0x0a);
+                    ui_state_set(0x0a);
                 if (ui_input_mode == 2)
                     break;
-                task_set_flags(0x19, 2, ui_task_flags_arg);
+                task_set_flags(TASK_UI_INPUT, 2, ui_task_flags_arg);
                 ui_input_mode = 2;
                 break;
             case 3:
                 periph_task14_clear_notify();
                 if (!ui_dial_flag0_test())
-                    ui_msg_request_alt(2, 0xa2);
-                task_clear_flags(0x19, 2);
+                    ui_msg_request(2, 0xa2);
+                task_clear_flags(TASK_UI_INPUT, 2);
                 if (++ui_input_count < 1) {
-                    ui_state_set_alt(0x3b);
+                    ui_state_set(0x3b);
                     ui_slot_ctl_post_0x11(0x68);
                     ui_input_mode = 3;
                     break;
                 }
                 ui_input_count = 0;
-                ui_state_set_alt(9);
+                ui_state_set(9);
                 ui_slot_ctl_post_0x11(0x19);
                 ui_input_mode = 6;
                 break;
             case 9:
                 periph_task14_clear_notify();
                 ui_task_start_reset();
-                task_set_flags(0x19, 2, ui_task_flags_arg);
+                task_set_flags(TASK_UI_INPUT, 2, ui_task_flags_arg);
                 ui_input_mode = 2;
                 break;
             case 4:
                 periph_task14_clear_notify();
-                task_clear_flags(0x19, 2);
+                task_clear_flags(TASK_UI_INPUT, 2);
                 if (!ui_dial_flag0_test())
-                    ui_msg_request_alt(2, 0xa2);
-                ui_state_set_alt(7);
+                    ui_msg_request(2, 0xa2);
+                ui_state_set(7);
                 ui_slot_ctl_post_0x11(0x14);
                 ui_input_mode = 4;
                 ui_input_sub_a = 0;
@@ -188,10 +162,10 @@ int ui_input_event_handler_large(int unused)
                 break;
             case 5:
                 periph_task14_clear_notify();
-                task_clear_flags(0x19, 2);
+                task_clear_flags(TASK_UI_INPUT, 2);
                 if (!ui_dial_flag0_test())
-                    ui_msg_request_alt(2, 0xa2);
-                ui_state_set_alt(8);
+                    ui_msg_request(2, 0xa2);
+                ui_state_set(8);
                 ui_slot_ctl_post_0x11(0x14);
                 ui_input_mode = 5;
                 ui_input_sub_a = 0;
@@ -201,17 +175,17 @@ int ui_input_event_handler_large(int unused)
                 periph_task14_clear_notify();
                 if (++ui_input_sub_a >= 3) {
                     ui_input_sub_a = 0;
-                    task_clear_flags(0x19, 2);
+                    task_clear_flags(TASK_UI_INPUT, 2);
                     if (!ui_dial_flag0_test())
-                        ui_msg_request_alt(2, 0xa2);
-                    ui_state_set_alt(9);
+                        ui_msg_request(2, 0xa2);
+                    ui_state_set(9);
                     ui_slot_ctl_post_0x11(0x19);
                     ui_input_mode = 6;
                 } else if (ui_input_mode != 1) {
-                    task_clear_flags(0x19, 2);
+                    task_clear_flags(TASK_UI_INPUT, 2);
                     if (!ui_dial_flag0_test())
-                        ui_msg_request_alt(2, 0xa2);
-                    ui_state_set_alt(5);
+                        ui_msg_request(2, 0xa2);
+                    ui_state_set(5);
                     ui_slot_ctl_post_0x11(0x12);
                     ui_input_mode = 1;
                 }
@@ -219,17 +193,17 @@ int ui_input_event_handler_large(int unused)
                 break;
             case 8:
                 periph_task14_clear_notify();
-                task_clear_flags(0x19, 2);
+                task_clear_flags(TASK_UI_INPUT, 2);
                 if (!ui_dial_flag0_test())
-                    ui_msg_request_alt(2, 0xa2);
-                ui_state_set_alt(0x2f);
+                    ui_msg_request(2, 0xa2);
+                ui_state_set(0x2f);
                 ui_input_mode = 5;
                 ui_input_sub_a = 0;
                 ui_input_count = 0;
                 break;
             case 7:
                 periph_task14_clear_notify();
-                task_clear_flags(0x19, 2);
+                task_clear_flags(TASK_UI_INPUT, 2);
                 if (call_flags_a & 0x10)
                     ui_task_start_reset();
                 else if (call_hold_pending_flag == 0 && line_sub != 9) {
@@ -238,22 +212,22 @@ int ui_input_event_handler_large(int unused)
                             ui_state_set_ex(0x2e, 0x12);
                             display_class_text_line20();
                             if (!ui_dial_flag0_test())
-                                ui_msg_request_alt(1, 0x0b);
+                                ui_msg_request(1, 0x0b);
                             ui_state_post_notify(0x0d, 0, ui_menu_timeout_ticks);
                             ui_slot_ctl_post_0x11(2);
                         } else {
-                            ui_state_set_alt(0x0d);
+                            ui_state_set(0x0d);
                             ui_slot_ctl_post_0x11(2);
                         }
                     }
                 }
                 ui_input_mode = 7;
-                ui_task_19_1e_reset();
+                ui_input_tasks_reset();
                 break;
             case 10:
             case 11:
                 periph_task14_clear_notify();
-                task_clear_flags(0x19, 2);
+                task_clear_flags(TASK_UI_INPUT, 2);
                 event_grp0.b.ctl_events &= 0xfd;
                 ui_input_mode = 2;
                 break;
@@ -269,8 +243,8 @@ int ui_input_event_handler_large(int unused)
     case 1:
         if (event_grp0.b.ctl_events & 2) {
             if (!ui_dial_flag0_test())
-                ui_msg_request_alt(2, 0xa2);
-            ui_state_set_alt(0x3c);
+                ui_msg_request(2, 0xa2);
+            ui_state_set(0x3c);
             ui_slot_ctl_post_0x11(0x12);
         }
         break;
@@ -278,7 +252,7 @@ int ui_input_event_handler_large(int unused)
         if (event_grp0.b.ctl_events & 2) {
             ui_state_set_ex(3, 0x0d);
             if (!ui_dial_flag0_test())
-                ui_msg_request_alt(0x19, 1);
+                ui_msg_request(0x19, 1);
         }
         break;
     }
@@ -344,7 +318,7 @@ void ui_call_charge_disp_update(uint8_t key)
     }
     if (lrc_latch_b_exceeds_limit() && !ui_dial_flag0_test())
         vfd_clear_line(1);
-    task_or_byte6(0x13, 1);
+    task_or_byte6(TASK_UI, 1);
 }
 
 void ui_show_msg_1b_or_32_by_thr(void)
@@ -355,7 +329,7 @@ void ui_show_msg_1b_or_32_by_thr(void)
     else
         ui_state_set(0x1b);
     if (call_phase == 2)
-        ui_task_19_1e_reset();
+        ui_input_tasks_reset();
     ui_event_handler(0x11, 0);
     ui_screen_id = 2;
 }

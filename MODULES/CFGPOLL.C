@@ -1,5 +1,5 @@
 /* CFGPOLL.C -- CDR pending poll, timer status poll and config block checksum init.
- * Window 57, logical 5000-5151; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
 
@@ -9,38 +9,25 @@ extern void  ring_reset_desc_state();   /* K&R: this module's ROM code passes de
 extern void index_image_rebuild_seal(void);
 extern uint16_t  ring_poll_pending_flush();   /* K&R: this module's ROM code passes default-promoted arguments */
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
 #include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCPROV.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "EEPROM.H"
-#include "CDR.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CDRSUM.H"
 #include "CFGPOLL.H"
 #include "KUTIL.H"
 
-
+#include <STRING.H>   /* memcpy, memset: library calls */
 
 /* ---- functions this module calls ---- */
-
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint8_t cdr_list_pending_poll(void);

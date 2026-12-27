@@ -1,29 +1,39 @@
 /* DIASTR.C -- Dial-string engine: start/abort/end states and state machine.
- * Window 51, logical 5000-5BA6; 16 C function(s).
+ * 20 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_crc16_table_lookup_bank51
+	.public	_crc16_calc_buf_bank51
+#endasm
+
 #include "TYPES.H"
-#include "TCB.H"
 #include "SLOTTAB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CALL.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
+
+struct sm_rec {                     /* *sm_cba5 */
+    uint8_t  reply_task;    /* +0 */
+    uint16_t reply_mask;    /* +1 */
+    uint8_t  unk_03[3];
+    uint8_t  mode;          /* +6 */
+    uint8_t  unk_07;
+    uint8_t  asci_cfg;      /* +8 */
+    struct sm_cfg *prof;    /* +9 */
+    uint16_t pause_ticks;   /* +0xb */
+    uint8_t  seq_0d[3];     /* +0d  [1],[2] -> 926a/926b */
+    uint8_t  tx_10[3];      /* +10  [1],[2] -> 9262/9263 */
+};
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "DIASTR.H"
 #include "DIGPACK.H"
 #include "DTMEVT.H"
@@ -48,29 +58,7 @@ extern void port40_clear_bits_0_2(void);
 extern void slot_disarm(uint8_t idx);
 extern void tone_seq_stop(void);   /* hand asm, RESIDENT/HEAPTONE.ASM */
 
-
-
-struct sm_rec {                     /* *sm_cba5 */
-    uint8_t  reply_task;    /* +0 */
-    uint16_t reply_mask;    /* +1 */
-    uint8_t  unk_03[3];
-    uint8_t  mode;          /* +6 */
-    uint8_t  unk_07;
-    uint8_t  asci_cfg;      /* +8 */
-    struct sm_cfg *prof;    /* +9 */
-    uint16_t pause_ticks;   /* +0xb */
-    uint8_t  seq_0d[3];     /* +0d  [1],[2] -> 926a/926b */
-    uint8_t  tx_10[3];      /* +10  [1],[2] -> 9262/9263 */
-};
-
-
-
-
-
-
-
-
-
+#include <STRING.H>   /* strlen: library calls */
 
 /* ---- functions this module calls ---- */
 extern void asci1_configure(uint16_t a);
@@ -85,7 +73,6 @@ extern void modem_write_cr3_00(void);
 extern void modem_write_cr4_05(void);
 extern void modem_write_cr4_0d(void);
 extern void slot_arm(uint16_t a, uint16_t b, uint16_t c);
-extern int  strlen();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern int strncat(char *d, const char *s, int n);
 
 /* ---- functions defined in this module ---- */
@@ -105,6 +92,10 @@ void dialstr_begin_rst_snap_ledger(const uint8_t *number);
 void dtmf_sess_full_teardown(void);
 void dtmf_sess_tdown_sig_nvram(void);
 void dialstr_set_state(uint8_t v);
+uint16_t crc16_calc_buf_bank51(const uint8_t *buf, uint16_t len);
+void crc16_table_lookup_bank51(uint8_t *out, uint8_t idx);
+uint16_t range_clip_distance(uint16_t a_lo, uint16_t b_lo, uint16_t len, uint16_t thr, uint16_t b_len);
+uint16_t range_overlap_gap_calc(uint16_t p1, uint16_t p2, uint16_t p3, uint16_t p4);
 
 uint8_t dialstr_start(dial_ctx_t *ctx, const uint8_t *number)
 {
@@ -132,8 +123,8 @@ void dialstr_clear_state(void) { dial_string_step = 0; dial_string_state = 0; }
 uint8_t dialstr_abort_starting(void)
 {
     if (dial_string_state == 1 || dial_string_state == 2) {
-        task_flags_reset_clr_slots(0x28);
-        timer_cancel(0x28, 0x10, 0xc000);
+        task_flags_reset_clr_slots(TASK_DIALSTR);
+        timer_cancel(TASK_DIALSTR, 0x10, 0xc000);
         dtmf_sess_full_teardown();
         dial_string_step = 0;
         dialstr_set_state(0);
@@ -146,7 +137,7 @@ uint8_t dialstr_end_state3(void)
 {
     if (dial_string_state == 3) {
         dtmf_sess_full_teardown();
-        task_flags_reset_clr_slots(0x28);
+        task_flags_reset_clr_slots(TASK_DIALSTR);
         dialstr_clear_state();
         return 1;
     }
@@ -156,8 +147,8 @@ uint8_t dialstr_end_state3(void)
 uint8_t dialstr_end_any(void)
 {
     if (dial_string_state != 0) {
-        task_flags_reset_clr_slots(0x28);
-        timer_cancel(0x28, 0x10, 0xc000);
+        task_flags_reset_clr_slots(TASK_DIALSTR);
+        timer_cancel(TASK_DIALSTR, 0x10, 0xc000);
         dtmf_sess_full_teardown();
         dialstr_clear_state();
     }
@@ -178,11 +169,11 @@ uint16_t dialstr_state_machine(void)
         switch (dial_string_step) {
         case 0:
             if (dla_handoff_status != 0) {
-                task_or_byte6(0x28, 2);
+                task_or_byte6(TASK_DIALSTR, 2);
                 break;
             }
             if ((event_grp23.w & 0x8000) != 0 || (event_grp0.b.ctl_events & 4) != 0 || (event_grp0.b.line_call_status_flags & 2) != 0) {
-                task_clear_byte6(0x28, 2);
+                task_clear_byte6(TASK_DIALSTR, 2);
                 if (line_timeout_200tick_check(0x40) == 0)
                     break;
                 modem_pulse_reg1();
@@ -225,14 +216,14 @@ uint16_t dialstr_state_machine(void)
                 if (line_call_step_retry_limit != 0 && craft_session_active == 1)
                     line_call_step_counter = 0;
                 call_tone_state_b_set_flag(dial_prefix_work_buf);
-                task_or_byte6(0x28, 4);
+                task_or_byte6(TASK_DIALSTR, 4);
                 slot_disarm(0xff);
                 dial_string_step = 3;
             }
             break;
         case 3:
             if ((event_grp0.b.line_call_status_flags & 4) != 0) {
-                task_clear_byte6(0x28, 4);
+                task_clear_byte6(TASK_DIALSTR, 4);
                 slot_arm(0, 2, 1);
                 slot_arm(5, 0x10, 3);
                 slot_tab[5].cfg6 = sm_cba5_dial_ctx.sm_rec->seq_0d[1];   /* slot_tab[5]: dial-string sequence bytes */
@@ -251,7 +242,7 @@ uint16_t dialstr_state_machine(void)
                 if ((sm_cba5_dial_ctx.sm_rec->prof->flags_22 & 4) == 0 && dialstr_sm_chk() != 0)
                     break;
                 if (dialstr_answer_detect_check() != 0) {
-                    task_clear_flags(0x28, 2);
+                    task_clear_flags(TASK_DIALSTR, 2);
                     break;
                 }
                 if ((event_grp23.w & 0x100) != 0) {
@@ -327,7 +318,7 @@ uint16_t dialstr_state_machine(void)
                     slot_arm(3, 8, 4);
                     dial_string_step = 11;
                     task_set_flags_cur(1, 0x2d);
-                    task_clear_flags(0x28, 2);
+                    task_clear_flags(TASK_DIALSTR, 2);
                     break;
                 }
                 if ((event_grp23.w & 0x400) == 0)
@@ -339,12 +330,12 @@ uint16_t dialstr_state_machine(void)
                 dial_string_step = 11;
                 t = sm_cba5_dial_ctx.sm_rec->prof->t_connect;
                 task_set_flags_cur(1, t);
-                task_clear_flags(0x28, 2);
+                task_clear_flags(TASK_DIALSTR, 2);
             }
             break;
         case 11:
             if (sm_cba5_dial_ctx.sm_rec->mode != 2 && (event_grp23.w & 2) != 0) {
-                task_clear_flags(0x28, 1);
+                task_clear_flags(TASK_DIALSTR, 1);
                 craft_op_msg_index = 3;
                 dtmf_sess_tdown_sig_nvram();
                 break;
@@ -433,7 +424,7 @@ uint16_t dialstr_state_machine(void)
                 slot_arm(3, 8, 4);
                 task_signal(sm_cba5_dial_ctx.sm_rec->reply_task, sm_cba5_dial_ctx.sm_rec->reply_mask);
                 dialstr_set_state(3);
-                task_clear_flags(0x28, 1);
+                task_clear_flags(TASK_DIALSTR, 1);
                 modem_write_cr3_00();
                 asci1_configure(sm_cba5_dial_ctx.sm_rec->asci_cfg);
             }
@@ -455,7 +446,7 @@ uint8_t dialstr_answer_detect_check(void)
         modem_write_cr1_08_cr0_1b();
         slot_arm(2, 8, 4);
         dial_string_step = 11;
-        task_clear_flags(0x28, 2);
+        task_clear_flags(TASK_DIALSTR, 2);
         task_set_flags_cur(1, sm_cba5_dial_ctx.sm_rec->prof->t_connect);
         return 1;
     }
@@ -463,7 +454,7 @@ uint8_t dialstr_answer_detect_check(void)
         if (sm_cba5_dial_ctx.sm_rec->mode == 4) {
             dial_string_step = 11;
             task_set_flags_cur(1, 0x2d);
-            task_clear_flags(0x28, 2);
+            task_clear_flags(TASK_DIALSTR, 2);
             return 1;
         }
         slot_disarm(0);
@@ -517,7 +508,7 @@ void dialstr_begin_rst_snap_ledger(const uint8_t *number)
     dla_handoff_flags |= 2;
     dialstr_select_variant(number);
     asci1_set_rate_cfg(1);
-    task_signal(0x28, 0x8000);
+    task_signal(TASK_DIALSTR, 0x8000);
     dtmf_event_flags_update(2);
     provision_param_9879 = ledger_aaca.b.lo;
     tone_param_9878 = ledger_aaca.v1.ledger_aacb.b.lo;
@@ -537,17 +528,99 @@ void dtmf_sess_full_teardown(void)
     line_timeout_200tick_check(0x80);
     dtmf_sess_event_flags_hdlr(10);
     dla_handoff_flags &= 0xFD;
-    task_evt_clear_locked(0x28);
+    task_evt_clear_locked(TASK_DIALSTR);
 }
 
 void dtmf_sess_tdown_sig_nvram(void)
 {
     task_signal(((uint8_t *)sm_cba5_dial_ctx.p)[3], *(uint16_t *)((uint8_t *)sm_cba5_dial_ctx.p + 4));
     dtmf_sess_full_teardown();
-    task_flags_reset_clr_slots(0x28);
-    timer_cancel(0x28, 0x10, 0xc000);
+    task_flags_reset_clr_slots(TASK_DIALSTR);
+    timer_cancel(TASK_DIALSTR, 0x10, 0xc000);
     dial_string_step = 0;
     dialstr_set_state(0);
 }
 
 void dialstr_set_state(uint8_t v) { dial_string_state = v; }
+
+/* crc16_ccitt_tbl_bank51 @ 51:5ba7-5da7: typed data at its ROM position (bank CODE) */
+#pragma SEG(DATA,CODE)
+#pragma SEG(CONST,CODE)
+const uint16_t crc16_ccitt_tbl_bank51[256] = {
+    0x0000, 0x1021, 0x2042, 0x3063, 0x4084, 0x50a5, 0x60c6, 0x70e7,
+    0x8108, 0x9129, 0xa14a, 0xb16b, 0xc18c, 0xd1ad, 0xe1ce, 0xf1ef,
+    0x1231, 0x0210, 0x3273, 0x2252, 0x52b5, 0x4294, 0x72f7, 0x62d6,
+    0x9339, 0x8318, 0xb37b, 0xa35a, 0xd3bd, 0xc39c, 0xf3ff, 0xe3de,
+    0x2462, 0x3443, 0x0420, 0x1401, 0x64e6, 0x74c7, 0x44a4, 0x5485,
+    0xa56a, 0xb54b, 0x8528, 0x9509, 0xe5ee, 0xf5cf, 0xc5ac, 0xd58d,
+    0x3653, 0x2672, 0x1611, 0x0630, 0x76d7, 0x66f6, 0x5695, 0x46b4,
+    0xb75b, 0xa77a, 0x9719, 0x8738, 0xf7df, 0xe7fe, 0xd79d, 0xc7bc,
+    0x48c4, 0x58e5, 0x6886, 0x78a7, 0x0840, 0x1861, 0x2802, 0x3823,
+    0xc9cc, 0xd9ed, 0xe98e, 0xf9af, 0x8948, 0x9969, 0xa90a, 0xb92b,
+    0x5af5, 0x4ad4, 0x7ab7, 0x6a96, 0x1a71, 0x0a50, 0x3a33, 0x2a12,
+    0xdbfd, 0xcbdc, 0xfbbf, 0xeb9e, 0x9b79, 0x8b58, 0xbb3b, 0xab1a,
+    0x6ca6, 0x7c87, 0x4ce4, 0x5cc5, 0x2c22, 0x3c03, 0x0c60, 0x1c41,
+    0xedae, 0xfd8f, 0xcdec, 0xddcd, 0xad2a, 0xbd0b, 0x8d68, 0x9d49,
+    0x7e97, 0x6eb6, 0x5ed5, 0x4ef4, 0x3e13, 0x2e32, 0x1e51, 0x0e70,
+    0xff9f, 0xefbe, 0xdfdd, 0xcffc, 0xbf1b, 0xaf3a, 0x9f59, 0x8f78,
+    0x9188, 0x81a9, 0xb1ca, 0xa1eb, 0xd10c, 0xc12d, 0xf14e, 0xe16f,
+    0x1080, 0x00a1, 0x30c2, 0x20e3, 0x5004, 0x4025, 0x7046, 0x6067,
+    0x83b9, 0x9398, 0xa3fb, 0xb3da, 0xc33d, 0xd31c, 0xe37f, 0xf35e,
+    0x02b1, 0x1290, 0x22f3, 0x32d2, 0x4235, 0x5214, 0x6277, 0x7256,
+    0xb5ea, 0xa5cb, 0x95a8, 0x8589, 0xf56e, 0xe54f, 0xd52c, 0xc50d,
+    0x34e2, 0x24c3, 0x14a0, 0x0481, 0x7466, 0x6447, 0x5424, 0x4405,
+    0xa7db, 0xb7fa, 0x8799, 0x97b8, 0xe75f, 0xf77e, 0xc71d, 0xd73c,
+    0x26d3, 0x36f2, 0x0691, 0x16b0, 0x6657, 0x7676, 0x4615, 0x5634,
+    0xd94c, 0xc96d, 0xf90e, 0xe92f, 0x99c8, 0x89e9, 0xb98a, 0xa9ab,
+    0x5844, 0x4865, 0x7806, 0x6827, 0x18c0, 0x08e1, 0x3882, 0x28a3,
+    0xcb7d, 0xdb5c, 0xeb3f, 0xfb1e, 0x8bf9, 0x9bd8, 0xabbb, 0xbb9a,
+    0x4a75, 0x5a54, 0x6a37, 0x7a16, 0x0af1, 0x1ad0, 0x2ab3, 0x3a92,
+    0xfd2e, 0xed0f, 0xdd6c, 0xcd4d, 0xbdaa, 0xad8b, 0x9de8, 0x8dc9,
+    0x7c26, 0x6c07, 0x5c64, 0x4c45, 0x3ca2, 0x2c83, 0x1ce0, 0x0cc1,
+    0xef1f, 0xff3e, 0xcf5d, 0xdf7c, 0xaf9b, 0xbfba, 0x8fd9, 0x9ff8,
+    0x6e17, 0x7e36, 0x4e55, 0x5e74, 0x2e93, 0x3eb2, 0x0ed1, 0x1ef0,
+};
+#pragma SEG(DATA,DATA)
+#pragma SEG(CONST,CONST)
+
+uint16_t crc16_calc_buf_bank51(const uint8_t *buf, uint16_t len)
+{
+    uint16_t crc = 0;
+    uint16_t i;
+    for (i = 0; i < len; i++)
+        crc = (uint16_t)(crc16_ccitt_tbl_bank51[(uint8_t)((crc >> 8) ^ buf[i])] ^ (crc << 8));
+    return crc;
+}
+
+void crc16_table_lookup_bank51(uint8_t *out, uint8_t idx)
+{
+    *out = (uint8_t)(crc16_ccitt_tbl_bank51[(uint8_t)((uint16_t)*out >> 8 ^ idx)] ^ (uint16_t)(*out << 8));
+}
+
+uint16_t range_clip_distance(uint16_t a_lo, uint16_t b_lo, uint16_t len, uint16_t thr, uint16_t b_len)
+{
+    uint16_t s;
+    if ((int16_t)range_overlap_gap_calc(a_lo, b_lo, thr, b_len) > (int16_t)(uint8_t)len) {
+        s = thr + b_len;
+        if (a_lo > s)
+            a_lo = b_len;
+        return a_lo;
+    }
+    return 0;
+}
+
+uint16_t range_overlap_gap_calc(uint16_t p1, uint16_t p2, uint16_t p3, uint16_t p4)
+{
+    uint16_t end = (uint16_t)(p3 + p4);
+    int s;
+    if (p2 > p1) {
+        if (p2 > end) s = end - p1 - 1;
+        else          s = p2 - p1 - 1;
+    } else {
+        if (p1 == p2) return p3;
+        if (p1 > end) s = p3 - (end - p2) - 1;
+        else          s = p3 - (p1 - p2) - 1;
+    }
+    if (s < 0) return 0;
+    return (uint16_t)s;
+}

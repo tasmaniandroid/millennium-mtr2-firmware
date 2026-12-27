@@ -1,47 +1,25 @@
 /* PLKFRAME.C -- Protocol link layer: header verify, tx escape, stream process.
- * Window 4e, logical 5000-6C23; 13 C function(s).
+ * 13 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "PCHANST.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "PCHAN.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
 #include "BUFCHAIN.H"
 #include "EVTLOG.H"
 #include "PCHBMAIN.H"
 #include "PCHOPTHK.H"
 #include "PLKFRAME.H"
-
-
-
-
-
-
-
-
 
 #define B4E_RECLOG(c) \
     *(b4e_b6_t *)&rec[0] = pchan_b.b4e_b6; \
@@ -52,20 +30,6 @@
     event_log_post_alt(B4E_LOGMOD, 4, 6, &pchan_b.b4e_b6); \
     desc_pool_release(9, &h); \
     pchan_b_close_link()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t bufchain_read_seq(uint8_t cls, uint32_t h, void *dst, uint16_t n);
@@ -273,7 +237,7 @@ uint8_t pchan_b_tx_stream_proc_large(void)
     ok = bufchain_write_seq(9, h, &csum, 1);
     pchan_b_submit_outq4(&h);
     pchan_b.f.rx_state = 2;
-    task_set_flags(0x35, 2, pchan_b_tx_evt_flags);
+    task_set_flags(TASK_PCHAN_B, 2, pchan_b_tx_evt_flags);
     return 1;
 }
 
@@ -356,7 +320,7 @@ uint8_t pchan_b_rx_pull_respond(uint8_t flag)
     pchan_b_submit_outq3(&h);
     pchan_b.f.tx_aux_flag = 1;
     b4e_hold.f.hold_flag = 0;
-    task_clear_flags(0x35, 3);
+    task_clear_flags(TASK_PCHAN_B, 3);
     return 1;
 }
 
@@ -373,7 +337,7 @@ void pchan_b_rx_flow_ack_peer(void)
                 desc_request_submit(6);
                 pchan_b.f.rx_state = 3;
                 b4e_hold.f.rx_pending_flag = 0;
-                task_set_flags(0x35, 2, pchan_b_rx_evt_flags_2);
+                task_set_flags(TASK_PCHAN_B, 2, pchan_b_rx_evt_flags_2);
             }
         } else if (r == 0) {
             desc_request_submit(6);
@@ -384,7 +348,7 @@ void pchan_b_rx_flow_ack_peer(void)
                 pchan_b.f.rx_state = 5;
                 pchan_b.b4e_b6 = b4e_tmpl_5000;
                 pchan_b.b4e_b6.b[0] = 3;
-                task_set_flags(0x35, 4, pchan_b_rx_evt_flags_4);
+                task_set_flags(TASK_PCHAN_B, 4, pchan_b_rx_evt_flags_4);
             } else {
                 b4e_hold.f = b4e_tmpl_5010;
                 pchan_b.b4e_b6 = b4e_tmpl_5000;
@@ -407,7 +371,7 @@ uint8_t pchan_b_sess_cmd0_hdlr(pchan_evt_t *evt)
         return 0;
     case 0xb:
         pchan_b.b4e_b6.b[3] = evt->code;
-        task_clear_flags(0x35, 1);
+        task_clear_flags(TASK_PCHAN_B, 1);
         pchan_mgr_status_evt_hdlr(0);
         pchan_b.b4e_b6 = b4e_tmpl_5000;
         pchan_b.b4e_b6.b[0] = 1;
@@ -418,14 +382,14 @@ uint8_t pchan_b_sess_cmd0_hdlr(pchan_evt_t *evt)
             pchan_b.b4e_b6.b[1] = evt->code;
         else
             pchan_b.b4e_b6.b[3] = evt->code;
-        task_clear_flags(0x35, 1);
+        task_clear_flags(TASK_PCHAN_B, 1);
         if (evt->code != 0xe) {
             desc_request_submit(4);
             pchan_b.f.rx_state = 5;
         }
         pchan_b.b4e_b6 = b4e_tmpl_5000;
         pchan_b.b4e_b6.b[0] = 3;
-        task_set_flags(0x35, 4, pchan_b_rx_evt_flags_4);
+        task_set_flags(TASK_PCHAN_B, 4, pchan_b_rx_evt_flags_4);
         return 1;
     default:
         *(b4e_b6_t *)&rec[0] = pchan_b.b4e_b6;
@@ -454,7 +418,7 @@ uint8_t pchan_b_sess_cmd1_hdlr_large(b4e_evt2_t *evt)
         pchan_b.f.rx_state = 5;
         pchan_b.b4e_b6 = b4e_tmpl_5000;
         pchan_b.b4e_b6.b[0] = 3;
-        task_set_flags(0x35, 4, pchan_b_rx_evt_flags_4);
+        task_set_flags(TASK_PCHAN_B, 4, pchan_b_rx_evt_flags_4);
         return 1;
     case 5:
         pchan_b.b4e_b6.b[1] = evt->code;
@@ -513,7 +477,7 @@ uint8_t pchan_b_sess_cmd1_hdlr_large(b4e_evt2_t *evt)
             B4E_RECLOG(0x11);
             return 1;
         }
-        task_clear_flags(0x35, 2);
+        task_clear_flags(TASK_PCHAN_B, 2);
         pchan_b.f.rx_frame_count = 0;
         desc_pool_release(9, &b4e_tx_pend_flag.f.h94.l);
         b4e_tx_pend_flag.f.h94.l = 0;
@@ -524,7 +488,7 @@ uint8_t pchan_b_sess_cmd1_hdlr_large(b4e_evt2_t *evt)
             b4e_tx_pend_flag.f = b4e_tmpl_5006;
             pchan_b.b4e_b6 = b4e_tmpl_5000;
             pchan_b.b4e_b6.b[0] = 2;
-            task_set_flags(0x35, 2, pchan_b_rx_evt_flags_2);
+            task_set_flags(TASK_PCHAN_B, 2, pchan_b_rx_evt_flags_2);
             return 1;
         }
         if (!pchan_b_tx_stream_proc_large())
@@ -537,7 +501,7 @@ uint8_t pchan_b_sess_cmd1_hdlr_large(b4e_evt2_t *evt)
             B4E_RECLOG(0x11);
             return 1;
         }
-        task_clear_flags(0x35, 2);
+        task_clear_flags(TASK_PCHAN_B, 2);
         if (pchan_b.f.rx_frame_count < pchan_b_rx_count_max) {
             pchan_b.f.rx_frame_count++;
             h2 = desc_pool_acquire(9);
@@ -553,13 +517,13 @@ uint8_t pchan_b_sess_cmd1_hdlr_large(b4e_evt2_t *evt)
             res = bufchain_write_seq(9, h2, &b, 1);
             pchan_b_submit_outq4(&h2);
             pchan_b.f.rx_state = 2;
-            task_set_flags(0x35, 2, pchan_b_tx_evt_flags);
+            task_set_flags(TASK_PCHAN_B, 2, pchan_b_tx_evt_flags);
         } else {
             desc_request_submit(4);
             pchan_b.f.rx_state = 5;
             pchan_b.b4e_b6 = b4e_tmpl_5000;
             pchan_b.b4e_b6.b[0] = 3;
-            task_set_flags(0x35, 4, pchan_b_rx_evt_flags_4);
+            task_set_flags(TASK_PCHAN_B, 4, pchan_b_rx_evt_flags_4);
         }
         return 1;
     case 4:
@@ -568,14 +532,14 @@ uint8_t pchan_b_sess_cmd1_hdlr_large(b4e_evt2_t *evt)
             pchan_b.b4e_b6.b[1] = evt->code;
         else
             pchan_b.b4e_b6.b[3] = evt->code;
-        task_clear_flags(0x35, 2);
+        task_clear_flags(TASK_PCHAN_B, 2);
         if (evt->code != 0xe) {
             desc_request_submit(4);
             pchan_b.f.rx_state = 5;
         }
         pchan_b.b4e_b6 = b4e_tmpl_5000;
         pchan_b.b4e_b6.b[0] = 3;
-        task_set_flags(0x35, 4, pchan_b_rx_evt_flags_4);
+        task_set_flags(TASK_PCHAN_B, 4, pchan_b_rx_evt_flags_4);
         return 1;
     default:
         B4E_RECLOG(0x12);
@@ -596,12 +560,12 @@ uint8_t pchan_b_sess_cmd1_rx_large(b4e_evt2_t *evt)
     switch (evt->code) {
     case 1:
         pchan_b.b4e_b6.b[1] = evt->code;
-        task_clear_flags(0x35, 3);
+        task_clear_flags(TASK_PCHAN_B, 3);
         desc_request_submit(4);
         pchan_b.f.rx_state = 5;
         pchan_b.b4e_b6 = b4e_tmpl_5000;
         pchan_b.b4e_b6.b[0] = 3;
-        task_set_flags(0x35, 4, pchan_b_rx_evt_flags_4);
+        task_set_flags(TASK_PCHAN_B, 4, pchan_b_rx_evt_flags_4);
         return 1;
     case 2:
         pchan_b.b4e_b6.b[1] = evt->code;
@@ -636,7 +600,7 @@ uint8_t pchan_b_sess_cmd1_rx_large(b4e_evt2_t *evt)
         if (hdr.lim_0c == 0) {
             x = 1;
         } else {
-            task_set_flags(0x35, 3, hdr.lim_0c);
+            task_set_flags(TASK_PCHAN_B, 3, hdr.lim_0c);
             x = 0;
         }
         if (!pchan_b_rx_pull_respond(x))
@@ -651,7 +615,7 @@ uint8_t pchan_b_sess_cmd1_rx_large(b4e_evt2_t *evt)
             B4E_RECLOG(0x11);
             return 1;
         }
-        task_clear_flags(0x35, 2);
+        task_clear_flags(TASK_PCHAN_B, 2);
         pchan_b.f.rx_frame_count = 0;
         b4e_hold.f.rx_pending_flag = 1;
         if (evt->code != 7) {
@@ -685,18 +649,18 @@ uint8_t pchan_b_sess_cmd1_rx_large(b4e_evt2_t *evt)
             B4E_RECLOG(0x11);
             return 1;
         }
-        task_clear_flags(0x35, 2);
+        task_clear_flags(TASK_PCHAN_B, 2);
         if (pchan_b.f.rx_frame_count < pchan_b_rx_count_max_alt) {
             pchan_b.f.rx_frame_count++;
             desc_request_submit(0x15);
             pchan_b.f.rx_state = 4;
-            task_set_flags(0x35, 2, pchan_b_rx_evt_flags_2);
+            task_set_flags(TASK_PCHAN_B, 2, pchan_b_rx_evt_flags_2);
         } else {
             desc_request_submit(4);
             pchan_b.f.rx_state = 5;
             pchan_b.b4e_b6 = b4e_tmpl_5000;
             pchan_b.b4e_b6.b[0] = 3;
-            task_set_flags(0x35, 4, pchan_b_rx_evt_flags_4);
+            task_set_flags(TASK_PCHAN_B, 4, pchan_b_rx_evt_flags_4);
         }
         return 1;
     case 4:
@@ -705,15 +669,15 @@ uint8_t pchan_b_sess_cmd1_rx_large(b4e_evt2_t *evt)
             pchan_b.b4e_b6.b[1] = evt->code;
         else
             pchan_b.b4e_b6.b[3] = evt->code;
-        task_clear_flags(0x35, 2);
-        task_clear_flags(0x35, 3);
+        task_clear_flags(TASK_PCHAN_B, 2);
+        task_clear_flags(TASK_PCHAN_B, 3);
         if (evt->code != 0xe) {
             desc_request_submit(4);
             pchan_b.f.rx_state = 5;
         }
         pchan_b.b4e_b6 = b4e_tmpl_5000;
         pchan_b.b4e_b6.b[0] = 3;
-        task_set_flags(0x35, 4, pchan_b_rx_evt_flags_4);
+        task_set_flags(TASK_PCHAN_B, 4, pchan_b_rx_evt_flags_4);
         return 1;
     default:
         B4E_RECLOG(0x12);

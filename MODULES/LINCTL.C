@@ -1,50 +1,35 @@
 /* LINCTL.C -- Line control via port 40 bit set/clear, line relay sequences.
- * Window 1b, logical 5000-5741; 14 C function(s).
+ * 14 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "SLOTTAB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "PERIPH.H"
 #include "AUXDEV.H"
 #include "KTIME.H"
 #include "LINCTL.H"
 #include "PERTXQ.H"
-/* prototypes from KIPC.H, MDMREG.H, SIOCSIO.H, which this module does not include (it declares one of
+#include "SIOCSIO.H"
+/* prototypes from KIPC.H, MDMREG.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
-extern void sig929d_clear_bits(uint16_t, uint16_t);   /* hand asm, ASM/SIOCSIO.ASI */
 extern void task_block(uint16_t);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_flags_mask_sig_wrap(uint16_t a);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flags_cur(uint8_t timer, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
 #define OUT (*(uint32_t *)out)
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void __di();
 extern void __ei_keep();
 extern void evt_bcast_pending_set(uint16_t);
 extern void modem_regs_init_full(void);
-extern void sig929d_set_bits(uint16_t, uint16_t);
 
 /* ---- functions defined in this module ---- */
 void p40_set_bits_0_1_2(void);
@@ -131,8 +116,8 @@ uint16_t line_relay_seq_9129_release(uint16_t unused)
 {
     if (event_grp23.w & 1) {
         line_relay_seq_state_9129 = 1;
-        task_block(0x0e);
-        sig929d_set_bits(0x0d, 0x20);
+        task_block(TASK_RELAY_SEQ_B);
+        sig929d_set_bits(TASK_RELAY_SEQ_A, 0x20);
         goto done;
     }
     switch (line_relay_seq_state_9129) {
@@ -152,15 +137,15 @@ uint16_t line_relay_seq_9129_release(uint16_t unused)
     case 3:
         if (event_grp0.b.ctl_events & 1) {
             evt_bcast_pending_set(2);
-            sig929d_clear_bits(0x0d, 0x20);
-            task_flags_mask_sig_wrap(0x0e);
+            sig929d_clear_bits(TASK_RELAY_SEQ_A, 0x20);
+            task_flags_mask_sig_wrap(TASK_RELAY_SEQ_B);
             line_relay_seq_state_9129 = 0;
         }
         break;
     default:
         error_report(0x2048);
-        sig929d_clear_bits(0x0d, 0x20);
-        task_flags_mask_sig_wrap(0x0e);
+        sig929d_clear_bits(TASK_RELAY_SEQ_A, 0x20);
+        task_flags_mask_sig_wrap(TASK_RELAY_SEQ_B);
         line_relay_seq_state_9129 = 0;
         break;
     }
@@ -170,7 +155,7 @@ done:
 
 uint16_t line_relay_seq_912a_engage(uint16_t unused)
 {
-    if (aux_dev_ready_test()) {
+    if (ui_dial_flag012_test()) {
         if (call_state == 0x0d || call_state == 0x0b || call_state == 0x16 || call_state == 9) {
             if (craft_session_active == 1) {
                 line_relay_seq_912a_bits_0_2();
@@ -180,7 +165,7 @@ uint16_t line_relay_seq_912a_engage(uint16_t unused)
     }
     if (event_grp23.w & 1) {
         line_relay_seq_state_912a = 1;
-        sig929d_set_bits(0x0e, 0x20);
+        sig929d_set_bits(TASK_RELAY_SEQ_B, 0x20);
         goto done;
     }
     switch (line_relay_seq_state_912a) {
@@ -203,13 +188,13 @@ uint16_t line_relay_seq_912a_engage(uint16_t unused)
             dla_handoff_status = 0;
             line_timeout_200tick_check(0x80);
             evt_bcast_pending_set(2);
-            sig929d_clear_bits(0x0e, 0x20);
+            sig929d_clear_bits(TASK_RELAY_SEQ_B, 0x20);
             line_relay_seq_state_912a = 0;
         }
         break;
     default:
         error_report(0x2048);
-        sig929d_clear_bits(0x0e, 0x20);
+        sig929d_clear_bits(TASK_RELAY_SEQ_B, 0x20);
         line_relay_seq_state_912a = 0;
         break;
     }
@@ -221,8 +206,8 @@ void line_relay_seq_912a_bits_0_2(void)
 {
     if (event_grp23.w & 1) {
         line_relay_seq_state_912a = 0;
-        task_block(0x0d);
-        sig929d_set_bits(0x0e, 0x20);
+        task_block(TASK_RELAY_SEQ_A);
+        sig929d_set_bits(TASK_RELAY_SEQ_B, 0x20);
         goto done;
     }
     switch (line_relay_seq_state_912a) {
@@ -241,8 +226,8 @@ void line_relay_seq_912a_bits_0_2(void)
     case 1:
         if (event_grp0.b.ctl_events & 1) {
             evt_bcast_pending_set(2);
-            task_flags_mask_sig_wrap(0x0d);
-            sig929d_clear_bits(0x0e, 0x20);
+            task_flags_mask_sig_wrap(TASK_RELAY_SEQ_A);
+            sig929d_clear_bits(TASK_RELAY_SEQ_B, 0x20);
             line_relay_seq_state_912a = 0;
         }
         break;
@@ -257,8 +242,8 @@ void line_relay_seq_912a_bits_0_2(void)
         break;
     default:
         error_report(0x2048);
-        sig929d_clear_bits(0x0e, 0x20);
-        task_flags_mask_sig_wrap(0x0d);
+        sig929d_clear_bits(TASK_RELAY_SEQ_B, 0x20);
+        task_flags_mask_sig_wrap(TASK_RELAY_SEQ_A);
         line_relay_seq_state_912a = 0;
         break;
     }
@@ -268,7 +253,7 @@ done:
 
 uint16_t line_relay_seq_9128_release(uint16_t unused)
 {
-    if (aux_dev_ready_test()) {
+    if (ui_dial_flag012_test()) {
         if (call_state == 0x0d || call_state == 0x0b || call_state == 0x16 || call_state == 9) {
             if (craft_session_active == 1) {
                 line_relay_seq_clear_bits12();
@@ -276,14 +261,14 @@ uint16_t line_relay_seq_9128_release(uint16_t unused)
             }
         }
     }
-    if (aux_dev_ready_test()) {
+    if (ui_dial_flag012_test()) {
         if (call_state == 0x16)
             call_msg_len_posted_latch = 1;
     }
     if (event_grp23.w & 1) {
         line_relay_seq_state_9128 = 1;
-        task_block(0x0e);
-        sig929d_set_bits(0x0f, 0x20);
+        task_block(TASK_RELAY_SEQ_B);
+        sig929d_set_bits(TASK_RELAY_SEQ_C, 0x20);
         goto done;
     }
     switch (line_relay_seq_state_9128) {
@@ -303,15 +288,15 @@ uint16_t line_relay_seq_9128_release(uint16_t unused)
     case 2:
         if (event_grp0.b.ctl_events & 1) {
             evt_bcast_pending_set(2);
-            sig929d_clear_bits(0x0f, 0x20);
-            task_flags_mask_sig_wrap(0x0e);
+            sig929d_clear_bits(TASK_RELAY_SEQ_C, 0x20);
+            task_flags_mask_sig_wrap(TASK_RELAY_SEQ_B);
             line_relay_seq_state_9128 = 0;
         }
         break;
     default:
         error_report(0x2048);
-        sig929d_clear_bits(0x0f, 0x20);
-        task_flags_mask_sig_wrap(0x0e);
+        sig929d_clear_bits(TASK_RELAY_SEQ_C, 0x20);
+        task_flags_mask_sig_wrap(TASK_RELAY_SEQ_B);
         line_relay_seq_state_9128 = 0;
         break;
     }
@@ -323,8 +308,8 @@ void line_relay_seq_clear_bits12(void)
 {
     if (event_grp23.w & 1) {
         line_relay_seq_state_9128 = 0;
-        task_block(0x0e);
-        sig929d_set_bits(0x0f, 0x20);
+        task_block(TASK_RELAY_SEQ_B);
+        sig929d_set_bits(TASK_RELAY_SEQ_C, 0x20);
         goto done;
     }
     switch (line_relay_seq_state_9128) {
@@ -353,15 +338,15 @@ void line_relay_seq_clear_bits12(void)
     case 2:
         if (event_grp0.b.ctl_events & 1) {
             evt_bcast_pending_set(2);
-            sig929d_clear_bits(0x0f, 0x20);
-            task_flags_mask_sig_wrap(0x0e);
+            sig929d_clear_bits(TASK_RELAY_SEQ_C, 0x20);
+            task_flags_mask_sig_wrap(TASK_RELAY_SEQ_B);
             line_relay_seq_state_9128 = 0;
         }
         break;
     default:
         error_report(0x2048);
-        sig929d_clear_bits(0x0f, 0x20);
-        task_flags_mask_sig_wrap(0x0e);
+        sig929d_clear_bits(TASK_RELAY_SEQ_C, 0x20);
+        task_flags_mask_sig_wrap(TASK_RELAY_SEQ_B);
         line_relay_seq_state_9128 = 0;
         break;
     }
@@ -382,7 +367,7 @@ void slot_arm(uint8_t a, uint8_t b, uint8_t c)
     slot_tab[a].cfg6 = slot_cfg_b9b1[c][1];
     slot_tab[a].zero4 = 0;
     slot_tab[a].cfg7 = slot_cfg_b9b1[c][2];
-    line_slot_arm_tick = task_event_handle_c00f;
+    line_slot_arm_tick = cur_task_id;
     slot_armed_mask |= slot_bit_tbl[a];
     slot_any_armed_flag = 1;
 }

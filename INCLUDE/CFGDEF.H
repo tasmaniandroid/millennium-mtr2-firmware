@@ -7,6 +7,7 @@
 #include "TYPES.H"
 #include "EEPROM.H"
 
+int16_t config_load(void);
 void write_pair_21_43_stub(uint8_t *p);
 
 #endif

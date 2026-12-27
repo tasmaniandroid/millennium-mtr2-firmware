@@ -1,28 +1,18 @@
 /* DESSPTBL.C -- DES S-P tables (des_sp_5000...).
- * Window 36, logical 5000-7981; 13 C function(s).
+ * 13 C function(s).
  */
 #include "TYPES.H"
-#include "KERNEL.H"
 #include "CARD.H"
 #include "DESSPTBL.H"
 #include "KTIME.H"
 
-
-
-
-
-
-
-
-
-
+#include <STRING.H>
 
 struct des_ks { uint32_t a; uint32_t b; };
 
 #define SPX(t, x) (*(const uint32_t *)((const uint8_t *)(t) + (((uint8_t)(x)) & 0xfc)))
 
 /* ---- functions this module calls ---- */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 void des_key_permute_pc1(uint8_t *in, uint8_t *out);

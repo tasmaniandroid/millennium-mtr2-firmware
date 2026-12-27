@@ -1,32 +1,22 @@
 /* TBLCOPY.C -- Table far-copy DMA setup, BCD nibble compare range, line flags 010.
- * Window 63, logical 5000-550C; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "PROMPT.H"
 #include "GLOBALS.H"
 
-
-
 #include "CPUZ180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "TBLCOPY.H"
 
 struct prompt_tbl;
-
-
-
 
 /* ---- functions this module calls ---- */
 

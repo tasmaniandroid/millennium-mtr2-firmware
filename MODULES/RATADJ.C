@@ -1,50 +1,26 @@
 /* RATADJ.C -- Rate adjust (card/class/midcall), rate scaling, coin accounting totals.
- * Window 54, logical 6380-7132; 18 C function(s).
+ * 18 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALDIAL.H"
+#include "CALPHNRM.H"
 #include "FARFETCH.H"
 #include "RATADJ.H"
 #include "RATTARIF.H"
-/* prototypes from CALPHNRM.H, TMRSLOT.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void call_charge_load_record(void);
-extern uint8_t call_tariff_prime_remaining(uint8_t flag);
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
-extern void call_phase_update_by_event(uint8_t *a, const uint8_t *b, uint8_t n);
 extern uint8_t  rtc_epoch_to_datetime();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e, uint32_t *f);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 

@@ -1,5 +1,5 @@
 /* LRCSTATE.C -- Line record state reset/save/restore, card-slot waitcard/event handling.
- * Window 75, logical 5000-59ED; 31 C function(s).
+ * 31 C function(s).
  */
 #include "TYPES.H"
 
@@ -14,33 +14,20 @@ void cardslot_idle_event_check(void);
 uint8_t line_cfg_b3_get(uint8_t idx);
 extern uint8_t cmd_bus_lock_acquire(uint8_t arg);
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
-
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALMODCH.H"
 #include "CMDTAB.H"
 #include "CRDATR.H"
@@ -52,19 +39,10 @@ extern uint8_t cmd_bus_lock_acquire(uint8_t arg);
 #include "SWPSTATE.H"
 #include "TMRSLOT.H"
 
-
-
-
-
-
-
-
+#include <STRING.H>   /* memcmp, memcpy: library calls */
 
 /* ---- functions this module calls ---- */
 
-extern int  memcmp();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t slot_find_first_active_alt();
 extern void task_or_byte6();
 extern void task_signal_alt2();
@@ -127,7 +105,7 @@ void cardslot_enter_waitcard(void)
     memcpy(buf, lrec_current_record.raw, 16);
     cardslot_activate_and_notify(buf);
     cardslot_waitcard_timer = 10;
-    task_or_byte6(0x1e, 0x40);
+    task_or_byte6(TASK_UI_CALL_INPUT, 0x40);
 }
 
 void lrec_save_current_to_prev(void)
@@ -183,7 +161,7 @@ int cardslot_event_handler(uint16_t unused)
     return 0;
 }
 
-void lrec_nvram_restore_block(void) { timer_cancel(0x30, 0x80, 0xc000); }
+void lrec_nvram_restore_block(void) { timer_cancel(TASK_CARDSLOT, 0x80, 0xc000); }
 
 void lrec_noop_stub(void) { }
 
@@ -210,7 +188,7 @@ void cardslot_activate_and_notify(void *entry)
         cardslot_rdy_copy_ids_lock(entry);
     else
         cardslot_ack_release_copy();
-    task_signal_alt2(0x16, 8);
+    task_signal_alt2(TASK_SWIPE, 8);
 }
 
 /* lrec_number_differs_from_prev: a lrec routine between cardslot routines -- the ROM places it here (link order kept) */
@@ -283,7 +261,7 @@ void cardslot_rdy_copy_ids_lock(uint8_t *e)
     dial_pack_flags_9586 = *((uint8_t *)&card_type_tbl.ae1f_ent[card_slot_idx] + 7);
     card_slot_aux_byte = *((uint8_t *)&card_type_tbl.ae1f_ent[card_slot_idx] + 0x1f);
     if (cmd_bus_lock_acquire(1) == 0) {
-        task_signal_alt(9, 0x2000);
+        task_signal_alt(TASK_CALL_STATE, 0x2000);
         call_flags_9540 |= 1;
     } else
         cmd_bus_lock_dispatch_hdlr_alt(1, e);
@@ -295,7 +273,7 @@ void cardslot_ack_release_copy(void)
     if (cmd_bus_lock_acquire(1) == 0) {
         if (swipe_buffer_empty_check() == 0)
             swipe_rx_event_class = 6;
-        task_signal_alt2(0x16, 8);
+        task_signal_alt2(TASK_SWIPE, 8);
     } else {
         memcpy(buf, lrec_current_record.raw, 16);
         cmd_bus_lock_dispatch_hdlr(1, buf);
@@ -313,7 +291,7 @@ uint8_t cardslot_tstamp_validate(uint32_t ts, uint8_t k)
         ret = 2;
     } else if (ts == 0) {
         ret = 1;
-        task_signal_alt2(0x1c, 0x10);
+        task_signal_alt2(TASK_CALL_UI_EVENTS, 0x10);
     } else {
         ret = 1;
         memcpy(&buf, lrec_current_record.raw, 16);
@@ -327,9 +305,9 @@ uint8_t cardslot_tstamp_validate(uint32_t ts, uint8_t k)
             cardslot_timestamp_valid_flag = 0;
             if (buf.ts <= lrec_current_record.f.cardslot_time_ref_u32) {
                 memcpy(lrec_current_record.raw, &buf, 16);
-                task_signal_alt2(0x1c, 0x10);
+                task_signal_alt2(TASK_CALL_UI_EVENTS, 0x10);
             } else {
-                task_signal_alt2(0x1c, 0x100);
+                task_signal_alt2(TASK_CALL_UI_EVENTS, 0x100);
             }
             break;
         case DR_FAILED:
@@ -355,14 +333,14 @@ uint16_t cardslot_copy_result_on_ok(void *buf, uint16_t result)
     case DR_DONE:
         if (!(*(uint32_t *)((uint8_t *)buf + 0x0c) > lrec_current_record.f.cardslot_time_ref_u32)) {
             memcpy(lrec_current_record.raw, buf, 0x10);
-            task_signal_alt2(0x1c, 0x10);
+            task_signal_alt2(TASK_CALL_UI_EVENTS, 0x10);
         } else
-            task_signal_alt2(0x1c, 0x100);
+            task_signal_alt2(TASK_CALL_UI_EVENTS, 0x100);
         break;
     case DR_FAILED:
     case DR_PENDING:
     default:
-        task_signal_alt2(0x1c, 0x100);
+        task_signal_alt2(TASK_CALL_UI_EVENTS, 0x100);
         break;
     }
 }

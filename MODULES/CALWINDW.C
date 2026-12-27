@@ -1,43 +1,28 @@
 /* CALWINDW.C -- Call state input-flag dispatch, task-20 signal window, time-window clipping.
- * Window 33, logical 60D3-6534; 6 C function(s).
+ * 6 C function(s).
  */
 #include "TYPES.H"
 #include "TIMERREQ.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
 #include "HW.H"
-#include "UI.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALWINDW.H"
 #include "HWBOOT.H"
+#include "RTCCAL.H"
 #include "TMRSLOT.H"
 #include "UISTATE.H"
-/* prototypes from KIPC.H, RTCCAL.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void rtc_round_down_to_unit_u32(uint32_t *out, uint32_t *in);
-
-
-
-
-
-
-
 
 struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 
 /* ---- functions this module calls ---- */
-extern void rtc_field_to_epoch_3(uint8_t *p, uint32_t *out);
 extern void task_signal(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
@@ -89,15 +74,15 @@ void timer20_window_arm_wrapper(void)
     uint32_t day;
     struct wrap20_rec *p;
     p = (struct wrap20_rec *)&tariff_cmd_table_buf[407];
-    timer_cancel(0x20, 1, 0xc000);
-    timer_cancel(0x20, 2, 0xc000);
+    timer_cancel(TASK_CALL_INPUT_FLAGS, 1, 0xc000);
+    timer_cancel(TASK_CALL_INPUT_FLAGS, 2, 0xc000);
     if (p->b1 == 0) {
         task20_signal_window_fail();
     } else {
         r = time_window_clip_u32_pairs(p->x2, p->x4, &a, &b);
-        day = secs_per_day_s;
-        timer_slot_start(0x20, 1, TREQ_COPY_AUX, &a, 0, &day);
-        timer_slot_start(0x20, 2, TREQ_COPY_AUX, &b, 0, &day);
+        day = secs_per_day;
+        timer_slot_start(TASK_CALL_INPUT_FLAGS, 1, TREQ_COPY_AUX, &a, 0, &day);
+        timer_slot_start(TASK_CALL_INPUT_FLAGS, 2, TREQ_COPY_AUX, &b, 0, &day);
         if (r == 1)
             task20_signal_window_ok();
         else
@@ -107,12 +92,12 @@ void timer20_window_arm_wrapper(void)
 
 void task20_signal_window_ok(void)
 {
-    task_signal(0x20, 1);
+    task_signal(TASK_CALL_INPUT_FLAGS, 1);
 }
 
 void task20_signal_window_fail(void)
 {
-    task_signal(0x20, 2);
+    task_signal(TASK_CALL_INPUT_FLAGS, 2);
 }
 
 uint8_t time_window_clip_u32_pairs(uint8_t *p1, uint8_t *p2, uint32_t *out1, uint32_t *out2)
@@ -125,21 +110,21 @@ uint8_t time_window_clip_u32_pairs(uint8_t *p1, uint8_t *p2, uint32_t *out1, uin
     uint8_t r;
     rtc_field_to_epoch_3(p1, &L3);
     rtc_field_to_epoch_3(p2, &L2);
-    if (L2 >= secs_per_day_s)
-        L2 = secs_per_day_s - 1;
+    if (L2 >= secs_per_day)
+        L2 = secs_per_day - 1;
     rtc_round_down_to_unit_u32(&L0, 0);
     L3 += L0;
     L2 += L3;
     L1 = dl_schedule_timer_arg.sl;
     *out1 = L3;
     if (L1 > L3)
-        *out1 += secs_per_day_s;
+        *out1 += secs_per_day;
     *out2 = L2;
     if (L1 > L2)
-        *out2 += secs_per_day_s;
+        *out2 += secs_per_day;
     else {
-        if (L1 <= L2 - secs_per_day_s)
-            *out2 = L2 - secs_per_day_s;
+        if (L1 <= L2 - secs_per_day)
+            *out2 = L2 - secs_per_day;
     }
     r = 0;
     for (i = 0; i < 2; i++) {
@@ -147,7 +132,7 @@ uint8_t time_window_clip_u32_pairs(uint8_t *p1, uint8_t *p2, uint32_t *out1, uin
             r = 1;
             break;
         }
-        L1 += secs_per_day_s;
+        L1 += secs_per_day;
     }
     return r;
 }

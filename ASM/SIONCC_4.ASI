@@ -1,4 +1,5 @@
 ; SIONCC_4.ASI: ncc_rx_parse_byte @ 03:50c0 (452 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _NCC_RX_PARSE_BYTE::
 	ld	a,e
 	and	a,70h
@@ -207,7 +208,7 @@ L08265:
 	ld	(_ncc_rx_ack_flags),a
 	ld	de,40h
 L0826e:
-	ld	l,5h
+	ld	l,TASK_NCC_L2
 	call	_task_post_evt_nodata
 	ld	b,0h
 	jp	L080f4

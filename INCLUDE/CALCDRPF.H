@@ -9,6 +9,5 @@
 
 void call_phase_epilogue(void);
 void call_tone(uint8_t ev);
-uint16_t call_tone_step_event_handler(uint16_t ev);
 
 #endif

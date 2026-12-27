@@ -1,5 +1,5 @@
 /* CRDT1.C -- Card ASCI0 driver and T=1 protocol engine; card T=1 tx done. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 5d, logical 5000-6C19; 58 C function(s), 10 assembly routine(s).
+ * 58 C function(s), 10 assembly routine(s).
  */
 /* Z180 port numbers for the in0/out0 intrinsics */
 #asm
@@ -11,50 +11,21 @@ TDR0	.equ	006h
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDTYPS.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "Z180.H"
 #include "APDSEND.H"
-#include "CRCRNG.H"
 #include "CRDT1.H"
 #include "CRDTABLE.H"
+#include "DIASTR.H"
 
-
-
-
-
-
-
-
-
-
-
-#pragma pack(push, 1)
-
-struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
-
-#pragma pack(pop)
-
-#define PCB_I 0x00
-
-
+#define card_t1_send_r_block card_t1_send_r_block_3arg
 
 /* ---- functions this module calls ---- */
 extern void card_asci0_rx_stop_far(void);
@@ -129,6 +100,16 @@ void card_t0_rx_ack_byte(struct card_ctx *c, uint8_t b);
 void card_t0_tx_wait_count_setup_buf(struct card_ctx *c);
 void card_t1_rx_prologue_byte(struct card_ctx *c, uint8_t b);
 uint8_t card_t1_tx_byte(struct card_ctx *c);
+
+#pragma pack(push, 1)
+
+struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
+
+#pragma pack(pop)
+
+#define PCB_I 0x00
+
+#undef card_t1_send_r_block
 
 void card_asci0_rx_start(void)  { in0(RDR0); out0(CNTLA0, (uint8_t)((in0(CNTLA0) | CNTLA_RE) & ~CNTLA_EFR)); IO_SET(STAT0, STAT_RIE); }
 

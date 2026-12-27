@@ -1,31 +1,20 @@
 /* DIAALT.C -- Alternate dial, dial restart, digit display start/loop.
- * Window 3c, logical 6C40-7130; 7 C function(s).
+ * 7 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "PERIPH.H"
-#include "CDR.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "UI.H"
 
+#define W5_U8(a)   (*(volatile uint8_t *)(a))
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-
-
-#include "CPUZ180.H"
 #include "AUXDEV.H"
 #include "CALCDRPF.H"
 #include "CALDIAL.H"
@@ -40,52 +29,10 @@
 #include "SWPSTATE.H"
 #include "UISLOT.H"
 
-
-
-
-
-
-#define W5_U8(a)   (*(volatile uint8_t *)(a))
-
-
-
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void periph_txq_put_char_alt2(uint8_t code);
 extern uint8_t periph_txq_put_char(uint8_t ch);
 
@@ -113,11 +60,11 @@ uint8_t call_alt_dial(void)
         periph_txq_put_char_alt2(0x2d);
         call_dial_restart_reset();
         if (call_flags_a & 4)
-            task_set_flags(9, 1, call_task9_timeout_d);
+            task_set_flags(TASK_CALL_STATE, 1, call_task9_timeout_d);
         else if (dial_class_flags_942c & 8)
-            task_set_flags(9, 1, call_alt_dial_ticks_b);
+            task_set_flags(TASK_CALL_STATE, 1, call_alt_dial_ticks_b);
         else
-            task_set_flags(9, 1, call_alt_dial_ticks_a);
+            task_set_flags(TASK_CALL_STATE, 1, call_alt_dial_ticks_a);
         dial_valid_flag_9476 = 3;
         break;
 
@@ -128,9 +75,9 @@ uint8_t call_alt_dial(void)
         if ((event_grp23.w & 0x8080) != 0 || (event_grp0.b.ctl_events & 1) != 0) {
             alt_dial_end_clr_task_flags();
             if (dial_pack_state_9582 == 2 && (dial_class_flags_942c & 0x10))
-                task_set_flags(9, 2, call_task9_timeout_c);
+                task_set_flags(TASK_CALL_STATE, 2, call_task9_timeout_c);
             else
-                task_set_flags(9, 2, call_task9_timeout_b);
+                task_set_flags(TASK_CALL_STATE, 2, call_task9_timeout_b);
         }
         if (!(event_grp0.b.ctl_events & 2))
             break;
@@ -147,7 +94,7 @@ uint8_t call_alt_dial(void)
                 call_dial_stage_flags |= 4;
                 while (((uint8_t *)&call_msg_digit_buf)[n] != 0)
                     n++;
-                task_set_flags(9, 3, (uint8_t)((n + 1) * 7) * 2);   /* MLT HL: (n+1)*7, then *2 */
+                task_set_flags(TASK_CALL_STATE, 3, (uint8_t)((n + 1) * 7) * 2);   /* MLT HL: (n+1)*7, then *2 */
             }
             call_digits_display_loop((uint8_t *)&call_msg_digit_buf);
             dial_valid_flag_9476 = 5;
@@ -173,7 +120,7 @@ uint8_t call_alt_dial(void)
             }
             if (event_grp0.b.ctl_events & 4) {
                 call_dial_restart_reset();
-                task_set_flags(9, 2, call_task9_default_timeout);
+                task_set_flags(TASK_CALL_STATE, 2, call_task9_default_timeout);
             }
         }
         break;
@@ -183,7 +130,7 @@ uint8_t call_alt_dial(void)
 
     case 6:                                             /* outpulse wait */
         if (event_grp23.w & 1) {
-            task_signal(0x10, 1);
+            task_signal(TASK_UI_CALL_SCREEN, 1);
             alt_dial_finish_to_state_0d();
         } else {
             if (event_grp23.w & 0x4000) {
@@ -201,10 +148,10 @@ uint8_t call_alt_dial(void)
 
     case 7:                                             /* hang-up: c00c bit2 */
         if (event_grp0.b.line_call_status_flags & 4) {
-            task_clear_byte6(9, 4);
+            task_clear_byte6(TASK_CALL_STATE, 4);
             speech_prompt_state_reset();
-            task_signal(0x0d, 1);
-            task_signal(0x10, 0x400);
+            task_signal(TASK_RELAY_SEQ_A, 1);
+            task_signal(TASK_UI_CALL_SCREEN, 0x400);
             dial_valid_flag_9476 = 0;
             call_tone(3);
         }
@@ -213,7 +160,7 @@ uint8_t call_alt_dial(void)
     case 8:                                             /* repeat dial: timer then the stored digits */
         if (event_grp0.b.ctl_events & 4) {
             call_dial_restart_reset();
-            task_set_flags(9, 2, (uint16_t)((uint16_t)alt_digit_timer_ticks * 10u));
+            task_set_flags(TASK_CALL_STATE, 2, (uint16_t)((uint16_t)alt_digit_timer_ticks * 10u));
         }
         if ((event_grp23.w & 0x80) || (event_grp0.b.ctl_events & 2)) {
             alt_dial_end_clr_task_flags();
@@ -233,7 +180,7 @@ uint8_t call_alt_dial(void)
 
     default:
         error_report(0x853);
-        task_signal(9, 0x800);
+        task_signal(TASK_CALL_STATE, 0x800);
         break;
     }
     return 1;
@@ -254,8 +201,8 @@ void alt_dial_end_clr_task_flags(void)
 {
     call_dial_restart_flag = 0;
     p40_clear_bit0_clear_bit2();
-    task_clear_flags(9, 1);
-    task_clear_flags(9, 2);
+    task_clear_flags(TASK_CALL_STATE, 1);
+    task_clear_flags(TASK_CALL_STATE, 2);
 }
 
 uint8_t call_digits_display_start(void)
@@ -278,7 +225,7 @@ uint8_t call_digits_display_loop(uint8_t *digits)
     uint8_t n = 0;
 
     if (ui_dial_flag0_test()) {
-        task_signal(0x26, 0x10);
+        task_signal(TASK_CALL_STATE_EVENT, 0x10);
         n = 1;
     } else {
         periph_txq_put_char_alt2(0x2d);
@@ -290,7 +237,7 @@ uint8_t call_digits_display_loop(uint8_t *digits)
             n++;
         }
         n++;
-        task_set_flags(9, 3, (uint8_t)(n * 7) * 2);
+        task_set_flags(TASK_CALL_STATE, 3, (uint8_t)(n * 7) * 2);
     }
     return n;
 }
@@ -302,8 +249,8 @@ void alt_dial_begin_arm_timer(void)
     periph_txq_put_char_alt2(0x2e);
     periph_txq_put_char_alt2(0x2b);
     periph_txq_put_char_alt2(0x26);
-    task_signal(0x10, 0x5000);
-    task_set_flags(9, 1, ui_call_screen_task_flags_c);
+    task_signal(TASK_UI_CALL_SCREEN, 0x5000);
+    task_set_flags(TASK_CALL_STATE, 1, ui_call_screen_task_flags_c);
 }
 
 void alt_dial_finish_to_state_0d(void)
@@ -315,7 +262,7 @@ void alt_dial_finish_to_state_0d(void)
     call_flags_a &= 0xfb;
     dial_valid_flag_9476 = 0;
     call_state = 0x0d;
-    task_clear_flags(9, 1);
-    task_signal(0x10, 0x400);
-    task_signal(0x1f, 0x10);
+    task_clear_flags(TASK_CALL_STATE, 1);
+    task_signal(TASK_UI_CALL_SCREEN, 0x400);
+    task_signal(TASK_RATE_MSG, 0x10);
 }

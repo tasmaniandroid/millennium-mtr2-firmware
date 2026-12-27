@@ -10,5 +10,6 @@
 void ret_stub_b06_7c4f(void);
 void ret_stub_b06_7c50(void);
 void board_io_latches_init(void);
+void state_vars_init(void);
 
 #endif

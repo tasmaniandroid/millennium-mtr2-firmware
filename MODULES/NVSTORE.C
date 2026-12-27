@@ -1,5 +1,5 @@
 /* NVSTORE.C -- NV store: far write, record locate, chain header fill/link fetch, usage stats clear.
- * Window 60, logical 5000-67C5; 20 C function(s), 1 assembly routine(s).
+ * 20 C function(s), 1 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -18,38 +18,19 @@ extern void dma0_start_mem_xfer_alt(uint16_t nv_addr, uint16_t ram_dst, uint16_t
 extern uint16_t dma0_start_2byte_copy();
 extern void dma0_start_2byte_xfer();
 
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "NVHDR.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "NVSTORE.H"
 #include "GLOBALS.H"
-
 
 #include "CPUZ180.H"
 #include "FARFETCH.H"
 #include "KTIME.H"
 #include "TBLCOPY.H"
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -690,18 +671,12 @@ uint16_t nv_cmd_dispatch(const uint8_t *msg, uint8_t *reply)
     return nv_status_map_recover(err, flag);
 }
 
-/* ---- CONST-pool tables owned by this module (CONSTPL plan B, step4_link.md): segment CONST, pool order =
- * link order of the owners' CONST contributions */
-#pragma SEG(DATA,DATA)
+/* ---- CONST-pool tables owned by this module (resident CONST segment; pool order = link order of the owners) */
+#pragma SEG(DATA,CONST)
 #pragma SEG(CONST,CONST)
-#ifndef W16
-#define W16(v) ((v) & 0xff), (((v) >> 8) & 0xff)
-#endif
-#ifndef W32
-#define W32(v) ((v) & 0xff), (((v) >> 8) & 0xff), (((v) >> 16) & 0xff), (((v) >> 24) & 0xff)
-#endif
-/* 323a-323b (2 B) 0xffff */
-const char nv_store_size_323a[2] = {
-    W16(0xffff)   /* 323a */
-};
-
+/* ==================================================================================================================
+ * @section TAIL 60  323a-323b  tail table(s) of the module holding the nv_chain_* / dma functions (window 60); 2.12 owner 63
+ * ================================================================================================================== */
+/* 323a-323b (2 B) upper bound of NV-store addresses, 0xffff (60 nv_chain_*, dma0_start_mem_xfer, dma_post_check); 2.12 2ee5 */
+const uint16_t nv_store_size = 0xffff;   /* 65535 */
+#pragma SEG(DATA,DATA)

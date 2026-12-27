@@ -7,7 +7,7 @@
 #include "TYPES.H"
 #include "CARD.H"
 
-uint8_t card_op_done_cb(struct card_slot *s, uint16_t ev);
+uint8_t card_op_done_cb_b6f(struct card_slot *s, uint16_t ev);
 uint16_t dev1_card_cmd(uint8_t *req, uint8_t *reply);
 
 #endif

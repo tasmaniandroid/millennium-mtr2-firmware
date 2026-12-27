@@ -1,5 +1,5 @@
-/* HWBRDRET.C -- Board-init return stubs.
- * Window 06, logical 7D0F-7EDC; 2 C function(s).
+/* CNUART16.C -- Board-init return stubs.
+ * 2 C function(s).
  */
 /* Z180 port numbers for the in0/out0 intrinsics */
 #asm
@@ -8,46 +8,22 @@ CNTLB0	.equ	002h
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
 #include "COINUART.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
 #include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CRT0.H"
-#include "HWBRDRET.H"
-
-
-
-
-
-
-#include <STRING.H>
-
 
 struct ptab;
 
-
-
-
-
-
-
-
 struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
-
-
-
 
 /* ---- functions this module calls ---- */
 

@@ -8,10 +8,9 @@
 #include "CALL.H"
 #include "NCC.H"
 
-void dl_schedule_timer_arm(void);
 void dl_timer_cancel_reset(void);
+void dl_schedule_timer_arm(void);
 void ncc_session_reset(void);
-uint16_t ncc_session_task(void);
 void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint16_t c, uint32_t d);
 void ncc_diag_inc(uint16_t *counter);
 uint8_t ncc_tx_record_build(void);

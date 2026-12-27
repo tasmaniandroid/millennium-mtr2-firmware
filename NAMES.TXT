@@ -3,10 +3,9 @@ Name floor (generated from this tree): names that still carry an address because
   ROM region (its interior labels are publics).
   desc_vtbl_stub_* (descriptor vtable slots) are positional floors: their only identity is the slot.
 
-  Functions (99):
+  Functions (96):
     b00_gap_6ec0                             positional / no evidence beyond the address
     b2a_gap_6d23                             POSITIONAL-FLOOR: pad/gap block (positional): no role beyond position; keep the address as the discriminator; list in README unresolved
-    b33_clear_8f9f_50da                      STILL-HEX: memset(b_8f9f,0,0x25); hex suffix is just the code address
     b45_thunk_5028                           POSITIONAL-FLOOR: asm thunk only; counterpart b4b_wrap_36e8_5028 wraps far_36e8 but body here is hidden
     b4b_gap_5062                             positional / no evidence beyond the address
     b4b_wrap_36e8_5028                       positional / no evidence beyond the address
@@ -39,14 +38,12 @@ Name floor (generated from this tree): names that still carry an address because
     card_jump_via_8a07_handler               STILL-HEX: Calls function pointer stored at v_8a07; file also holds asci0_set_format but this fn is only the indirect call.
     card_msg_0f09_send_wait                  STILL-HEX: Builds 7-byte msg 0f 09 01 with swapped code, sends via pool buffer; on failure logs and closes pchan_a link, else commits outq3.
     card_msg_0f09_send_wait_b                STILL-HEX: Same as pchan_a variant but uses PCHAN_B log module, pchan_b_close_link and b_outq3.
-    card_u8_to_bcd3_5c06                     STILL-HEX: splits u8 into hundreds byte + packed tens/ones
     cfg_aac7_bit0_test                       STILL-HEX: Returns 1 if bit 0 of byte 0xaac7 set.
     cfg_aac7_bits12_test                     STILL-HEX: Returns 1 if bit 1 or 2 (mask 6) of byte 0xaac7 set.
     check_a8b2_negative                      STILL-HEX: Returns 1 if signed w72_8f70 < w72_a8b2; 'negative' not evidenced.
     clear_86e0_stub                          STILL-HEX: Zeroes byte at 0x86e0.
     clear_8fc6_stub                          STILL-HEX: Zeroes byte at 0x8fc6.
     clear_90f5_if_c00b_bit2                  STILL-HEX: Zeroes word 0x90f5 when task_evt_flags bit 2 is set.
-    cmd_entry_forward_56f7                   POSITIONAL-FLOOR: thunk/forwarder (positional): no role beyond position; keep the address as the discriminator; list in README unresolved
     cmd_status_9fff_lrec_load                STILL-HEX: Loads current lrec into buf only when status equals 0xA001.
     config_blk_b2dc_init_cksum               STILL-HEX: Zeroes 0x63-byte block at b2dc, sets type 0x25, copies 6 bytes, stores checksum, clears boot flag bit2.
     config_blk_b2dc_wr_flagged               positional / no evidence beyond the address
@@ -104,7 +101,7 @@ Name floor (generated from this tree): names that still carry an address because
     try_func_4300_codes_82_85                positional / no evidence beyond the address
     ui_key_event_c00d_18_hdlr                positional / no evidence beyond the address
 
-  RAM cells and ROM tables (175):
+  RAM cells and ROM tables (190):
     a_sync_hex_504f                          own-address data table / cell, no role evidence
     b4e_event_flag_c23d                      STILL-HEX: Boolean tested in b4e event handler, combined with cba3.
     b4e_state_c239                           STILL-HEX: Compared to 5 and passed to stub hooks in event handler; state value.
@@ -131,6 +128,13 @@ Name floor (generated from this tree): names that still carry an address because
     cdr_flags_98c8                           STILL-HEX: Bit 0x10 and nonzero tested in cdr close record commit
     cdr_pending_flag_991f                    STILL-HEX: Tested then cleared in cdr close record commit
     cdr_pending_flags_983c                   STILL-HEX: Bit 0 set/cleared/tested around CDR commit.
+    cfg_dflt_2091                            own-address data table / cell, no role evidence
+    cfg_dflt_20aa                            own-address data table / cell, no role evidence
+    cfg_dflt_20c3                            own-address data table / cell, no role evidence
+    cfg_dflt_2145                            own-address data table / cell, no role evidence
+    cfg_dflt_22b9                            own-address data table / cell, no role evidence
+    cfg_dflt_22ef                            own-address data table / cell, no role evidence
+    cfg_dflt_23a3                            own-address data table / cell, no role evidence
     cmd_slot_b_result_cc21                   STILL-HEX;BADTAIL-FIXED(own-addr): Value for result code 0xA00B in slot b signal
     cmd_slot_b_result_cc23                   STILL-HEX;BADTAIL-FIXED(own-addr): Value for result code 0xA00C in slot b signal
     cmd_slot_c_result_cc1a                   STILL-HEX;BADTAIL-FIXED(own-addr): Value for result code 0xA010 in slot c signal
@@ -150,19 +154,11 @@ Name floor (generated from this tree): names that still carry an address because
     dial_pack_flags_aab5                     STILL-HEX: Bit 0x80 tested in dial BCD pack
     dial_pack_state_9582                     STILL-HEX: Set to 2 in dial number BCD packing.
     dial_valid_flag_9476                     STILL-HEX: Set to 1 in number validate and class resolve.
-    dl_misc_byte_b55e                        STILL-HEX: Stored into byte member of local struct in download misc block fill.
-    dl_misc_word_b56f                        STILL-HEX: Stored into word member of local struct in download misc block fill.
-    dl_settings_byte_b54d                    STILL-HEX: Copied to buf[7] in download settings block.
-    dl_settings_field_b55f                   STILL-HEX: 7 bytes copied into download settings block at offset 24.
-    dl_settings_field_b566                   STILL-HEX: 4 bytes copied into download settings block at offset 31.
-    dl_settings_field_b570                   STILL-HEX: 32 bytes copied into download settings block at offset 38.
-    dl_settings_field_b590                   STILL-HEX: 6 bytes copied to start of download settings block.
     dla_handoff_limit_a86b                   STILL-HEX: Copied into ram_9285 in dla_handoff_check; zero test
     event_ring_phys_base_01c5                own-address data table / cell, no role evidence
     g_b66a                                   own-address data table / cell, no role evidence
     g_b66d                                   own-address data table / cell, no role evidence
     hook_count_flags_b9c7                    STILL-HEX: Bit 0 tested in hook count compare.
-    hook_count_limit_b56c                    STILL-HEX: Nonzero and compared against 8044 in hook count compare.
     isr_flag_c03c                            own-address data table / cell, no role evidence
     latch_limit_aae4                         STILL-HEX;BADTAIL-FIXED(own-addr): Limit loaded for latch_cbcf_exceeds_limit and latch_both_below_limits.
     latch_limit_aae5                         STILL-HEX;BADTAIL-FIXED(own-addr): Limit loaded for latch_cbce_exceeds_limit and latch_both_below_limits.
@@ -174,10 +170,31 @@ Name floor (generated from this tree): names that still carry an address because
     msg_w_982b                               own-address data table / cell, no role evidence
     n0_c205                                  own-address data table / cell, no role evidence
     n0_c208                                  own-address data table / cell, no role evidence
+    name_rec_tab_1c4d                        own-address data table / cell, no role evidence
     ncc_busy_flag_970b                       STILL-HEX: Boolean set/cleared in b24 update and call request finish; tested in craft show.
     ncc_session_flag_b4a2                    STILL-HEX: Cleared by ncc session task, tested in ncc_call_req_finish.
     ncc_session_flag_b4a9                    STILL-HEX: Cleared by ncc session task, tested in ncc_tx_cancel.
     periph_cmd_flag_9292                     STILL-HEX: Only ever cleared in dispatch
+    pool_2469                                own-address data table / cell, no role evidence
+    pool_248b                                own-address data table / cell, no role evidence
+    pool_322a                                own-address data table / cell, no role evidence
+    pool_3244                                own-address data table / cell, no role evidence
+    pool_b_1c39                              own-address data table / cell, no role evidence
+    pool_b_2447                              own-address data table / cell, no role evidence
+    pool_dflt_1c3c                           own-address data table / cell, no role evidence
+    pool_dflt_244a                           own-address data table / cell, no role evidence
+    pool_w_19ae                              own-address data table / cell, no role evidence
+    pool_zero_19b0                           own-address data table / cell, no role evidence
+    pool_zero_1c49                           own-address data table / cell, no role evidence
+    pool_zero_1ed8                           own-address data table / cell, no role evidence
+    pool_zero_209d                           own-address data table / cell, no role evidence
+    pool_zero_20b9                           own-address data table / cell, no role evidence
+    pool_zero_2131                           own-address data table / cell, no role evidence
+    pool_zero_21b8                           own-address data table / cell, no role evidence
+    pool_zero_22dc                           own-address data table / cell, no role evidence
+    pool_zero_234c                           own-address data table / cell, no role evidence
+    pool_zero_23ec                           own-address data table / cell, no role evidence
+    pool_zero_244c                           own-address data table / cell, no role evidence
     prompt_option_flags_aacd                 STILL-HEX: Bit 4 tested in prompt timeout stage b
     prompt_threshold_a8b4                    STILL-HEX: Compared against ram_8f70 and ram_a8b2 in prompt timeout stages
     prompt_threshold_hi_a8b2                 STILL-HEX: Compared against ram_8f70 as boundary in prompt timeout stages and rate msg display
@@ -212,6 +229,7 @@ Name floor (generated from this tree): names that still carry an address because
     ram_u8_8023                              own-address data table / cell, no role evidence
     ram_u8_8024                              own-address data table / cell, no role evidence
     ram_u8_8025                              own-address data table / cell, no role evidence
+    ram_u8_86e0                              own-address data table / cell, no role evidence
     ram_u8_9000                              own-address data table / cell, no role evidence
     ram_u8_90a1                              own-address data table / cell, no role evidence
     ram_u8_90a2                              own-address data table / cell, no role evidence
@@ -256,16 +274,10 @@ Name floor (generated from this tree): names that still carry an address because
     rate_msg_start_cond_a9c2                 STILL-HEX: Condition when ram_952a set in rate_msg_start
     rate_msg_task_arg_a8bc                   STILL-HEX: Nonzero test and arg to task_set_flags(0x1f,3) in rate msg display
     rate_tbl_ad8b                            own-address data table / cell, no role evidence
-    rom_u8_29ac                              own-address data table / cell, no role evidence
-    rom_u8_2f06                              own-address data table / cell, no role evidence
-    rom_u8_2f1c                              own-address data table / cell, no role evidence
-    rom_u8_31e7                              own-address data table / cell, no role evidence
-    rtc_month_len_2473                       own-address data table / cell, no role evidence
     sched_flags_c043                         own-address data table / cell, no role evidence
     sram_integrity_magic_9282                STILL-HEX: Compared against 0xe1f0 in sram_integrity_check_flags alongside other magic cells.
     sram_magic_cc86                          STILL-HEX: Compared to 0xa55a in SRAM integrity check alongside other magic cells.
     tariff_flag_bits_97e4                    STILL-HEX: Four 2-bit fields extracted by tariff_flag_bits_extract.
-    task_event_handle_c00f                   STILL-HEX: Passed as first arg to task_clear_flags in card slot handlers; also read as slot tick source. Likely task id.
     tone_gap_start_tick_c024                 STILL-HEX: Tick from tick_get; 999 sentinel; elapsed measured against it in tone step and classifier.
     tone_param_9878                          STILL-HEX: Copied from ram_aacb in provisioning; resident literal says heap_tone reads it
     tone_prev_count_c018                     STILL-HEX: Cleared or assigned from z_c019 in tone step handler; saved copy of counter.
@@ -317,16 +329,23 @@ Name floor (generated from this tree): names that still carry an address because
     tcb_flags4_variants_08dd                 resident entry, no role evidence  (KIPC.ASM)
     vec_trampolines_0194                     resident entry, no role evidence  (CRT0.ASM)
 
-  Window mirrors (bank-tagged copies the ROM holds in more than one window, 21):
+  Window mirrors (bank-tagged copies the ROM holds in more than one window, 28):
     apdu_op_ret_bad_arg_stub_a               bank-tagged copy (window AD): same routine in another window
     apdu_op_ret_bad_arg_stub_b               bank-tagged copy (window AD): same routine in another window
     call_aux_rdy_far_b24_codes               bank-tagged copy (window 24): same routine in another window
     card_bcd_u32_pack_accum                  bank-tagged copy (window CD): same routine in another window
     card_call_op_cb_27c_b_b6c                byte-identical window mirror of card_call_op_cb_27c_b
+    card_op_complete_b6f                     byte-identical window mirror of card_op_complete
+    card_op_done_cb_b6f                      byte-identical window mirror of card_op_done_cb
     card_op_reset_bitpos_b6f                 byte-identical window mirror of card_op_reset_bitpos
     card_read_bit_to_buf_b6f                 byte-identical window mirror of card_read_bit_to_buf
+    card_read_verify_b6f                     byte-identical window mirror of card_read_verify
     card_record_build_bcd_9x                 bank-tagged copy (window CD): same routine in another window
-    card_write_region_start_b6c              byte-identical window mirror of card_write_region_start
+    card_wcont_arm_prog_timer_b6f            bank-tagged copy (window 6F): same routine in another window
+    card_wcont_reply_status_b6f              bank-tagged copy (window 6F): same routine in another window
+    card_write_bits_run_b6f                  byte-identical window mirror of card_write_bits_run
+    card_write_region_start_b6c              byte-identical window mirror of card_write_region_start_b6f
+    card_write_region_start_b6f              byte-identical window mirror of card_write_region_start_b6c
     dial_number_pack_bcd                     bank-tagged copy (window CD): same routine in another window
     event_timestamp_encode_bcd               bank-tagged copy (window CD): same routine in another window
     msg_bcd_digits_from_tbl_idx              bank-tagged copy (window CD): same routine in another window
@@ -346,7 +365,7 @@ Name floor (generated from this tree): names that still carry an address because
     hook_noop_isr_dtmf_poll                  DUPCOPY: second public label of a routine the ROM reaches through several stubs
     uart1_idle_handlers_on_reset             DUPCOPY: second public label of a routine the ROM reaches through several stubs
 
-  Absolute equates still named by address (RESIDENT\ABSSYMS.ASM, 45):
+  Absolute equates still named by address (RESIDENT\ABSSYMS.ASM, 22):
     asci1_rx_vec_c052                        RAM cell / ROM address with no name
     asci1_tx_vec_c054                        RAM cell / ROM address with no name
     aux_dev_91a0                             RAM cell / ROM address with no name
@@ -356,20 +375,10 @@ Name floor (generated from this tree): names that still carry an address because
     b42_data_7652                            RAM cell / ROM address with no name
     c654                                     RAM cell / ROM address with no name
     card_bin_9590                            RAM cell / ROM address with no name
-    cfg_tbl_2f66                             RAM cell / ROM address with no name
-    cfg_tbl_2f6b                             RAM cell / ROM address with no name
-    config_sel_limit_2f6a                    RAM cell / ROM address with no name
-    config_tbl_2f64                          RAM cell / ROM address with no name
-    config_tbl_2f7b                          RAM cell / ROM address with no name
     des_key_c24c                             RAM cell / ROM address with no name
     digit_tab_00e6                           RAM cell / ROM address with no name
-    fw_str_1993                              RAM cell / ROM address with no name
-    fw_str_199a                              RAM cell / ROM address with no name
-    install_status_tbl_2465                  RAM cell / ROM address with no name
     k_long60_001b                            RAM cell / ROM address with no name
     key_tab_ad3b                             RAM cell / ROM address with no name
-    l0c_2f8d                                 RAM cell / ROM address with no name
-    l0c_2f91                                 RAM cell / ROM address with no name
     ledger_aaca                              RAM cell / ROM address with no name
     m63_prompt_tbl_5b3b                      RAM cell / ROM address with no name
     m66_tbl_5001                             RAM cell / ROM address with no name
@@ -378,17 +387,4 @@ Name floor (generated from this tree): names that still carry an address because
     pm_9297                                  RAM cell / ROM address with no name
     ram_0014                                 RAM cell / ROM address with no name
     ram_0023                                 RAM cell / ROM address with no name
-    ram_1c3a                                 RAM cell / ROM address with no name
-    ram_2448                                 RAM cell / ROM address with no name
     slot_cfg_b9b1                            RAM cell / ROM address with no name
-    t1e_tab_2f2e                             RAM cell / ROM address with no name
-    tab_193e                                 RAM cell / ROM address with no name
-    tbl_194a                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
-    tbl_1953                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
-    tbl_195c                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
-    tbl_1977                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
-    tbl_1989                                 STILL-HEX: Compared to r in ram_table_audit_step among audited table addresses
-    tbl_2f8f                                 RAM cell / ROM address with no name
-    tbl_2f93                                 RAM cell / ROM address with no name
-    tmr_w_2f8b                               RAM cell / ROM address with no name
-    v_2f3e                                   RAM cell / ROM address with no name

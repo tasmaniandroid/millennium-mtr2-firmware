@@ -1,32 +1,14 @@
 /* SIOCSIO.C -- CSIO serial bus: idle signal, state reset, bus release/abort, P40 bit7 pulse step.
- * Window 03, logical 664A-6935; 1 C function(s), 11 assembly routine(s).
+ * 1 C function(s), 11 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "SIOCSIO.H"
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 

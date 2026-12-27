@@ -1,4 +1,5 @@
 ; SIODRV_2.ASI: asci1_tx_next_byte @ 00:6f6c (48 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _ASCI1_TX_NEXT_BYTE::
 	ld	hl,(_tx_count)
 	ld	a,l
@@ -17,7 +18,7 @@ L06f83:
 	and	a,0feh
 	and	a,0fbh
 	out0	(5h),a
-	ld	l,34h
+	ld	l,TASK_UART1
 	ld	de,2h
 	call	_task_post_evt_nodata
 	ld	hl,6fb3h

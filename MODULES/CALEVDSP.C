@@ -1,33 +1,25 @@
 /* CALEVDSP.C -- Call state event dispatch and end check dispatch; call charge commit sequence. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 2a, logical 7482-78E2; 3 C function(s).
+ * 3 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "NCCPROV.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "PERIPH.H"
-#include "UI.H"
 #include "AUXDEV.H"
 #include "CALCDRPF.H"
 #include "CALDIGCP.H"
 #include "CALEVDSP.H"
 #include "CALPHNRM.H"
+#include "CALPHVAL.H"
 #include "CALPOST.H"
 #include "CALREC.H"
 #include "CALSTATE.H"
 #include "CALWTMR.H"
+#include "CDRREC.H"
 #include "KTIME.H"
 #include "LRCSTATE.H"
 #include "PERLINK.H"
@@ -36,19 +28,13 @@
 #include "SWPCTL.H"
 #include "SWPSTATE.H"
 #include "UISTATE.H"
-/* prototypes from CALPHVAL.H, CDRREC.H, DTMEVT.H, KIPC.H, PERTXQ.H, which this module does not include (it declares one of
+/* prototypes from DTMEVT.H, KIPC.H, PERTXQ.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_clear_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_or_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
 /* ---- functions this module calls ---- */
-extern void call_phase_nibble_validate(uint16_t a, uint16_t b);
-extern void  cdr_close_record_commit();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void dtmf_event_flags_update(uint16_t a);
 extern void periph_txq_put_char(uint8_t code);
 extern void task_block(uint8_t t);
@@ -132,7 +118,7 @@ void call_state_event_dispatch(void)
         if (call_state_mode_flags & 0x20) {
             call_flags_a = 0x20;
             call_sub_state = 0;
-            task_block(0x1c);
+            task_block(TASK_CALL_UI_EVENTS);
             if (call_phase == 2 || call_phase == 3) {
                 periph_cmd_start_by_bits(1);
                 periph_phase_request_push(2);
@@ -144,12 +130,12 @@ void call_state_event_dispatch(void)
         } else {
             switch (call_phase) {
             case 2:
-                task_or_byte6(0x1c, 0x40);
+                task_or_byte6(TASK_CALL_UI_EVENTS, 0x40);
                 periph_phase_request_push(6);
                 ui_screen_enter_idle_by_sel(3);
                 break;
             case 1:
-                task_signal(0x1c, 0x200);
+                task_signal(TASK_CALL_UI_EVENTS, 0x200);
                 ui_screen_enter_idle_by_sel(2);
                 break;
             case 3:
@@ -170,8 +156,8 @@ void call_state_event_dispatch(void)
                 if (call_flags_a & 1) {
                     ui_screen_enter_idle_by_sel(7);
                 } else {
-                    task_or_byte6(0x1c, 0x40);
-                    task_signal(0x1c, 0x200);
+                    task_or_byte6(TASK_CALL_UI_EVENTS, 0x40);
+                    task_signal(TASK_CALL_UI_EVENTS, 0x200);
                     ui_prompt_mode_flags |= 0x0800;
                     ui_screen_enter_idle_by_sel(6);
                 }
@@ -181,12 +167,12 @@ void call_state_event_dispatch(void)
         if (call_phase != 2 && call_phase != 0x10)
             lrec_clear();
         if (call_phase == 1) {
-            task_block(0x1c);
-            task_clear_byte6(9, 0x20);
+            task_block(TASK_CALL_UI_EVENTS);
+            task_clear_byte6(TASK_CALL_STATE, 0x20);
         }
         if (call_phase == 2 || call_phase == 1) {
             if (dial_pack_state_9582 == 0)
-                task_or_byte6(9, 0x40);
+                task_or_byte6(TASK_CALL_STATE, 0x40);
             if (dial_pack_state_9582 != 2)
                 swipe_rx_set_enable();
         }
@@ -195,7 +181,7 @@ void call_state_event_dispatch(void)
     case 3:
         dtmf_event_flags_update(1);
         call_sub_state = 0;
-        task_block(0x1c);
+        task_block(TASK_CALL_UI_EVENTS);
         if (call_phase == 2 || call_phase == 3) {
             periph_cmd_start_by_bits(1);
             periph_phase_request_push(2);

@@ -1,29 +1,17 @@
 /* CALWTMR.C -- Gap block at 0x7944 and wait-timer 9462/12 signal.
- * Window 2a, logical 7944-79AA; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "UI.H"
 #include "CALWTMR.H"
 #include "KIPC.H"
 #include "RATTARIF.H"
 #include "UISLOT.H"
-
-
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -44,7 +32,7 @@ void call_wait_tmr_poll_tariff(void)
         }
         if (r) {
             ui_prompt_mode_flags |= 0x80;
-            task_signal(0x1a, 0x80);
+            task_signal(TASK_UI_CALL_EVENT, 0x80);
         }
     }
 }

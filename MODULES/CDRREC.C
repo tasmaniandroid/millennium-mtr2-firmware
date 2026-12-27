@@ -1,5 +1,5 @@
 /* CDRREC.C -- CDR open/close record commit and call record build; cDR open-record stage. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 39, logical 75C4-7CF5; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,33 +10,18 @@ extern void ring_rec_commit_and_notify(uint16_t entry, const uint8_t *rec, uint8
 extern void cdr_post_commit();
 extern uint8_t nibble_insert_bounded();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
 #include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "CALL.H"
-#include "CDR.H"
 
-
-
-#include "CPUZ180.H"                 /* di()/ei()/outp() _asm intrinsics */
 #include "AUXDEV.H"
 #include "CALPHNRM.H"
 #include "CDRREC.H"
@@ -46,14 +31,13 @@ extern uint8_t nibble_insert_bounded();
 #include "KUTIL.H"
 #include "PERTXQ.H"
 
+#include <STRING.H>   /* memcpy, memset, strlen, strncat: library calls */
 
 /* ---- functions this module calls ---- */
 
 extern void *_memcpy();
 extern void *_memset();
 extern void error_report_alt();
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint16_t  ring_poll_pending_flush();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void *ring_poll_pending_flush_alt();
 extern void seconds_to_duration3(uint32_t *a, uint8_t *b);
@@ -76,8 +60,8 @@ void cdr_open_record_stage(void)
         error_report_alt(0x1c28);
     }
     memset((uint8_t *)&cdr_open_record_buf, 0, 0x3b);
-    memcpy(((uint8_t *)&cdr_open_record_buf + 34), rtc_date_time_bytes.raw, 6);
-    *(volatile uint16_t *)0xb3b1 = call_charge_seq_counter;
+    memcpy(cdr_open_record_buf.cdr_open_date_time, rtc_date_time_bytes.raw, 6);
+    cdr_open_record_buf.cdr_open_charge_seq = call_charge_seq_counter;
     rec_b2d6_hdr.w = 0xb391;
     cdr_open_record_buf.cdr_open_rec_type_byte = 0x35;
     ((uint8_t *)&cdr_open_record_buf)[0] = sum8_buf(&cdr_open_record_buf.cdr_open_rec_type_byte, 0x3a);

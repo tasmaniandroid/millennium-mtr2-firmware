@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "CALL.H"
 
-int call_state_input_flags_dispatch(int unused);
 void timer20_window_arm_wrapper(void);
 
 #endif

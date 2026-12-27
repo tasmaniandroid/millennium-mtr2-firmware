@@ -1,4 +1,5 @@
 ; SPCITC.ASI: speech_queue_drain_step @ 03:65f7 (83 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _SPEECH_QUEUE_DRAIN_STEP::
 	ld	HL,(_msg_table_out_ptr)
 	push	HL
@@ -33,7 +34,7 @@ L6634:
 	and	a,0f7h
 	ld	(HL),A
 	out0	(40h),A
-	ld	L,14h
+	ld	L,TASK_PERIPH_UI
 	ld	DE,800h
 	call	_task_post_evt_nodata
 L6649:

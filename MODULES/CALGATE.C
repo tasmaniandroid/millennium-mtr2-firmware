@@ -1,27 +1,16 @@
 /* CALGATE.C -- Coin vend threshold, call event-flag gate, forced-idle and gate dispatch.
- * Window 33, logical 554A-57AB; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "UI.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALCDRPF.H"
 #include "CALEVENT.H"
 #include "CALGATE.H"
@@ -31,12 +20,6 @@
 #include "LRCSTATE.H"
 #include "RATTARIF.H"
 #include "UISTATE.H"
-
-
-
-
-
-
 
 struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 

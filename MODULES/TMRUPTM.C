@@ -1,5 +1,5 @@
 /* TMRUPTM.C -- Uptime tick service and EEPROM commit delay.
- * Window 00, logical 6391-6402; 0 C function(s), 2 assembly routine(s).
+ * 0 C function(s), 2 assembly routine(s).
  */
 /* uptime_tick_service (00:6391) -- hand assembly, ASM\TMRUPTM.ASI */
 #asm

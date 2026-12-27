@@ -1,34 +1,15 @@
 /* STBCL8FC.C -- Bank-54 stub: clears variable 0x8fc6 (clear_8fc6_stub).
- * Window 54, logical 7133-7137; 1 C function(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "STBCL8FC.H"
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e, uint32_t *f);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
@@ -36,4 +17,4 @@ extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, u
 /* ---- functions defined in this module ---- */
 void clear_8fc6_stub(void);
 
-void clear_8fc6_stub(void) { *(unsigned char *)0x8fc6 = 0; }
+void clear_8fc6_stub(void) { periph_fault_debounced_bits = 0; }

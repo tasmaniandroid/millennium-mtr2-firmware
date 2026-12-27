@@ -1,5 +1,5 @@
 /* STBRET78.C -- Bank-78 return-value stubs and gap block (ret/ret0/ff03/nop).
- * Window 78, logical 6131-617B; 14 C function(s).
+ * 14 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -13,21 +13,13 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
 #include "STBRET78.H"
-
-
 
 /* ---- functions this module calls ---- */
 

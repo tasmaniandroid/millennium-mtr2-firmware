@@ -11,6 +11,7 @@
 ; Names: _far_bBB_TTTT = the linker's __bank_entry veneer for bank BB:TTTT.
 ;==============================================================================================
 	.z180
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids + TASK_COUNT (generated per ROM)
 	.extern	_crit_exit
 	.extern	_crit_exit_keep_ix
 	.extern	_cur_tcb
@@ -663,7 +664,7 @@ L0978:
 	add	ix,de
 	inc	b
 	ld	a,b
-	cp	36h
+	cp	TASK_COUNT		; task id < number of TCBs
 	jr	c,L096a
 	di
 	ld	a,(0c035h)

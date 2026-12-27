@@ -1,32 +1,17 @@
 /* MSGQ.C -- Message priority check, dial-digit formatting, route select and message queue put.
- * Window 15, logical 6FCB-7304; 4 C function(s).
+ * 4 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
 #include "MSGQ.H"
 #include "RATMSG.H"
 #include "VFDDRV.H"
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void display_put_packed_nibbles(uint8_t *p);

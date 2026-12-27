@@ -1,10 +1,11 @@
 /* PERMSG.C -- Peripheral message pool, slot release/transmit, byte-pair swaps, subsystem init modes. ROM object (pinned, one object); mixed by the original, not split.
- * Window 3c, logical 742A-7FED; 13 C function(s).
+ * 13 C function(s).
  */
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
+struct card_req;
 struct desc_handle;
 extern uint8_t desc_lookup_valid_restamp(uint8_t cls, struct desc_handle *h);
 extern void dispatch_fail();
@@ -53,12 +54,12 @@ extern void desc_vtbl_stub_ret_5054();
 extern void desc_vtbl_stub_ret_5055();
 extern void desc_vtbl_stub_ret_5056();
 extern uint8_t desc_state_lookup();
-extern uint16_t card_cmd_dispatch_f0_alt(uint8_t *msg, uint8_t *reply);
+extern uint16_t card_cmd_dispatch_f0(const struct card_req *req, uint8_t *reply);
 extern uint16_t dev1_card_cmd(uint8_t *msg, uint8_t *reply);
 extern uint16_t card_req_handler_alt(uint8_t *msg, uint8_t *reply);
 extern uint16_t desc_vtbl_stub_ff03_5003_alt(uint8_t *msg, uint8_t *reply);
 extern uint16_t apdu_op_ret_0_stub_a_alt(uint8_t *msg, uint8_t *reply);
-extern uint16_t nv_cmd_dispatch_alt(uint8_t *msg, uint8_t *reply);
+extern uint16_t nv_cmd_dispatch(const uint8_t *msg, uint8_t *reply);
 extern uint16_t desc_vtbl_stub_ff03_5018_alt(uint8_t *msg, uint8_t *reply);
 extern uint16_t desc_vtbl_stub_ff03_502a_alt(uint8_t *msg, uint8_t *reply);
 extern uint16_t card_cmd_handler();
@@ -68,14 +69,14 @@ extern uint16_t apdu_op_ret_bad_arg_stub_b_alt(uint8_t *msg, uint8_t *reply);
 extern uint16_t apdu_cmd_dispatch_by_type_alt(uint8_t *msg, uint8_t *reply);
 extern uint16_t apdu_op_ret_bad_arg_stub_a_alt(uint8_t *msg, uint8_t *reply);
 extern void ret_stub_b5d_78a9();
-extern void card_op_complete();
+extern void card_op_complete_b6f();
 extern void card_op_nop_ret();
 extern void desc_vtbl_stub_ret_5011();
 extern void desc_vtbl_stub_ret_5012();
 extern void desc_vtbl_stub_ret_5014();
 extern void desc_vtbl_stub_ret_5026();
 extern void desc_vtbl_stub_ret_5038();
-extern void card_op_poll();
+extern void card_op_complete();
 extern void desc_vtbl_stub_ret_5039();
 extern void desc_vtbl_stub_ret_504b();
 extern void desc_vtbl_stub_ret_504f();
@@ -85,33 +86,22 @@ extern void apdu_slotd_handler_call();
 extern void bank78_stub_ret_6144();
 extern void bank78_stub_ret_6153();
 
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "PMSG.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "PERIPH.H"
-#include "CDR.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-
-
-
-#include "CPUZ180.H"
 #include "APDTAB.H"
 #include "CDRSUM.H"
 #include "CRDBITS.H"
-#include "CRDOP5D.H"
+#include "CRDMODE.H"
 #include "CRDOP6C.H"
 #include "CRDOP6F.H"
 #include "CRDOPRST.H"
@@ -122,48 +112,6 @@ extern void bank78_stub_ret_6153();
 #include "PERMSG.H"
 #include "STBRET78.H"
 #include "TRCRING.H"
-
-
-
-
-
-
-
-
-
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -316,11 +264,11 @@ uint16_t periph_msg_transmit(void **msgp)
         periph_msg_pool_release_others(msg);
         if (card_active_family != 0x0f) {
             card_active_family = 0x0f;
-            task_evt_clear_locked(0x22);
-            task_clear_flags(0x22, 1);
-            task_clear_flags(0x22, 2);
-            task_clear_flags(0x22, 3);
-            task_clear_flags(0x22, 4);
+            task_evt_clear_locked(TASK_PERIPH_CMD_RESULT);
+            task_clear_flags(TASK_PERIPH_CMD_RESULT, 1);
+            task_clear_flags(TASK_PERIPH_CMD_RESULT, 2);
+            task_clear_flags(TASK_PERIPH_CMD_RESULT, 3);
+            task_clear_flags(TASK_PERIPH_CMD_RESULT, 4);
         }
         return 0xff00;
     }
@@ -361,12 +309,12 @@ void periph_msg_disp_by_id(uint8_t *msg)
     periph_msg_tx_accepted_flag = 0;
 
     switch (msg[0]) {
-    case 0:  rc = card_cmd_dispatch_f0_alt(msg, (uint8_t *)reply); break;
+    case 0:  rc = card_cmd_dispatch_f0(msg, (uint8_t *)reply); break;
     case 1:  rc = dev1_card_cmd(msg, (uint8_t *)reply); break;
     case 2:  rc = card_req_handler_alt(msg, (uint8_t *)reply); break;
     case 3:  rc = desc_vtbl_stub_ff03_5003_alt(msg, (uint8_t *)reply); break;
     case 4:  rc = apdu_op_ret_0_stub_a_alt(msg, (uint8_t *)reply); break;
-    case 5:  rc = nv_cmd_dispatch_alt(msg, (uint8_t *)reply); break;
+    case 5:  rc = nv_cmd_dispatch(msg, (uint8_t *)reply); break;
     case 6:  rc = desc_vtbl_stub_ff03_5018_alt(msg, (uint8_t *)reply); break;
     case 7:  rc = desc_vtbl_stub_ff03_502a_alt(msg, (uint8_t *)reply); break;
     case 8:  rc = card_cmd_handler(msg, (uint8_t *)reply); break;
@@ -410,7 +358,7 @@ void periph_msg_disp_by_id(uint8_t *msg)
             return;
         }
         card_active_family = msg[0];
-        task_signal(0x22, 1);
+        task_signal(TASK_PERIPH_CMD_RESULT, 1);
         break;
     case 0xff07:
         if (desc_state_invalid()) {
@@ -468,14 +416,14 @@ int peripheral_cmd_result_handler(int unused)
     if (card_active_family != 0x0f) {
     switch (card_active_family) {
     case 0:  ret_stub_b5d_78a9(); break;
-    case 1:  card_op_complete(); break;
+    case 1:  card_op_complete_b6f(); break;
     case 2:  card_op_nop_ret(); break;
     case 3:  desc_vtbl_stub_ret_5011(); break;
     case 4:  desc_vtbl_stub_ret_5012(); break;
     case 5:  desc_vtbl_stub_ret_5014(); break;
     case 6:  desc_vtbl_stub_ret_5026(); break;
     case 7:  desc_vtbl_stub_ret_5038(); break;
-    case 8:  card_op_poll(); break;
+    case 8:  card_op_complete(); break;
     case 9:  desc_vtbl_stub_ret_5039(); break;
     case 10: desc_vtbl_stub_ret_504b(); break;
     case 11: desc_vtbl_stub_ret_504f(); break;
@@ -509,9 +457,9 @@ void periph_subsys_init_mode2(void)
     card_op_state_clr_alt_far_b(); card_op_state_reset_wrapper(); card_op_state_clear_far_b(); desc_vtbl_stub_ret_5002();
     bank78_stub_ret_6133(); desc_vtbl_stub_ret_5013(); desc_vtbl_stub_ret_5017(); desc_vtbl_stub_ret_5029(); card_op_reset_wrapper(); pchan_mgr_init_mode2();
     desc_vtbl_stub_ret_503c(); desc_vtbl_stub_ret_504e(); desc_vtbl_stub_ret_5052(); desc_vtbl_stub_ret_5056();
-    task_evt_clear_locked_alt(0x22);
-    task_clear_flags_alt(0x22, 1);
-    task_clear_flags_alt(0x22, 2);
-    task_clear_flags_alt(0x22, 3);
-    task_clear_flags_alt(0x22, 4);
+    task_evt_clear_locked_alt(TASK_PERIPH_CMD_RESULT);
+    task_clear_flags_alt(TASK_PERIPH_CMD_RESULT, 1);
+    task_clear_flags_alt(TASK_PERIPH_CMD_RESULT, 2);
+    task_clear_flags_alt(TASK_PERIPH_CMD_RESULT, 3);
+    task_clear_flags_alt(TASK_PERIPH_CMD_RESULT, 4);
 }

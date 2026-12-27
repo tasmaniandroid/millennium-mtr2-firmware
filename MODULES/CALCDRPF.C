@@ -1,29 +1,18 @@
 /* CALCDRPF.C -- Call CDR pending flag arm, tone, answer established, status codes; call phase epilogue. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 2d, logical 6C14-7B30; 8 C function(s).
+ * 8 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "CALL.H"
-#include "CDR.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "AUXDEV.H"
 #include "CALCDRPF.H"
 #include "CALEV44.H"
@@ -41,10 +30,6 @@
 extern void cdr_call_record_build(uint32_t arg);
 extern void cdr_open_record_stage(void);
 extern void slot_disarm(uint8_t idx);
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void __di(void);
@@ -85,13 +70,13 @@ void call_phase_epilogue(void)
     case 0x10:
         lrec_clear();
         cardslot_clear_tsvalid_call();
-        task_signal(0x1e, 0x8000);
+        task_signal(TASK_UI_CALL_INPUT, 0x8000);
         break;
     case 3:
-        task_signal(0x1a, 0x8000);
+        task_signal(TASK_UI_CALL_EVENT, 0x8000);
         break;
     default:
-        task_signal(0x10, 0x8000);
+        task_signal(TASK_UI_CALL_SCREEN, 0x8000);
         break;
     }
 }
@@ -128,16 +113,16 @@ void call_tone(uint8_t ev)
                     cdr_open_record_stage();
                 }
                 call_state = 0x0d;
-                task_signal(0x1c, 4);
-                task_signal(0x1f, 0x10);
+                task_signal(TASK_CALL_UI_EVENTS, 4);
+                task_signal(TASK_RATE_MSG, 0x10);
             }
-            task_set_flags(0x18, 1, route_entry_pool.f.call_tone_timeout);
+            task_set_flags(TASK_CALL_TONE, 1, route_entry_pool.f.call_tone_timeout);
             call_tone_step = 6;
         }
         break;
     case 2:
         if (ev & 4) {
-            task_set_flags(0x18, 1, route_entry_pool.f.call_tone_timeout);
+            task_set_flags(TASK_CALL_TONE, 1, route_entry_pool.f.call_tone_timeout);
             call_tone_step = 3;
         }
         if (ev & 1) {
@@ -145,14 +130,14 @@ void call_tone(uint8_t ev)
                 periph_txq_put_char_alt2(0x2b);
                 call_tone_step = 5;
                 call_state = 0x0d;
-                task_signal(0x1f, 0x10);
+                task_signal(TASK_RATE_MSG, 0x10);
             } else {
                 call_tone_step = 4;
                 call_state = 0x0c;
             }
             if (!(*(volatile uint8_t *)(uintptr_t)(line_rec_cur_ptr.w + 2) & 0x80))
                 periph_txq_put_char_alt2(0x26);
-            task_set_flags(0x18, 1, route_entry_pool.f.call_tone_timeout);
+            task_set_flags(TASK_CALL_TONE, 1, route_entry_pool.f.call_tone_timeout);
         }
         break;
     default:
@@ -173,14 +158,14 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
     if (event_grp0.b.ctl_events & 2)
         call_phase_epilogue();
     if ((event_grp23.w & 8) && ev == 1)
-        task_clear_flags(0x18, 2);
+        task_clear_flags(TASK_CALL_TONE, 2);
     if ((event_grp23.w & 8) && ev == 0) {
         switch (call_tone_step) {
         case 0:
             break;
         case 1: case 2: case 3: case 4: case 5:
         case 6: case 7: case 8: case 9: case 10:
-            task_set_flags(0x18, 2, call_tone_step_arg_aad5);
+            task_set_flags(TASK_CALL_TONE, 2, call_tone_step_arg_aad5);
             break;
         default:
             error_report(0x53);
@@ -200,7 +185,7 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
     case 1:
         if ((event_grp23.w & 8) && ev == 2) {
             call_evcode_44_46_by_arg(2);
-            task_set_flags(0x18, 1, route_entry_pool.f.call_tone_timeout_b);
+            task_set_flags(TASK_CALL_TONE, 1, route_entry_pool.f.call_tone_timeout_b);
             call_tone_pending_flag = 1;
             call_tone_step = 8;
         }
@@ -224,11 +209,11 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                 tone_prev_count_c018 = 0;
                 tone_step_reserved_flag_c017 = 0;
                 slot_arm(0, 2, 1);
-                task_set_flags(0x18, 4, (int16_t)call_tone_step_hold_b * (int16_t)100);
+                task_set_flags(TASK_CALL_TONE, 4, (int16_t)call_tone_step_hold_b * (int16_t)100);
                 break;
             case 7:
                 if ((call_mode_9465 & 0xf) == 7) {
-                    task_set_flags(0x18, 4, 0x1c2);
+                    task_set_flags(TASK_CALL_TONE, 4, 0x1c2);
                     tone_step_reserved_flag_c017 = 0;
                 } else {
                     call_port40_bit0_set();
@@ -239,7 +224,7 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                     tone_prev_count_c018 = 0;
                     tone_step_reserved_flag_c017 = 0;
                     slot_arm(0, 2, 1);
-                    task_set_flags(0x18, 4, (int16_t)call_tone_step_hold_a * (int16_t)100);
+                    task_set_flags(TASK_CALL_TONE, 4, (int16_t)call_tone_step_hold_a * (int16_t)100);
                 }
                 break;
             }
@@ -267,7 +252,7 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                 pulse_interval_classify();
             if (event_grp0.b.ctl_events & 8) {
                 tone_pulse_seen_flag = 1;
-                task_set_flags(0x18, 4, 0x1f4);
+                task_set_flags(TASK_CALL_TONE, 4, 0x1f4);
             }
             if (call_tone_gap_count_a >= 2 || call_tone_gap_count_c >= 4) {
                 if (call_tone_gap_count_b != 0 || tick_elapsed(call_tone_gap_tick) > 500)
@@ -290,9 +275,9 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                     tone_gap_count_small = 0;
                     cdr_open_record_stage();
                     tmp = (uint32_t)call_tone_step_offset_f6 + dl_schedule_timer_arg.l;
-                    timer_slot_start(0x18, 0x20, 0x10, &tmp, 0, 0);
+                    timer_slot_start(TASK_CALL_TONE, 0x20, 0x10, &tmp, 0, 0);
                     if (tone_pulse_seen_flag)
-                        task_set_flags(0x18, 4, 1);
+                        task_set_flags(TASK_CALL_TONE, 4, 1);
                 }
                 break;
             case 2:
@@ -307,14 +292,14 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                     call_tone_step = 10;
                     if (call_mode_flags_9464 & 2) {
                         if (call_tone_step_delay_f7)
-                            task_set_flags(0x18, 3, (int16_t)call_tone_step_delay_f7 * (int16_t)100);
+                            task_set_flags(TASK_CALL_TONE, 3, (int16_t)call_tone_step_delay_f7 * (int16_t)100);
                         else
-                            task_set_flags(0x18, 3, 1);
+                            task_set_flags(TASK_CALL_TONE, 3, 1);
                     } else {
                         if (call_tone_step_delay_c8)
-                            task_set_flags(0x18, 3, (int16_t)call_tone_step_delay_c8 * (int16_t)100);
+                            task_set_flags(TASK_CALL_TONE, 3, (int16_t)call_tone_step_delay_c8 * (int16_t)100);
                         else
-                            task_set_flags(0x18, 3, 1);
+                            task_set_flags(TASK_CALL_TONE, 3, 1);
                     }
                 }
                 break;
@@ -339,7 +324,7 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                 pulse_interval_classify();
             if (event_grp0.b.ctl_events & 8) {
                 tone_pulse_seen_flag = 1;
-                task_set_flags(0x18, 4, 0x1f4);
+                task_set_flags(TASK_CALL_TONE, 4, 0x1f4);
             }
             if ((event_grp23.w & 8) && ev == 2) {
                 tone_gap_active_flag = 1;
@@ -349,9 +334,9 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                 tone_gap_count_small = 0;
                 cdr_open_record_stage();
                 tmp = (uint32_t)call_tone_step_offset_f6 + dl_schedule_timer_arg.l;
-                timer_slot_start(0x18, 0x20, 0x10, &tmp, 0, 0);
+                timer_slot_start(TASK_CALL_TONE, 0x20, 0x10, &tmp, 0, 0);
                 if (tone_pulse_seen_flag)
-                    task_set_flags(0x18, 4, 1);
+                    task_set_flags(TASK_CALL_TONE, 4, 1);
             }
             break;
         case 5:
@@ -366,14 +351,14 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                 call_tone_step = 10;
                 if (call_mode_flags_9464 & 2) {
                     if (call_tone_step_delay_f7)
-                        task_set_flags(0x18, 3, (int16_t)call_tone_step_delay_f7 * (int16_t)100);
+                        task_set_flags(TASK_CALL_TONE, 3, (int16_t)call_tone_step_delay_f7 * (int16_t)100);
                     else
-                        task_set_flags(0x18, 3, 1);
+                        task_set_flags(TASK_CALL_TONE, 3, 1);
                 } else {
                     if (call_tone_step_delay_f5)
-                        task_set_flags(0x18, 3, (int16_t)call_tone_step_delay_f5 * (int16_t)100);
+                        task_set_flags(TASK_CALL_TONE, 3, (int16_t)call_tone_step_delay_f5 * (int16_t)100);
                     else
-                        task_set_flags(0x18, 3, 1);
+                        task_set_flags(TASK_CALL_TONE, 3, 1);
                 }
             }
             break;
@@ -392,7 +377,7 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                 periph_txq_put_char_alt2(0x2d);
                 tone_prev_count_c018 = tone_gap_count_small;
                 tone_step_reserved_flag_c017 = 1;
-                task_set_flags(0x18, 1, 0xdc);
+                task_set_flags(TASK_CALL_TONE, 1, 0xdc);
             }
         }
         if (event_grp0.b.ctl_events & 1) {
@@ -409,7 +394,7 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
         if (event_grp0.b.ctl_events & 8) {
             el = tick_elapsed(tone_gap_start_tick_c024);
             if (el >= 0x4b && el <= 500 && tone_gap_ok_flag) {
-                task_set_flags(0x18, 4, 0x96);
+                task_set_flags(TASK_CALL_TONE, 4, 0x96);
                 if (tone_gap_active_flag)
                     periph_txq_put_char_alt2(0x27);
             } else {
@@ -422,12 +407,12 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                 case 4:
                     if (call_mode_flags_9464 & 2) {
                         if (call_tone_step_delay_f7)
-                            task_set_flags(0x18, 3, (int16_t)call_tone_step_delay_f7 * (int16_t)100);
+                            task_set_flags(TASK_CALL_TONE, 3, (int16_t)call_tone_step_delay_f7 * (int16_t)100);
                         else
                             ok = 1;
                     } else {
                         if (call_tone_step_delay_c8)
-                            task_set_flags(0x18, 3, (int16_t)call_tone_step_delay_c8 * (int16_t)100);
+                            task_set_flags(TASK_CALL_TONE, 3, (int16_t)call_tone_step_delay_c8 * (int16_t)100);
                         else
                             ok = 1;
                     }
@@ -437,12 +422,12 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
                 case 7:
                     if (call_mode_flags_9464 & 2) {
                         if (call_tone_step_delay_f7)
-                            task_set_flags(0x18, 3, (int16_t)call_tone_step_delay_f7 * (int16_t)100);
+                            task_set_flags(TASK_CALL_TONE, 3, (int16_t)call_tone_step_delay_f7 * (int16_t)100);
                         else
                             ok = 1;
                     } else {
                         if (call_tone_step_delay_f5)
-                            task_set_flags(0x18, 3, (int16_t)call_tone_step_delay_f5 * (int16_t)100);
+                            task_set_flags(TASK_CALL_TONE, 3, (int16_t)call_tone_step_delay_f5 * (int16_t)100);
                         else
                             ok = 1;
                     }
@@ -456,16 +441,16 @@ uint16_t call_tone_step_event_handler(uint16_t ev)
             }
         }
         if ((event_grp0.b.ctl_events & 4) || (event_grp23.w & 0x10) || ok == 1 || (event_grp23.w & 0x20)) {
-            timer_cancel(0x18, 0x20, 0xc000);
+            timer_cancel(TASK_CALL_TONE, 0x20, 0xc000);
             ok = 0;
-            task_clear_flags(0x18, 3);
-            task_clear_flags(0x18, 4);
+            task_clear_flags(TASK_CALL_TONE, 3);
+            task_clear_flags(TASK_CALL_TONE, 4);
             call_answer_estab_open();
         }
         break;
     case 8:
         if (event_grp0.b.ctl_events & 1) {
-            timer_cancel(0x18, 0x20, 0xc000);
+            timer_cancel(TASK_CALL_TONE, 0x20, 0xc000);
             call_tone_pending_flag = 0;
         }
         if (call_tone_pending_flag == 0 && (event_grp23.w & 8) && ev == 2)
@@ -514,16 +499,16 @@ void pulse_interval_classify(void)
                         tone_gap_count_small++;
                         call_tone_gap_count_a++;
                         call_tone_gap_tick = tick_get();
-                        task_set_flags(0x18, 4, 500);
+                        task_set_flags(TASK_CALL_TONE, 4, 500);
                     } else {
                         tone_start_tick_c022 = tick_get();
                     }
                 } else {
                     tone_start_tick_c022 = tick_get();
-                    task_set_flags(0x18, 4, 500);
+                    task_set_flags(TASK_CALL_TONE, 4, 500);
                 }
             } else if (tone_gap_elapsed_ticks >= 150 && tone_gap_elapsed_ticks <= 600) {
-                task_set_flags(0x18, 4, 500);
+                task_set_flags(TASK_CALL_TONE, 4, 500);
                 tone_gap_count_small = 0;
                 call_tone_gap_count_b++;
                 tone_pulse_seen_flag = 0;
@@ -531,7 +516,7 @@ void pulse_interval_classify(void)
                 tone_gap_count_b_u32++;
                 if ((int32_t)tone_gap_count_b_u32 >= 7) {
                     tone_gap_count_b_u32 = 0;
-                    task_set_flags(0x18, 4, 500);
+                    task_set_flags(TASK_CALL_TONE, 4, 500);
                 }
                 call_tone_gap_count_c++;
                 call_tone_gap_tick = tick_get();
@@ -559,19 +544,19 @@ void call_answer_estab_open(void)
     call_evcode_44_46_by_arg(2);
     periph_txq_put_char_alt2(0x26);
     periph_txq_put_char_alt2(0x2e);
-    task_set_flags(0x18, 1, route_entry_pool.f.call_tone_timeout_b);
+    task_set_flags(TASK_CALL_TONE, 1, route_entry_pool.f.call_tone_timeout_b);
     call_tone_pending_flag = 1;
     call_tone_step = 8;
-    task_signal(0x1c, 4);
+    task_signal(TASK_CALL_UI_EVENTS, 4);
     if (call_mode_busy_flag == 3) {
-        task_signal(9, 0x8000);
+        task_signal(TASK_CALL_STATE, 0x8000);
     } else if (dial_valid_flag_9476 == 3) {
-        task_signal(9, 0x8000);
+        task_signal(TASK_CALL_STATE, 0x8000);
     } else {
         call_state = 0x0d;
     }
     if (call_phase != 0x10)
-        task_signal(0x1f, 0x10);
+        task_signal(TASK_RATE_MSG, 0x10);
 }
 
 uint8_t call_status_code(void)

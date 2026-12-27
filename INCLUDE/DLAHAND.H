@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "NCC.H"
 
-int dla_handoff_check(uint16_t unused);
 uint16_t dla_handoff_try_complete(uint8_t code);
 uint16_t dla_handoff_try_idle_check(uint8_t mode);
 uint8_t ncc_pending_mask(uint8_t mask);

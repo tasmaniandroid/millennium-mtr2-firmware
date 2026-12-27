@@ -1,5 +1,5 @@
 /* RATTARIF.C -- Tariff table load/normalise/scan and amount-to-time accumulation.
- * Window 1b, logical 5742-6F00; 21 C function(s).
+ * 21 C function(s).
  */
 #include "TYPES.H"
 
@@ -12,29 +12,19 @@ extern uint8_t rate_time_limit_gate(uint32_t v);
 extern void read_b2a3_b2a4_pair_delay(uint8_t *);
 extern uint32_t str_translate_strtoul();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "PERIPH.H"
 #include "FARFETCH.H"
 #include "KTIME.H"
 #include "LRCSTATE.H"
@@ -42,18 +32,11 @@ extern uint32_t str_translate_strtoul();
 #include "RATTARIF.H"
 #include "UTLCONV.H"
 
-
-
-
+#include <STRING.H>   /* memcpy, memset: library calls */
 
 #define OUT (*(uint32_t *)out)
 
-
-
 /* ---- functions this module calls ---- */
-
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint8_t tariff_table_fsm_step(uint8_t arg);
@@ -750,12 +733,12 @@ void tariff_table_commit_locked(uint8_t op, void *dst)
 
 void tariff_table_init(void)
 {
-    memset((void *)0x97aa, 0, 0x13);
-    *(volatile uint16_t *)0x97aa = *(volatile uint16_t *)0x97da;
+    memset(tariff_blk1.tar6.tbl, 0, 0x13);
+    tariff_blk1.tar6.tbl[0].a = rate_elt_cur.f.rate_init_period;
     tariff_blk1.f.rate_adjust_word_a = rate_elt_cur.f.rate_init_charge;
     if (tariff_blk1.f.tariff_entry0_c != 0xffff)
-        *(volatile uint16_t *)0x97ae = *(volatile uint16_t *)0x97da;
-    *(volatile uint16_t *)0x97b6 = *(volatile uint16_t *)0x97de;
+        tariff_blk1.tar6.tbl[0].c = rate_elt_cur.f.rate_init_period;
+    tariff_blk1.tar6.tbl[2].a = rate_elt_cur.f.rate_addl_period;
     tariff_blk1.f.rate_adjust_word_c = rate_elt_cur.f.rate_addl_charge;
     tariff_blk1.f.tariff_sentinel_word = 0xffff;
 }

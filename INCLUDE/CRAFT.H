@@ -8,6 +8,4 @@
 #define CRAFT_SC_RES_PASS  0xA013u   /* signalled as 0x0100 to task 0x11 [inferred: smartcard check ok]   */
 #define CRAFT_SC_RES_FAIL  0xA014u   /* signalled as 0x0200 to task 0x11 [inferred: smartcard check failed] */
 
-
-
 #endif

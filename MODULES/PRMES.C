@@ -1,15 +1,13 @@
 /* PRMES.C -- Spanish prompt table plus table entry/range copy helpers.
- * Window 69, logical 5000-6FE5; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
 #include "PROMPT.H"
 #include "GLOBALS.H"
 
-
-
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 void table_entry_copy_20x20_b69(uint8_t *dst, uint16_t idx);

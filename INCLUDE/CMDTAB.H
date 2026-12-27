@@ -15,7 +15,7 @@ void cmd_cursor_state_update(void);
 uint16_t cmd_entry_call_handler_4(uint32_t a, uint8_t b, void *c);
 void cmd_entry_call_handler_8(void);
 void cardslot_idle_event_check(void);
-void cmd_entry_forward_56f7(void *a, uint16_t b);
+void cmd_entry_forward(void *a, uint16_t b);
 void cmd_finish_by_sel(void *arg1, uint16_t sel);
 void cmd_status_9fff_lrec_load(void *buf, uint16_t status);
 void cmd_table_reset(void);

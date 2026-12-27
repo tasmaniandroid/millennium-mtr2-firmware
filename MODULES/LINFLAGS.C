@@ -1,27 +1,16 @@
 /* LINFLAGS.C -- Line flags 011 and call mode 9465 select.
- * Window 63, logical 550D-57C7; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "PROMPT.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALCLTBL.H"
 #include "CALDIAL.H"
 #include "CALREC.H"
@@ -31,9 +20,6 @@
    their functions with the shape its ROM code was compiled against) */
 extern void call_route_finalize(void);
 extern uint8_t call_route_select_index(uint8_t k);
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t route_select_by_rate_mode(uint16_t v);
@@ -76,7 +62,7 @@ uint8_t call_mode_9465_select(void)
         switch (r3) {
         case 0:
             if (call_class_a.type == 0x2f)
-                call_class_a.type = call_mode_value_tbl[v_2f3e[tariff_mode & 0x0f]];
+                call_class_a.type = call_mode_value_tbl[tariff_call_mode_idx[tariff_mode & 0x0f]];
             if (tariff_mode == 5)
                 dial_class_variant = 1;
             if (tariff_mode == 6)

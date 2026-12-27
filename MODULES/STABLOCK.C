@@ -1,10 +1,10 @@
 /* STABLOCK.C -- Stats block rebuild/commit/flush, alarm LED update, counter add.
- * Window 33, logical 5000-5549; 9 C function(s).
+ * 9 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
 	.public	_stats_blk86a4_set_adj_sum
-	.public	_b33_clear_8f9f_50da
+	.public	_stats_blk_scratch_clear
 	.public	_stats_counter_add_by_index
 	.public	_stats_blk_accum_and_commit
 	.public	_stats_block_flush_if_dirty
@@ -15,37 +15,23 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCPROV.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "PERIPH.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "KTIME.H"
 #include "KUTIL.H"
 #include "PERTXQ.H"
 
-
-
-
-
-
+#include <STRING.H>   /* memcpy: library calls */
 
 struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 
@@ -53,14 +39,13 @@ struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 extern void *_memcpy();
 extern void *_memset();
 extern void event_flag_update(uint16_t a, uint8_t b, uint8_t c);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void task_signal(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
 void stats_report_block_rebuild(uint8_t *extra);
 void stats_blk86a4_set_adj_sum(uint8_t *p, uint8_t v);
 void stats_record_clear_and_seal(void);
-void b33_clear_8f9f_50da(void);
+void stats_blk_scratch_clear(void);
 void stats_block_commit_to_backup(void);
 void stats_blk_accum_and_commit(void);
 void stats_alarm_leds_update(void);
@@ -99,7 +84,7 @@ void stats_record_clear_and_seal(void)
     stats_record_block.f.sum8 = sum8_buf(&stats_record_block.f.tag, 0x47);
 }
 
-void b33_clear_8f9f_50da(void)
+void stats_blk_scratch_clear(void)
 {
     _memset(stats_blk_scratch, 0, 0x25);
 }
@@ -131,7 +116,7 @@ void stats_block_commit_to_backup(void)
     sched_unlock();
     stats_report_block_rebuild(&stats_block_tail_7b[3]);
     ncc_dla_state_flags.b.lo |= 4;
-    task_signal(8, 0x80);
+    task_signal(TASK_DLA, 0x80);
     prov_checksum_shadow.l = provision_table_checksum.ram_86b2.l;
     ncc_provision_flags = 0;
 }
@@ -189,7 +174,7 @@ void stats_counter_add_by_index(uint8_t i)
     stats_counter_tab[i]++;
     sched_unlock();
     if (stats_counter_total >= stats_counter_limit)
-        task_signal(0x1c, 8);
+        task_signal(TASK_CALL_UI_EVENTS, 8);
 }
 
 void stats_block_flush_if_dirty(uint16_t *p)

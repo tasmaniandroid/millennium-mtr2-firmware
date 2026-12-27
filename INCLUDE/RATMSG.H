@@ -8,7 +8,6 @@
 #include "CALL.H"
 
 void msgq_init_buf_set_cursor(uint8_t col);
-int rate_msg_display_handler_large(uint8_t unused_arg);
 void rate_msg_start(uint8_t flag);
 void rate_msg_stop(void);
 

@@ -1,23 +1,15 @@
 /* CRDCALL.C -- Card bus/power set, slot ctl bits, card call-slot callback, task signals.
- * Window 5a, logical 531E-605E; 29 C function(s).
+ * 29 C function(s).
  */
 
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
@@ -43,12 +35,7 @@ extern uint8_t card_event_post(struct card_slot *s, uint16_t ev);
 extern void card_t0_clear_rxlen_variant(struct card_ctx *c);
 extern void card_t1_timer_expiry_by_mode(struct card_ctx *p);
 
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
-
-
-
 
 #include "CPUZ180.H"
 #include "CRDCALL.H"
@@ -67,19 +54,13 @@ extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KI
 
 struct card_htab { card_handler_fn rx, err, tx, done, abort; };  /* the slot+0x12 engine table */
 
-
 #define SLOT_HANDLER_58D6 0x58d6
-
-
-
 
 struct q5a_cs {
     uint8_t id; uint8_t b1; uint8_t pad2[0x10]; uint16_t eng;    /* +0x12 engine table ptr */
     uint8_t pad14[0x276 - 0x14]; uint16_t cb276;
     uint8_t pad278[0x281 - 0x278]; uint8_t cnt281;
 };
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -118,8 +99,8 @@ void card_slot2_init(void);
 
 void card_bus_set(uint8_t idx)
 {
-    card_c0_shadow &= 0xf7;
-    out0(0xc0, card_c0_shadow);
+    port_c0_shadow &= 0xf7;
+    out0(0xc0, port_c0_shadow);
     card_bus_c1_shadow &= 0xfc;
     switch (idx) {
     case 0: default: card_bus_c1_shadow |= 0x00; break;
@@ -167,9 +148,9 @@ void card_call_slot_cb_274(struct card_slot *s)
     (*(void (**)(void))((uint8_t *)s + 0x274))();
 }
 
-void card_task_signal_23_evt4(void) { task_signal(0x23, 4); }
+void card_task_signal_23_evt4(void) { task_signal(TASK_CARD_SLOT1, 4); }
 
-void card_task_signal_25_evt4(void) { task_signal(0x25, 4); }
+void card_task_signal_25_evt4(void) { task_signal(TASK_CARD_SLOT2, 4); }
 
 void card_task_event_dispatch(struct card_ctx *c, uint8_t ev)
 {
@@ -228,14 +209,14 @@ void card_proto_h1(void)
     card_asci0_disable();
     card_bus_set(3);
     card_proto_handler_vector = (uint16_t)card_asci0_isr_dispatch;
-    task_signal(0x23, 2);
+    task_signal(TASK_CARD_SLOT1, 2);
 }
 
 void card_proto_h2(void)
 {
     card_asci0_disable();
-    task_or_flags4_locked(0x23, 4);
-    task_clear_flags4_locked(0x23, 0xd1);
+    task_or_flags4_locked(TASK_CARD_SLOT1, 4);
+    task_clear_flags4_locked(TASK_CARD_SLOT1, 0xd1);
     *(uint16_t *)(card_op_status_slot.f.card_slot2_buf_ptr + 0xa + 0x30) = 0;
     card_slot_start_scan_pend(1, 0);
 }
@@ -273,14 +254,14 @@ void card_reset_seq_h1(void)
     card_asci0_disable();
     card_bus_set(card_slot_select_index);
     card_proto_handler_vector = (uint16_t)card_asci0_isr_dispatch;
-    task_signal(0x25, 2);
+    task_signal(TASK_CARD_SLOT2, 2);
 }
 
 void card_reset_seq_h2(void)
 {
     card_asci0_disable();
-    task_or_flags4_locked(0x25, 4);
-    task_clear_flags4_locked(0x25, 0xd1);
+    task_or_flags4_locked(TASK_CARD_SLOT2, 4);
+    task_clear_flags4_locked(TASK_CARD_SLOT2, 0xd1);
     *(uint16_t *)(card_cur_slot.q5a_cs->eng + 0xa + 0x30) = 0;
     card_slot_start_scan_pend(2, 0);
 }
@@ -379,14 +360,14 @@ void card_slot_handler_finish(void)
                 cur_tcb_flags4_variant_zero(4);
             card_slot_ctl_ptr.p->cb276 = (uint16_t)(uintptr_t)card_slot_state_atr_run;
         }
-        task_clear_flags(task_event_handle_c00f, 1);
-        task_clear_flags(task_event_handle_c00f, 2);
+        task_clear_flags(cur_task_id, 1);
+        task_clear_flags(cur_task_id, 2);
     }
     if ((event_grp23.w & 0x10) || (event_grp0.b.ctl_events & 3)) {
         task_signal((*(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a)), 0x20);
         (*(void (*)(uint16_t))*(uint16_t *)((uint8_t *)card_slot_ctl_ptr.p + 0x278))(2);
-        task_clear_flags(task_event_handle_c00f, 1);
-        task_clear_flags(task_event_handle_c00f, 2);
+        task_clear_flags(cur_task_id, 1);
+        task_clear_flags(cur_task_id, 2);
     }
 }
 
@@ -412,15 +393,15 @@ void card_slot_state_atr_run(void)
             if (card_slot_not_busy((uint8_t *)card_slot_ctl_ptr.p))
                 card_slot_release(0x0a);
         }
-        task_clear_flags(task_event_handle_c00f, 1);
-        task_clear_flags(task_event_handle_c00f, 2);
+        task_clear_flags(cur_task_id, 1);
+        task_clear_flags(cur_task_id, 2);
     }
     if ((event_grp0.b.ctl_events & 2) || (event_grp23.w & 0x10)) {
         card_slot_release(0x0a);
         card_slot_ctl_ptr.p->b1 &= 0xfe;
         card_event_post(card_slot_ctl_ptr.p, 4);
-        task_clear_flags(task_event_handle_c00f, 1);
-        task_clear_flags(task_event_handle_c00f, 2);
+        task_clear_flags(cur_task_id, 1);
+        task_clear_flags(cur_task_id, 2);
     }
 }
 
@@ -439,8 +420,8 @@ void card_slot_finish_clear_busy(uint8_t *c)
     card_slot_release(*c);
     *(uint16_t *)(c + 0x276) = SLOT_HANDLER_58D6;
     c[1] &= 0xfe;
-    task_clear_flags(task_event_handle_c00f, 1);
-    task_clear_flags(task_event_handle_c00f, 2);
+    task_clear_flags(cur_task_id, 1);
+    task_clear_flags(cur_task_id, 2);
 }
 
 void card_slot_fin_reset_state(uint8_t *c)
@@ -449,8 +430,8 @@ void card_slot_fin_reset_state(uint8_t *c)
     *(uint16_t *)(c + 0x276) = SLOT_HANDLER_58D6;
     c[1] = 0;
     c[0x281] = 0;
-    task_clear_flags(task_event_handle_c00f, 1);
-    task_clear_flags(task_event_handle_c00f, 2);
+    task_clear_flags(cur_task_id, 1);
+    task_clear_flags(cur_task_id, 2);
 }
 
 uint16_t card_slot1_event_handler(uint16_t unused)
@@ -480,7 +461,7 @@ uint16_t card_slot1_event_handler(uint16_t unused)
         }
     } else if (event_grp23.w & 0x02) {
         if (card_slot_state_query(1) == 1) {
-            *(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a) = 0x23;
+            *(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a) = TASK_CARD_SLOT1;
             (*(void (*)(void))card_slot_ctl_ptr.p->cb276)();
         } else {
             for (;;) ;
@@ -508,7 +489,7 @@ uint16_t card_slot2_event_handler(uint16_t unused)
         }
     } else if (event_grp23.w & 0x02) {
         if (card_slot_state_query(2) == 1) {
-            *(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a) = 0x25;
+            *(uint8_t *)(card_slot_ctl_ptr.p->eng + 0xa + 0x1a) = TASK_CARD_SLOT2;
             (*(void (*)(void))card_slot_ctl_ptr.p->cb276)();
         } else {
             for (;;) ;
@@ -524,7 +505,7 @@ void card_slot2_init(void)
     card_cb_ctx.raw = 0;
     card_op_status_slot.f.card_slot2_vec_b = SLOT_HANDLER_58D6;
     card_op_status_slot.f.res0 = 1;
-    card_slot2_init_byte_23 = 0x23;
+    card_slot2_init_byte_23 = TASK_CARD_SLOT1;
     card_op_status_slot.f.state = 0;
     card_slot2_init_flag = 0;
     card_op_status_slot.f.card_slot2_buf_ptr = 0x8a09;
@@ -533,7 +514,7 @@ void card_slot2_init(void)
     card_slot_register(1, 0x56c5, 0x56e4, 4);
     card_slot_a.card_slot2_vec_b = SLOT_HANDLER_58D6;
     card_slot_a.res0 = 2;
-    card_slot2_init_byte_b = 0x25;
+    card_slot2_init_byte_b = TASK_CARD_SLOT2;
     card_slot_a.state = 0;
     card_slot2_init_byte_c = 0;
     card_slot_a.card_slot2_buf_ptr = 0x8a09;

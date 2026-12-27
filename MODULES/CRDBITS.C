@@ -1,5 +1,5 @@
 /* CRDBITS.C -- Card bit-level read/compare/write/scan routines.
- * Window 6c, logical 6FBC-7889; 14 C function(s).
+ * 14 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,87 +10,41 @@ extern uint8_t card_cmd_precheck(struct card_slot *s);
 extern uint8_t swipe_sensors_read_wrapper();
 extern void card_op_reply_clear_post(uint16_t a);
 extern void card_cursor_reset(void);
-extern void card_seek(uint16_t bit);
-extern void card_seek_alt2();
+extern void card_seek(uint16_t target);
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDTYPS.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "PROMPT.H"
 #include "GLOBALS.H"
-#include "Z180.H"
 
-
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #include "CPUZ180.H"
 #include "CARDIO.H"
 #include "CRDATR.H"
 #include "CRDBITS.H"
 #include "CRDCMD.H"
-#include "CRDT1.H"
 #include "KIPC.H"
 #include "SLE4406.H"
 /* prototypes from CRDREPLY.H, PERMSG.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void card_power_prepare(void);
 
-
-
-
-
-
-
-
-
-
-
-#include <STRING.H>
-
-
-
-
-
-
-
 #define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
 
-
-
 #define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
-
-
-
-
-
-
-
-
 
 #pragma pack(push, 1)
 
 struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
 
 #pragma pack(pop)
-
-
-
-
-#undef card_t1_send_r_block
 
 /* ---- functions this module calls ---- */
 
@@ -107,10 +61,10 @@ uint16_t card_write_cont_reply_status(void);
 uint16_t card_bit_scan_status_check(void);
 uint16_t card_bit_scan_rearm(void);
 uint16_t card_write_cont_arm_prog_timer(void);
-uint16_t card_read_verify_region(uint16_t addr, uint8_t count, uint16_t *out_count, uint8_t *buf);
-uint16_t card_write_region_start_b6c(uint16_t addr, uint8_t n, const uint8_t *data, uint8_t *reply_data);
+uint16_t card_read_verify(uint16_t addr, uint8_t count, uint16_t *out_count, uint8_t *buf);
+uint16_t card_write_region_start(uint16_t addr, uint8_t n, const uint8_t *data, uint8_t *reply_data);
 uint16_t card_counter_op(uint16_t addr, uint8_t n);
-uint8_t card_flag8_reset_state(uint16_t a, uint16_t flags);
+uint8_t card_op_done_cb(uint16_t a, uint16_t flags);
 uint16_t card_cmd_handler(uint8_t *msg, uint8_t *reply);
 
 #asm
@@ -162,7 +116,7 @@ uint16_t card_write_bits_run(uint8_t go)
         if (!(*card_wr_src_ptr & card_bit_mask_tbl[7 - (card_bit_pos & 7)])) {
             card_line_arm();
             card_op_pending = card_op_cont;
-            task_set_flags(0x22, 1, card_prog_ticks);
+            task_set_flags(TASK_PERIPH_CMD_RESULT, 1, card_prog_ticks);
             return SW_PENDING;
         }
         card_read_bit_to_buf(card_write_bit_index.w);
@@ -197,7 +151,7 @@ uint16_t card_bit_scan_zeros(uint8_t go)
         if (ReadSle4406CardPresentBit() != 0) {
             card_op_pending = 0x7281;
             card_line_arm();
-            task_set_flags(0x22, 1, card_prog_ticks);
+            task_set_flags(TASK_PERIPH_CMD_RESULT, 1, card_prog_ticks);
             return SW_PENDING;
         }
         if (++n >= 8)
@@ -241,7 +195,7 @@ uint16_t card_bit_scan_rearm(void)
     if (event_grp0.v.ctl_events & 1) {
         card_op_pending = 0x7242;
         card_line_arm();
-        task_set_flags(0x22, 1, card_prog_ticks);
+        task_set_flags(TASK_PERIPH_CMD_RESULT, 1, card_prog_ticks);
     }
     return SW_PENDING;
 }
@@ -252,22 +206,22 @@ uint16_t card_write_cont_arm_prog_timer(void)
         SetSle4406ClockLow();
         card_op_pending = (uint16_t)(uintptr_t)card_write_cont_reply_status;
         card_line_arm();
-        task_set_flags(0x22, 1, card_prog_ticks);
+        task_set_flags(TASK_PERIPH_CMD_RESULT, 1, card_prog_ticks);
     }
     return 0xff06;
 }
 
-uint16_t card_read_verify_region(uint16_t addr, uint8_t count, uint16_t *out_count, uint8_t *buf)
+uint16_t card_read_verify(uint16_t addr, uint8_t count, uint16_t *out_count, uint8_t *buf)
 {
     uint8_t tries = 2;
     card_reset();                                 /* 0x0cfd: reset/init the card to bit 0    */
     do {
-        card_seek_alt2(addr * 8);                      /* far_b6f_6948: advance the bit cursor         */
+        card_seek(addr * 8);                      /* far_b6f_6948: advance the bit cursor         */
         if (count > 0)
             card_read_bytes(count, buf);          /* read `count` bytes                           */
         else
             return SW_OK;
-        card_seek_alt2(addr * 8);
+        card_seek(addr * 8);
         if (card_compare_bytes(count, buf) != 0)  /* match -> done                                */
         {
             *out_count = count;
@@ -297,7 +251,7 @@ uint16_t card_counter_op(uint16_t addr, uint8_t n)
     return card_bit_scan_zeros(0);
 }
 
-uint8_t card_flag8_reset_state(uint16_t a, uint16_t flags)
+uint8_t card_op_done_cb(uint16_t a, uint16_t flags)
 {
     (void)a;
     if (flags & 8) {
@@ -328,7 +282,7 @@ uint16_t card_cmd_handler(uint8_t *msg, uint8_t *reply)
             if (*(uint16_t *)(msg + 3) != 5) return SW_WRONG_LEN;
             if (!card_cmd_precheck(card_op_status_slot.raw)) return SW_NO_LOCK;
             card_power_prepare();
-            return card_read_verify_region(swap_byte_pair(*(uint16_t *)&(msg + 5)[2]), msg[9], reply + 3, reply + 5);
+            return card_read_verify(swap_byte_pair(*(uint16_t *)&(msg + 5)[2]), msg[9], reply + 3, reply + 5);
         case 0xd5:
             if (*(uint16_t *)(msg + 3) != (uint8_t)(msg[9] + 4 + 2)) return SW_WRONG_LEN;
             if (!card_cmd_precheck(card_op_status_slot.raw)) return SW_NO_LOCK;
@@ -342,7 +296,7 @@ uint16_t card_cmd_handler(uint8_t *msg, uint8_t *reply)
             card_op_cont = (uint16_t)(uintptr_t)card_write_cont_reply_status;
             if ((sw = card_write_region_start_b6c(swap_byte_pair(*(uint16_t *)&(msg + 5)[2]), msg[9], msg + 10, reply + 5)) == SW_PENDING) {
                 card_set_rate_table_ptr(card_op_status_slot.raw, 2);
-                card_op_status_slot.f.op_cb.fn = (uint16_t (*)(struct card_slot *, uint8_t))card_flag8_reset_state;
+                card_op_status_slot.f.op_cb.fn = (uint16_t (*)(struct card_slot *, uint8_t))card_op_done_cb;
             }
             _asm(_HL = (msg + 9), "\tex\tde,hl", "\tld\tl,(ix+6)", "\tld\th,(ix+7)", "\tinc\thl", "\tinc\thl", "\tinc\thl", "\tld\ta,(de)", "\tld\te,a", "\tld\td,0", "\tld\t(hl),e", "\tinc\thl", "\tld\t(hl),d");
             return sw;
@@ -359,7 +313,7 @@ uint16_t card_cmd_handler(uint8_t *msg, uint8_t *reply)
             card_op_cont = (uint16_t)(uintptr_t)card_write_cont_arm_prog_timer;
             if ((sw = card_write_region_start_b6c(swap_byte_pair(*(uint16_t *)&(msg + 5)[2]), msg[9], msg + 10, reply + 5)) == SW_PENDING) {
                 card_set_rate_table_ptr(card_op_status_slot.raw, 4);
-                card_op_status_slot.f.op_cb.fn = (uint16_t (*)(struct card_slot *, uint8_t))card_flag8_reset_state;
+                card_op_status_slot.f.op_cb.fn = (uint16_t (*)(struct card_slot *, uint8_t))card_op_done_cb;
             }
             _asm(_HL = (msg + 9), "\tex\tde,hl", "\tld\tl,(ix+6)", "\tld\th,(ix+7)", "\tinc\thl", "\tinc\thl", "\tinc\thl", "\tld\ta,(de)", "\tld\te,a", "\tld\td,0", "\tld\t(hl),e", "\tinc\thl", "\tld\t(hl),d");
             return sw;
@@ -375,7 +329,7 @@ uint16_t card_cmd_handler(uint8_t *msg, uint8_t *reply)
             card_power_prepare();
             if ((sw = card_counter_op(swap_byte_pair(*(uint16_t *)&(msg + 5)[2]), msg[10])) == SW_PENDING) {
                 card_set_rate_table_ptr(card_op_status_slot.raw, 2);
-                card_op_status_slot.f.op_cb.fn = (uint16_t (*)(struct card_slot *, uint8_t))card_flag8_reset_state;
+                card_op_status_slot.f.op_cb.fn = (uint16_t (*)(struct card_slot *, uint8_t))card_op_done_cb;
             }
             return sw;
         default:

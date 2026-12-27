@@ -8,8 +8,6 @@
 #include "CARD.H"
 
 void card_call_slot_cb_274(struct card_slot *s);
-uint16_t card_slot1_event_handler(uint16_t unused);
-uint16_t card_slot2_event_handler(uint16_t unused);
 void card_slot2_init(void);
 struct card_slot *card_slot_claim_ctx(struct card_slot *s);
 void card_slot_fin_reset_state(uint8_t *c);

@@ -1,5 +1,5 @@
 /* HWPORTC3.C -- Port C3 bit control, card async session events, PRT1 start/reload, task block wait.
- * Window 4e, logical 731E-7580; 8 C function(s).
+ * 8 C function(s).
  */
 /* Z180 port numbers for the in0/out0 intrinsics */
 #asm
@@ -7,27 +7,17 @@ TCR	.equ	010h
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "PCHANST.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "PCHAN.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 #include "Z180.H"
-
-
-#include <STRING.H>
-
 
 #include "CPUZ180.H"
 #include "CMDTAB.H"
@@ -39,26 +29,6 @@ TCR	.equ	010h
    their functions with the shape its ROM code was compiled against) */
 extern void task_block(uint16_t);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_flags_mask_sig_wrap(uint16_t a);   /* hand asm, RESIDENT/KIPC.ASM */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void __ei_keep(void);
@@ -93,16 +63,16 @@ uint16_t card_async_sess_event_hdlr(uint16_t unused)
             crit_exit_keep_ix();
             card_async_event_flag = 1;
             portc3_clear_bit3();
-            task_set_flags_alt2(0x27, 2, card_async_timeout_d);
-            task_set_flags_alt2(0x27, 4, card_async_timeout_c);
+            task_set_flags_alt2(TASK_CARD_ASYNC_SESS, 2, card_async_timeout_d);
+            task_set_flags_alt2(TASK_CARD_ASYNC_SESS, 4, card_async_timeout_c);
         }
         if (event_grp0.b.ctl_events & 2) {
             portc3_set_bit3();
-            task_set_flags_alt2(0x27, 3, card_async_timeout_e);
+            task_set_flags_alt2(TASK_CARD_ASYNC_SESS, 3, card_async_timeout_e);
         }
         if (event_grp0.b.ctl_events & 4) {
             portc3_clear_bit3();
-            task_set_flags_alt2(0x27, 2, card_async_timeout_d);
+            task_set_flags_alt2(TASK_CARD_ASYNC_SESS, 2, card_async_timeout_d);
         }
         if (event_grp0.b.ctl_events & 8)
             portc3_release_signal_task();
@@ -134,7 +104,7 @@ void portc3_release_signal_task(void)
                 dtmf_sess_active_flag = 0;
             else
                 dtmf_sess_active_flag = 1;
-            task_flags_mask_sig_wrap(0x17);
+            task_flags_mask_sig_wrap(TASK_DTMF_EVENT);
         }
         portc3_release_seq();
     }
@@ -142,7 +112,7 @@ void portc3_release_signal_task(void)
 
 void portc3_release_seq(void)
 {
-    task_clear_flags_lo4_all(0x27);
+    task_clear_flags_lo4_all(TASK_CARD_ASYNC_SESS);
     portc3_set_bit3();
     prt1_stop();
     irq_disable();
@@ -158,11 +128,11 @@ void card_async_task27_notify(void)
         a = lrec_cur_id_if_source_is_1();
         if (line_cfg_b1_get(a) != 0 || call_credit_snapshot.l > 0 || (call_dial_flags_aab9 & 8)) {
             if (call_input_wait_flag == 1)
-                task_set_flags_alt(0x27, 1, card_task27_arg_b);
+                task_set_flags_alt(TASK_CARD_ASYNC_SESS, 1, card_task27_arg_b);
             else
-                task_set_flags_alt(0x27, 1, card_task27_arg_a);
+                task_set_flags_alt(TASK_CARD_ASYNC_SESS, 1, card_task27_arg_a);
             if (call_dial_flags_aab9 & 4)
-                task_block(0x17);
+                task_block(TASK_DTMF_EVENT);
         }
     }
 }

@@ -1,5 +1,5 @@
 /* SIODRV1.C -- ASCI1 UART driver: tx next byte, rx ISR byte, configure, open/write, rx ring put, reset state.
- * Window 00, logical 6F07-7AFA; 6 C function(s), 7 assembly routine(s).
+ * 6 C function(s), 7 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -13,42 +13,16 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "Z180.H"
-
-
-
-
-
-
-
-
 
 #include "CPUZ180.H"
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t dialstr_end_any(void);
@@ -67,7 +41,7 @@ extern void pchan_mgr_rx_chan_or_drop(uint32_t *h);
 
 extern void asci1_configure_alt2();
 extern void asci1_configure_alt(uint16_t a);
-uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern void task_evt_clear_locked_alt2(uint16_t m);
 extern void task_evt_clear_locked_alt();
 extern void task_signal(uint16_t task, uint16_t events);
@@ -138,7 +112,7 @@ void uart1_reset_state(uint8_t mode)
             uart1_install_idle_handlers();
         }
         dla_handoff_block_flag = 0;
-        task_evt_clear_locked_alt2(0x34);
+        task_evt_clear_locked_alt2(TASK_UART1);
         uart1_tx_busy = 0;
         tx_remaining = 0;
         tx_sent = 0;
@@ -189,9 +163,9 @@ uint8_t uart1_open(uint8_t mode, uint8_t *p6, uint8_t fmt, uint8_t *p4, uint8_t 
         event_log_post_alt2(0x0c, 8, 2, &lim);
         return 1;
     }
-    uart1_open_cfg_c1f8 = 0x34;
+    uart1_open_cfg_c1f8 = TASK_UART1;
     uart1_open_cfg_c1f9 = 4;
-    uart1_open_cfg_c1fb = 0x34;
+    uart1_open_cfg_c1fb = TASK_UART1;
     uart1_open_cfg_c1fc = 8;
     uart1_open_cfg_param = cfg;
     uart1_open_flag_c1ff = 1;
@@ -221,7 +195,7 @@ uint8_t reset_clear_pending(uint16_t param_1)
     dla_handoff_block_flag = 0;
     if (tx_ptr != 0)
         desc_pool_release(9, 0xc1ef);
-    task_evt_clear_locked_alt2(0x34);
+    task_evt_clear_locked_alt2(TASK_UART1);
     uart1_tx_busy = 0;
     tx_remaining = 0;
     tx_sent = 0;
@@ -308,7 +282,7 @@ void uart1_rx_ring_put(const uint8_t *src, uint8_t n, uint8_t status)
     }
 
     if (rx_wr.p == rx_rd.p) rx_full = 1;
-    if (!rx_signalled) { task_signal(0x34, 0x10); rx_signalled = 1; }
+    if (!rx_signalled) { task_signal(TASK_UART1, 0x10); rx_signalled = 1; }
 }
 
 int uart1_event_handler(int unused)
@@ -354,7 +328,7 @@ int uart1_event_handler(int unused)
         dla_handoff_block_flag = 0;
         if (tx_ptr != 0)
             desc_pool_release(9, &tx_ptr);
-        task_evt_clear_locked_alt(0x34);
+        task_evt_clear_locked_alt(TASK_UART1);
         uart1_tx_busy = 0;
         tx_remaining = 0;
         tx_sent = 0;

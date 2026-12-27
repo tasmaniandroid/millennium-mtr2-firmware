@@ -265,7 +265,7 @@ extern uint8_t call_display_toggle_flag;
 extern uint8_t call_charge_update_pending_flag;
 extern uint8_t track2_pack_lo_nibble;
 extern uint8_t track2_pack_hi_nibble[1];
-extern uint8_t task_event_handle_c00f;
+extern uint8_t cur_task_id;
 extern evgrp23_t event_grp23;
 extern evgrp0_t event_grp0;
 extern uint8_t pad_c009[2];
@@ -285,7 +285,7 @@ extern uint8_t port41_out_shadow;
 extern uint8_t eeprom_ctrl_shadow;
 extern uint8_t ctrl43_out_shadow;
 extern uint8_t port63_out_shadow;
-extern uint8_t card_c0_shadow;
+extern uint8_t port_c0_shadow;
 extern uint8_t card_bus_c1_shadow;
 extern uint8_t card_power_status_flags;
 extern uint8_t card_c3_shadow;
@@ -338,8 +338,7 @@ extern uint16_t pchan_b_rx_evt_flags_4;
 extern uint16_t pchan_b_rx_limit;
 extern uint16_t pchan_b_rx_evt_flags_2;
 extern uint16_t pchan_b_tx_evt_flags;
-extern uint8_t pad_b681[1];
-extern uint8_t b_data_timeout;
+extern uint16_t b_data_timeout;
 extern uint8_t pchan_b_rx_count_max_alt;
 extern uint8_t pchan_b_rx_count_max;
 extern uint16_t pchan_a_task_evt_flags_4;
@@ -366,18 +365,8 @@ extern uint8_t pad_b5bb[68];
 extern uint32_t trn_amount_a;
 extern uint8_t pad_b5b1[6];
 extern uint8_t desc_sweep_enable;
-extern uint8_t dl_settings_field_b590[0x20];
-extern uint8_t dl_settings_field_b570[0x20];
-extern uint8_t dl_misc_word_b56f;
-extern uint8_t dl_misc_pair_buf[2];
-extern uint8_t hook_count_limit_b56c;
-extern uint8_t dl_settings_field_b566[6];
-extern uint8_t dl_settings_field_b55f[7];
-extern uint8_t dl_misc_byte_b55e;
-extern uint8_t dl_misc_fields_buf[10];
-extern uint8_t dl_schedule_base_time[6];
-extern uint8_t dl_settings_byte_b54d;
-extern uint8_t pad_b549[4];
+extern struct dl_settings_blk dl_settings_block;
+extern uint8_t pad_b549[3];
 extern struct rent *audit_rec_cursor;
 extern uint32_t provision_table_value_b543;
 extern uint8_t timer_event_flags;
@@ -1150,6 +1139,7 @@ extern uint16_t stats_counter_tbl_a[3];
 extern uint16_t sram_magic_marker_b;
 
 #include "APDU.H"
+#include "CALL.H"
 #include "CALLBUFS.H"
 #include "CARDSEC.H"
 #include "CARDSLOT.H"
@@ -1159,7 +1149,6 @@ extern uint16_t sram_magic_marker_b;
 #include "COINUART.H"
 #include "DESCBLK.H"
 #include "DIALTYPE.H"
-#include "KERNEL.H"
 #include "NCCRECS.H"
 #include "PMSG.H"
 #include "RAMVIEWS.H"
@@ -1269,6 +1258,8 @@ uint32_t call_charge_work;                   /* 8f82: Batch1 roled singleton (na
 uint32_t call_credit_remaining;              /* 8f86: Batch1 roled singleton (naming-fidelity) */
 uint32_t call_charge_accum_a;                /* 8f8a */
 uint32_t call_charge_accum_b;                /* 8f8e */
+
+/* --- CN: coin hardware --- */
 uint8_t coin_link_ack_flag;                  /* 8f92 */
 uint8_t coin_task_flag;                      /* 8f93: 0x02 = coin task needs servicing */
 uint8_t pad_8f94[10];                        /* 8f94: unused RAM 8f94-8f9d */
@@ -1288,6 +1279,8 @@ uint8_t periph_status_bits;                  /* 8fc5: |=0x02 'D', |=0x40 'I', |=
 uint8_t periph_fault_debounced_bits;         /* 8fc6: debounced fault bits (see coin_fault_debounce) */
 uint8_t periph_fault_changed_bits;           /* 8fc7: bits that just changed state in the last status build */
 uint8_t periph_fault_debounce_cnt[8];        /* 8fc8: per-bit debounce counters */
+
+/* --- CN: coin hardware --- */
 struct coin_uart_soft_state_s coin_uart_soft_state; /* 8fd0: coin-uart soft state block (indexed by addr-0x8fd0) | views: coin_uart_soft_state_raw (uint8_t) */
 
 /* ===== 0x9000-0x9FFF  UI/menu, call/dialplan, card-swipe state, NCC queues ===== */
@@ -1450,7 +1443,7 @@ uint8_t line_relay_seq_state_912a;           /* 912a */
 uint8_t sess_reply_task;                     /* 912b: task id that receives the done/abort group-signal */
 uint8_t line_slot_arm_tick;                  /* 912c */
 
-/* --- MSG: UI messages and queue --- */
+/* --- HW: hardware and boot (ports, board, CPU setup) --- */
 uint16_t msg_table_base_ptr;                 /* 912d */
 int32_t msg_table_default_entry;             /* 912f */
 
@@ -1464,10 +1457,8 @@ uint8_t periph_ui_task14_busy;               /* 913b */
 uint8_t ui_msg_flags;                        /* 913c */
 uint8_t ui_msg_state;                        /* 913d */
 
-/* --- MSG: UI messages and queue --- */
+/* --- HW: hardware and boot (ports, board, CPU setup) --- */
 int32_t *msg_table_expand_ptr;               /* 913e */
-
-/* --- SPC: speech --- */
 union msg_table_out_ptr_u { uint16_t w; uint8_t *p; } msg_table_out_ptr; /* 9140: Batch2 roled, naming-fidelity */
 uint8_t speech_port40_latch_lo;              /* 9142: Batch2 roled, naming-fidelity */
 uint8_t speech_port40_latch_b;               /* 9143: Batch2 roled, naming-fidelity */
@@ -1574,8 +1565,6 @@ uint8_t periph_sm_state;                     /* 9295 */
 uint8_t periph_main_phase;                   /* 9296 */
 union pm_9297_u { uint16_t w; struct { uint8_t lo, hi; } b; } pm_9297; /* 9297 */
 uint16_t periph_main_value_u16;              /* 9299 */
-
-/* --- CAL: call engine (state, phase, route, charge) --- */
 uint8_t call_state_mode_flags;               /* 929b */
 uint8_t pad_929c[1];                         /* 929c: unused RAM 929c-929c */
 uint8_t periph_main_cmd_flags;               /* 929d */
@@ -1584,7 +1573,7 @@ uint8_t periph_txq_count;                    /* 92a1 */
 uint8_t pad_92a2[32];                        /* 92a2: unused RAM 92a2-92c1 */
 uint8_t ram_u8_92c2;                         /* 92c2 */
 
-/* --- CN: coin hardware --- */
+/* --- HW: hardware and boot (ports, board, CPU setup) --- */
 uint8_t ram_u8_92c3;                         /* 92c3 */
 uint8_t periph_txq_used_count;               /* 92c4 */
 uint8_t periph_txq_capacity;                 /* 92c5 */
@@ -1765,7 +1754,7 @@ uint8_t card_async_event_flag;               /* 9704 */
 uint8_t svc_fault_clear_due;                 /* 9705: zeroed when event 0x198 clears (meaning unknown) */
 uint8_t service_msg_code;                    /* 9706 */
 
-/* --- SVM: service mode UI --- */
+/* --- SVC: service handles --- */
 uint8_t service_msg_prev_code;               /* 9707 */
 uint8_t service_limited_flag;                /* 9708 */
 uint8_t terminal_status_phase;               /* 9709 */
@@ -1884,8 +1873,6 @@ union ncc_alarm_queue_view ncc_alarm_queue;  /* 9ae8 */
 union ncc_maint_queue_view ncc_maint_queue;  /* 9b00 */
 uint8_t ring_rec_index_image[0x18];          /* 9b18 */
 union table_ack_ring_view table_ack_ring;    /* 9b30: table-update-ack ring */
-
-/* --- RAT: rates and tariff --- */
 uint8_t ring_big_buf[0x3c9];                 /* 9b48 */
 uint8_t tariff_cmd_table_buf[0x198];         /* 9f11 */
 
@@ -2242,26 +2229,8 @@ uint32_t provision_table_value_b543;         /* b543 */
 
 /* --- PRV: provisioning --- */
 struct rent *audit_rec_cursor;               /* b547 */
-uint8_t pad_b549[4];                         /* b549: unused RAM b549-b54c */
-uint8_t dl_settings_byte_b54d;               /* b54d */
-
-/* --- NCC: NCC network link --- */
-uint8_t dl_schedule_base_time[6];            /* b54e */
-
-/* --- DLA: DLA hand-off --- */
-uint8_t dl_misc_fields_buf[10];              /* b554 */
-uint8_t dl_misc_byte_b55e;                   /* b55e */
-uint8_t dl_settings_field_b55f[7];           /* b55f */
-uint8_t dl_settings_field_b566[6];           /* b566 */
-
-/* --- HK: hook tables --- */
-uint8_t hook_count_limit_b56c;               /* b56c */
-
-/* --- DLA: DLA hand-off --- */
-uint8_t dl_misc_pair_buf[2];                 /* b56d */
-uint8_t dl_misc_word_b56f;                   /* b56f */
-uint8_t dl_settings_field_b570[0x20];        /* b570 */
-uint8_t dl_settings_field_b590[0x20];        /* b590 */
+uint8_t pad_b549[3];                         /* b549: unused RAM b549-b54b */
+struct dl_settings_blk dl_settings_block;    /* b54c: 100-byte download-settings record image (record type 0x5e, b54c..b5af): the former b54d..b590 stand-alone cells are its members */
 
 /* --- DSC: descriptor pool/vtables --- */
 uint8_t desc_sweep_enable;                   /* b5b0: bit 7 gates the sweep [inferred] */
@@ -2302,8 +2271,11 @@ uint16_t pchan_a_task_evt_flags_4;           /* b67c */
 /* --- PLK: protocol link layer (bank 4E) --- */
 uint8_t pchan_b_rx_count_max;                /* b67e */
 uint8_t pchan_b_rx_count_max_alt;            /* b67f */
-uint8_t b_data_timeout;                      /* b680: deadline constant used by pchan_b_open_request */
-uint8_t pad_b681[1];                         /* b681: unused RAM b681-b681 */
+
+/* --- PCH: protocol channels A/B --- */
+uint16_t b_data_timeout;                     /* b680: deadline constant (16-bit) pchan_b_open_request passes as the task flags word */
+
+/* --- PLK: protocol link layer (bank 4E) --- */
 uint16_t pchan_b_tx_evt_flags;               /* b682 */
 uint16_t pchan_b_rx_evt_flags_2;             /* b684 */
 uint16_t pchan_b_rx_limit;                   /* b686 */
@@ -2370,7 +2342,7 @@ uint8_t card_c3_shadow;                      /* b9f1: port 0xc3 shadow */
 /* --- CRD: smartcard (ASCI0, T=0/T=1, ATR, card ops) --- */
 uint8_t card_power_status_flags;             /* b9f2: card line output shadow (bit3 = RST/power line) | port 0xc2 shadow */
 uint8_t card_bus_c1_shadow;                  /* b9f3 */
-uint8_t card_c0_shadow;                      /* b9f4: port 0xc0 shadow */
+uint8_t port_c0_shadow;                      /* b9f4: port 0xc0 shadow */
 uint8_t port63_out_shadow;                   /* b9f5 */
 uint8_t ctrl43_out_shadow;                   /* b9f6: port 0x43 output shadow */
 uint8_t eeprom_ctrl_shadow;                  /* b9f7: port 0x42 control latch shadow | the 0x42 control-latch shadow */
@@ -2380,6 +2352,8 @@ uint8_t port41_out_shadow;                   /* b9f8: shadow of the shared port 
 uint16_t terminal_cond_msg_id;               /* b9f9: Batch2 roled, naming-fidelity */
 uint8_t craft_install_check_code;            /* b9fb */
 uint8_t event_error_count;                   /* b9fc: (event.c: error_count) */
+
+/* --- HW: hardware and boot (ports, board, CPU setup) --- */
 Tcb *cur_tcb;                                /* b9fd: the currently-running task's TCB */
 uint16_t ctx_stack_ptr;                      /* b9ff: saved context stack pointer (scheduler_loop, asm only) */
 uint8_t pad_ba01[8];                         /* ba01: unused RAM ba01-ba08 */
@@ -2396,7 +2370,7 @@ union timer_now_u { uint32_t l; int32_t sl; struct { uint16_t lo, hi; } w; struc
 uint8_t pad_c009[2];                         /* c009: unused RAM c009-c00a */
 evgrp0_t event_grp0;                         /* c00b: task event group of the current task: b.ctl_events = control events (bits 0..3), b.line_call_status_flags */
 evgrp23_t event_grp23;                       /* c00d: queue/aux event bits: b.queue_events, b.menu_event_flags */
-uint8_t task_event_handle_c00f;              /* c00f */
+uint8_t cur_task_id;                         /* c00f: id of the task the scheduler is running (stored beside cur_tcb; task-id ops read it as the current task) */
 
 /* --- SWP: card swipe --- */
 uint8_t track2_pack_hi_nibble[1];            /* c010 */
@@ -2548,7 +2522,7 @@ uint8_t ram_u8_c23f;                         /* c23f */
 uint8_t b4e_abort_pending_flag;              /* c240 */
 uint8_t pad_c241[2];                         /* c241: unused RAM c241-c242 */
 
-/* --- SVM: service mode UI --- */
+/* --- SVC: service handles --- */
 uint8_t all_clear_pending;                   /* c243: pending flag: the next function (bank_09:599e) tests it, posts * func_0x4930(0x63, 1, 0) and clears it. Role beyond that */
 uint16_t tariff_code_word;                   /* c244 */
 

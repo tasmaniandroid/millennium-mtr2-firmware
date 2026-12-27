@@ -1,4 +1,5 @@
 ; PERTXQ.ASI: error_report @ 24:6ba9 (346 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _ERROR_REPORT::
 	ld	hl,0fffdh
 	call	__fent
@@ -147,7 +148,7 @@ L2acc4:
 	push	hl
 	ld	hl,40h
 	push	hl
-	ld	hl,11h
+	ld	hl,TASK_MENU
 	push	hl
 	call	_context_push
 	pop	hl

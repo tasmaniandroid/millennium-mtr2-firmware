@@ -1,34 +1,18 @@
 /* CALMSG.C -- Call message display/entry advance/line build.
- * Window 54, logical 5AC4-62F1; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "PERIPH.H"
 
-
-#include <STRING.H>
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "AUXDEV.H"
 #include "CALCDRPF.H"
 #include "CALMSG.H"
@@ -39,14 +23,9 @@
    their functions with the shape its ROM code was compiled against) */
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
-
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t nibbles_unpack_count(const uint8_t *src, uint8_t *dst, uint8_t count, uint8_t start);
 extern void task_set_flags(uint8_t task, uint16_t val, uint16_t deadline);
 extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e, uint32_t *f);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
@@ -64,7 +43,7 @@ void call_msg_display_fsm(void)
     switch (call_msg_display_state) {
     case 0:
         if ((call_flags_a & 4) && call_state != 0x0b) {
-            task_set_flags(9, 1, call_task9_timeout_d);
+            task_set_flags(TASK_CALL_STATE, 1, call_task9_timeout_d);
             call_msg_display_state = 1;
             call_dial_restart_reset();
         } else {
@@ -74,7 +53,7 @@ void call_msg_display_fsm(void)
     case 1:
         if ((event_grp23.w & 0x8080) || (event_grp0.b.ctl_events & 1)) {
             alt_dial_end_clr_task_flags();
-            task_clear_flags(9, 1);
+            task_clear_flags(TASK_CALL_STATE, 1);
             if (ui_dial_flag0_test())
                 call_dial_stage_flags |= 4;
             memcpy((uint8_t *)&call_msg_digit_buf, dial_class_entry_copy, 0x34);
@@ -92,7 +71,7 @@ void call_msg_display_fsm(void)
                 } else {
                     call_msg_len_posted_latch = 1;
                     while (((uint8_t *)&call_msg_digit_buf)[i] != 0) i++;
-                    task_set_flags(9, 3, (uint16_t)((uint8_t)((i + 1) * 7)) * 2);
+                    task_set_flags(TASK_CALL_STATE, 3, (uint16_t)((uint8_t)((i + 1) * 7)) * 2);
                 }
             } else {
                 call_msg_entry_advance();
@@ -102,16 +81,16 @@ void call_msg_display_fsm(void)
     case 3:
         if (event_grp23.w & 0x8080) {
             alt_dial_end_clr_task_flags();
-            task_clear_flags(9, 1);
+            task_clear_flags(TASK_CALL_STATE, 1);
             if (dial_pack_state_9582 == 2 && (dial_class_flags_942c & 0x10))
-                task_set_flags(9, 2, call_task9_timeout_c);
+                task_set_flags(TASK_CALL_STATE, 2, call_task9_timeout_c);
             else
-                task_set_flags(9, 2, call_task9_timeout_b);
+                task_set_flags(TASK_CALL_STATE, 2, call_task9_timeout_b);
             call_msg_display_state = 4;
         } else if (event_grp0.b.ctl_events & 1) {
             if ((*(card_type_tbl.raw + (uint16_t)card_type_idx * 0x24 + 0x0b + 0x0a + call_msg_entry_idx) & 0xf0) >> 4)
                 alt_dial_end_clr_task_flags();
-            task_set_flags(9, 2, 1);
+            task_set_flags(TASK_CALL_STATE, 2, 1);
             call_msg_display_state = 4;
         }
         break;
@@ -146,14 +125,14 @@ void call_msg_entry_advance(void)
     if (call_state == 0x16) {
         if ((uint16_t)((*(card_type_tbl.raw + (uint16_t)card_type_idx * 0x24 + 0x0b + 0x0a + call_msg_entry_idx)) & 0xf0) >> 4)
             call_dial_restart_reset();
-        task_set_flags(9, 1, ((uint16_t)((*(card_type_tbl.raw + (uint16_t)card_type_idx * 0x24 + 0x0b + 0x0a + call_msg_entry_idx)) & 0xf0) >> 4) * 100);
+        task_set_flags(TASK_CALL_STATE, 1, ((uint16_t)((*(card_type_tbl.raw + (uint16_t)card_type_idx * 0x24 + 0x0b + 0x0a + call_msg_entry_idx)) & 0xf0) >> 4) * 100);
         return;
     }
     if ((call_state == 0x0b || call_state == 0x09) && !(ui_screen_id & 0x08)) {
-        task_clear_flags(9, 2);
-        task_set_flags(9, 1, ((uint16_t)((*(card_type_tbl.raw + (uint16_t)card_type_idx * 0x24 + 0x0b + 0x0a + call_msg_entry_idx)) & 0xf0) >> 4) * 100);
+        task_clear_flags(TASK_CALL_STATE, 2);
+        task_set_flags(TASK_CALL_STATE, 1, ((uint16_t)((*(card_type_tbl.raw + (uint16_t)card_type_idx * 0x24 + 0x0b + 0x0a + call_msg_entry_idx)) & 0xf0) >> 4) * 100);
     } else {
-        task_set_flags(9, 1, 1);
+        task_set_flags(TASK_CALL_STATE, 1, 1);
     }
     call_state = 0x16;
 }

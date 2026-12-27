@@ -12,7 +12,6 @@ void call_phase_update_by_event(uint8_t *p, uint8_t *q, uint8_t fl);
 void call_sub_state_demote_34_35(void);
 void call_sub_state_norm_group(void);
 uint8_t call_tariff_prime_remaining(uint8_t flag);
-uint16_t call_ui_events_disp_substate(void);
 uint8_t call_wait_event_retry_3x(void);
 void snapshot_save_or_restore(void);
 

@@ -1,61 +1,43 @@
 /* CMDTAB.C -- Command table reset/walk/dispatch, modem reg init all, line cfg.
- * Window 75, logical 59EE-6DF2; 43 C function(s).
+ * 43 C function(s).
  */
 #include "TYPES.H"
 
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
-#include "UI.H"
-#include "CALL.H"
-#include "CDR.H"
 
-
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BMPBUS.H"
 #include "APDTAB.H"
 #include "CMDTAB.H"
 #include "CRDATR.H"
-#include "SVMUI.H"
+#include "RTCCAL.H"
+#include "SVCMODE.H"
 #include "TRCRING.H"
-/* prototypes from KIPC.H, LRCSTATE.H, RTCCAL.H, TMRSLOT.H, which this module does not include (it declares one of
+
+#include <STRING.H>   /* memcmp, memcpy: library calls */
+
+/* prototypes from KIPC.H, LRCSTATE.H, TMRSLOT.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void cardslot_ack_or_clear(void *entry);
 extern void lrec_load_current(void *src16);
 extern void lrec_state_reset(uint8_t unused);
 
-
-
-
-
-
 #define CUR_W(off) (*(uint16_t *)((uint8_t *)cmd_cursor + (off)))
 
 #define ENT_W(idx, off) (*(uint16_t *)((uint8_t *)&cmd_table[idx] + (off)))
-
-
-
 
 /* ---- functions this module calls ---- */
 
 extern void cardslot_copy_result_on_ok(void *buf, uint16_t result);
 extern void event_log_post_alt2(uint8_t subsys, uint8_t code, uint8_t a, void *b);
 extern void event_log_post_alt(uint16_t a, uint16_t b, uint16_t c, uint16_t d);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void rtc_field_to_epoch_5(uint8_t *sel, uint32_t *out);
 extern void task_signal();
 extern void task_signal_grp();
 extern uint8_t timer_slot_start(uint8_t h, uint16_t task, uint16_t id, const uint16_t p, uint16_t t, uint32_t *a);
@@ -74,7 +56,7 @@ void cmd_queue_dispatch_entry(void);
 void cmd_finish_by_sel(void *arg1, uint16_t sel);
 void cmd_queue_finish_entry(void *entry);
 uint16_t cmd_entry_call_handler_4(uint32_t a, uint8_t b, void *c);
-void cmd_entry_forward_56f7(void *a, uint16_t b);
+void cmd_entry_forward(void *a, uint16_t b);
 void cmd_entry_call_handler_8(void);
 void cmd_clear_state_bit2(void);
 void cardslot_idle_event_check(void);
@@ -222,7 +204,7 @@ void cmd_table_step_by_mode(uint8_t mode)
         break;
     case 2:
         rtc_field_to_epoch_5(0xb639u, tmr6);                           /* build a timer record (arg 0xb639 is a ROM const) */
-        timer_slot_start(0x30, 0x80, 8, tmr6, 0, 0);         /* arm a task-0x30 timer, id 0x80, flags 8 [inferred roles] */
+        timer_slot_start(TASK_CARDSLOT, 0x80, 8, tmr6, 0, 0);         /* arm a task-0x30 timer, id 0x80, flags 8 [inferred roles] */
         break;
     default:
         event_log_post_alt2(0x0e, 2, 0, 0);                   /* bad mode */
@@ -391,7 +373,7 @@ uint16_t cmd_entry_call_handler_4(uint32_t a, uint8_t b, void *c)
     return r;
 }
 
-void cmd_entry_forward_56f7(void *a, uint16_t b) { cardslot_copy_result_on_ok(a, b); }
+void cmd_entry_forward(void *a, uint16_t b) { cardslot_copy_result_on_ok(a, b); }
 
 void cmd_entry_call_handler_8(void)
 {
@@ -527,7 +509,7 @@ void cmd_table_next_after_c(uint16_t code)
             cmd_busy_flags &= 0xEF;
             cmd_cursor = &cmd_table[0];
             if (cmd_table_mode == 9)
-                task_signal(0x11, 0x2000);
+                task_signal(TASK_MENU, 0x2000);
             if (cmd_cursor_state_flags & 8)
                 cmd_cursor_state_update();
         } else {
@@ -593,7 +575,7 @@ void cmd_table_next_after_e(uint16_t code)
     case 0xA00D: case 0xA00E: case 0xA00F: case 0xA010: case 0xA011: case 0xA012:
         if (cmd_table_mode == 9) {
             cmd_busy_flags &= 0xEF;
-            task_signal(0x11, 0x2000);
+            task_signal(TASK_MENU, 0x2000);
             cmd_cursor = &cmd_table[0];
         } else {
             do {
@@ -774,7 +756,7 @@ void cmd_cursor_update_wrapper(void) { cmd_state_update_cursor(); }
 void cmd_state_update_cursor(void)
 {
     if (cmd_table_mode == 9)
-        task_signal(0x11, 0x2000);
+        task_signal(TASK_MENU, 0x2000);
     if (cmd_cursor_state_flags & 8)
         cmd_cursor_state_update();
 }

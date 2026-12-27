@@ -21,7 +21,8 @@
 /* early declarations, highest address first (see above) */
 extern uint16_t sram_magic_marker_d;
 extern uint16_t sram_magic_marker_c;
-extern uint8_t pad_86e0[2];
+extern uint8_t pad_86e1[1];
+extern uint8_t ram_u8_86e0;
 extern struct provision_table provision_table_checksum;
 extern union stats_record_block_u stats_record_block;
 extern union ncc_terminal_id_u ncc_terminal_id;
@@ -80,14 +81,14 @@ extern uint8_t ram_u8_8023;
 extern uint8_t ram_u8_8022;
 extern uint8_t ram_u8_8021;
 extern uint8_t ram_u8_8020;
-extern uint8_t pad_8016[10];
-extern uint8_t dl_status_block[0x11];
+extern union dl_status_block_view dl_status_block;
 extern uint16_t dl_block_check;
 extern uint8_t port40_out_shadow;
 extern uint8_t pad_8000[2];
 
 #include "NCCFRAME.H"
 #include "NCCPROV.H"
+#include "RAMVIEWS.H"
 
 /* segment RAM8 (FW.LNK): this pragma must stay in effect to the end of the file */
 #pragma SEG(BSS,RAM8)
@@ -96,8 +97,7 @@ extern uint8_t pad_8000[2];
 uint8_t pad_8000[2];                         /* 8000: unused RAM 8000-8001 */
 uint8_t port40_out_shadow;                   /* 8002: shadow of output port 0x40 (hardware-ports.md) | output latches for 0x40 / 0x41 */
 uint16_t dl_block_check;                     /* 8003: dl status block, naming-fidelity */
-uint8_t dl_status_block[0x11];               /* 8005: dl status block, naming-fidelity */
-uint8_t pad_8016[10];                        /* 8016: unused RAM 8016-801f */
+union dl_status_block_view dl_status_block;  /* 8005: dl status block (0x1b B, 8005..801f: the fields dl_block_fill_status writes, checksummed into dl_block_check); .f typed members, .raw bytes */
 
 /* --- DLA: DLA hand-off --- */
 uint8_t ram_u8_8020;                         /* 8020 */
@@ -174,7 +174,10 @@ union ncc_l2_flags_u { uint16_t w; struct { uint8_t lo, ncc_l2_status; } b; } nc
 union ncc_terminal_id_u ncc_terminal_id;     /* 8657 */
 union stats_record_block_u stats_record_block; /* 865c */
 struct provision_table provision_table_checksum; /* 86a4: 0x3c block (b0 = sum8) */
-uint8_t pad_86e0[2];                         /* 86e0: unused RAM 86e0-86e1 */
+
+/* --- STB: stubs --- */
+uint8_t ram_u8_86e0;                         /* 86e0: byte cleared at boot (clear_86e0_stub, called from hw_init_clear_ram); below the canary words 86e2/86e4 */
+uint8_t pad_86e1[1];                         /* 86e1: unused RAM 86e1-86e1 */
 
 /* --- HW: hardware and boot (ports, board, CPU setup) --- */
 uint16_t sram_magic_marker_c;                /* 86e2 */

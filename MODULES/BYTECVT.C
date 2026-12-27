@@ -1,32 +1,19 @@
 /* BYTECVT.C -- BCD unpack to ASCII/digit bytes, Luhn check digit, digit count; heap free-and-clear; big/little-endian 2/3/4-byte <-> u32 conversions; u32 to packed BCD and BCD digit accumulate step.
- * Window 72, logical 6F9D-7A9C; 19 C function(s).
+ * 19 C function(s).
  */
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "NVSTORE.H"
 #include "GLOBALS.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BYTECVT.H"
 #include "SATINC.H"
 
-
-
-
 #include <STRING.H>
-
-
-
-#undef rhw_hdr
 
 /* ---- functions this module calls ---- */
 extern void free(void *);

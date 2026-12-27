@@ -1,39 +1,20 @@
 /* CRDSLOT.C -- Card slot scan/register/acquire/release/state query and buffer clear.
- * Window 5a, logical 5000-531D; 6 C function(s).
+ * 6 C function(s).
  */
 
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
 
-
-
-
-#include "CPUZ180.H"
 #include "CRDSLOT.H"
 
 struct card_htab { card_handler_fn rx, err, tx, done, abort; };  /* the slot+0x12 engine table */
-
-
-
-
 
 #define Q5A_TAB ((struct q5a_se *)&card_slot_table.raw)
 
@@ -42,8 +23,6 @@ struct q5a_cs {
     uint8_t pad14[0x276 - 0x14]; uint16_t cb276;
     uint8_t pad278[0x281 - 0x278]; uint8_t cnt281;
 };
-
-
 
 /* ---- functions this module calls ---- */
 

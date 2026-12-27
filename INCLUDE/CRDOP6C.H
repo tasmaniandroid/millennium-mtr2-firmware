@@ -7,10 +7,9 @@
 #include "TYPES.H"
 #include "CARD.H"
 
-uint8_t card_call_op_cb_27c_b_b6c(struct card_slot *s, uint16_t other);
 void card_op_reset_prog_ticks_1(void);
 void card_op_reset_bitpos(void);
 void card_op_reset_wrapper(void);
-void card_op_poll(void);
+void card_op_complete(void);
 
 #endif

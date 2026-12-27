@@ -1,33 +1,15 @@
 /* STBRET03.C -- Bank-03 return-value stub functions (ret / ret0).
- * Window 03, logical 6009-6025; 3 C function(s).
+ * 3 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
-#include "STBRET03.H"
 
-
-
-
-
-
-
-
-
-
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 /* ---- functions this module calls ---- */
 

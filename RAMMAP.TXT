@@ -4,7 +4,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
 /* ===== 0x8000-0x8FFF  low RAM: boot/NCC L2, kernel vars, card/APDU session ===== */
   8002  port40_out_shadow                    uint8_t                HWBTSTAT
   8003  dl_block_check                       uint16_t               HKSTATE
-  8005  dl_status_block                      uint8_t[0x11]          HKSTATE
+  8005  dl_status_block                      union dl_status_block_view HKSTATE
   8020  ram_u8_8020                          uint8_t                DLAHAND
   8021  ram_u8_8021                          uint8_t                DLAHAND
   8022  ram_u8_8022                          uint8_t                DLAHAND
@@ -59,6 +59,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   8657  ncc_terminal_id                      union ncc_terminal_id_u NCCL2
   865C  stats_record_block                   union stats_record_block_u HWBOOT
   86A4  provision_table_checksum             struct provision_table HWBOOT
+  86E0  ram_u8_86e0                          uint8_t                STBCL86E
   86E2  sram_magic_marker_c                  uint16_t               HWBOOT
   86E4  sram_magic_marker_d                  uint16_t               HWBOOT
   8766  sram_magic_marker_b                  uint16_t               HWBOOT
@@ -91,9 +92,9 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   8967  card_wr_src_ptr                      uint8_t                CRDBITS
   8969  card_bit_end                         uint16_t               CRDBITS
   896B  card_bit_pos                         uint16_t               CRDBITS
-  896D  card_op_reply_buf                    uint8_t                CRDREQ
+  896D  card_op_reply_buf                    uint8_t                CRDMODE
   896F  card_op_cont                         uint16_t               CRDBITS
-  8971  card_op_pending                      uint16_t               CRDREQ
+  8971  card_op_pending                      uint16_t               CRDMODE
   8973  card_slot_select_index               uint8_t                HWBRDINI
   8A07  card_proto_handler_vector            uint16_t               CRDCALL
   8A13  card_cb_ctx                          union card_cb_ctx_view CRDCALL
@@ -123,8 +124,8 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   8F86  call_credit_remaining                uint32_t               UIMODE
   8F8A  call_charge_accum_a                  uint32_t               CALEVDSP
   8F8E  call_charge_accum_b                  uint32_t               RATTARIF
-  8F92  coin_link_ack_flag                   uint8_t                HWBRDRET
-  8F93  coin_task_flag                       uint8_t                HWBRDRET
+  8F92  coin_link_ack_flag                   uint8_t                CNUART16
+  8F93  coin_task_flag                       uint8_t                CNUART16
   8F9E  periph_escrow_retry_count            uint8_t                PERLINK
   8F9F  stats_blk_scratch                    uint8_t[1]             STABLOCK
   8FA0  charge_delta                         int16_t                UIMODE
@@ -135,7 +136,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   8FC6  periph_fault_debounced_bits          uint8_t                PERLINK
   8FC7  periph_fault_changed_bits            uint8_t                PERLINK
   8FC8  periph_fault_debounce_cnt            uint8_t[8]             PERLINK
-  8FD0  coin_uart_soft_state                 struct coin_uart_soft_state_s HWBRDRET
+  8FD0  coin_uart_soft_state                 struct coin_uart_soft_state_s CNUART16
 
 /* ===== 0x9000-0x9FFF  UI/menu, call/dialplan, card-swipe state, NCC queues ===== */
   9000  ram_u8_9000                          uint8_t[]              PCHOPTHK
@@ -143,7 +144,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   9028  periph_link_phase                    uint8_t                UIMODE
   9029  periph_cmd_substep                   uint8_t                PERLINK
   902A  startup_state_flags                  uint8_t                HKSTATE
-  902B  timer_now_adjust                     union l_902b_u { uint32_t l; int32_t sl; struct { uint8_t b0, b1, b2, b3; } b; } PERMAIN
+  902B  timer_now_adjust                     union l_902b_u { uint32_t l; int32_t sl; struct { uint8_t b0, b1, b2, b3; } b; } HKSTATE
   902F  pm_902f                              union pm_902f_u { uint16_t w; struct { uint8_t lo, hi; } b; } HKSTATE
   9031  menu_flags                           uint8_t                CRFMENU
   9032  menu_group_mode                      uint8_t                CRFMENU
@@ -178,7 +179,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   9071  config_sel_mask_lo                   uint8_t                CFGSEL
   9072  config_sel_index                     uint8_t                CFGSEL
   9073  craft_op_answer_flags                union craft_op_answer_flags_u { uint16_t w; struct { uint8_t lo, craft_op_status_flags; } b; } HWBOOT
-  9075  craft_install_param                  union craft_install_param_u { uint16_t w; struct { uint8_t lo, hi; } b; } CFGLOAD
+  9075  craft_install_param                  union craft_install_param_u { uint16_t w; struct { uint8_t lo, hi; } b; } CFGDEF
   9077  craft_vfd_brightness_level           uint8_t                CRFOPS
   9078  craft_op_step                        uint8_t                CRFMENU
   9079  cmd_table_mode                       uint8_t                HWBOOT
@@ -247,8 +248,8 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   912A  line_relay_seq_state_912a            uint8_t                LINCTL
   912B  sess_reply_task                      uint8_t                DTMSESS
   912C  line_slot_arm_tick                   uint8_t                LINCTL
-  912D  msg_table_base_ptr                   uint16_t               MSGREQ
-  912F  msg_table_default_entry              int32_t                MSGREQ
+  912D  msg_table_base_ptr                   uint16_t               HWP40B3
+  912F  msg_table_default_entry              int32_t                HWP40B3
   9133  ui_state2_step_counter               uint8_t                UISTATE
   9134  ui_msg_word_current                  uint16_t               UISLOT
   9136  ui_msg_table_select                  uint16_t               UISLOT
@@ -257,10 +258,10 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   913B  periph_ui_task14_busy                uint8_t                UISLOT
   913C  ui_msg_flags                         uint8_t                UISLOT
   913D  ui_msg_state                         uint8_t                UISTATE
-  913E  msg_table_expand_ptr                 int32_t                MSGREQ
-  9140  msg_table_out_ptr                    union msg_table_out_ptr_u { uint16_t w; uint8_t *p; } SPCSTRB
-  9142  speech_port40_latch_lo               uint8_t                SPCSTRB
-  9143  speech_port40_latch_b                uint8_t                SPCSTRB
+  913E  msg_table_expand_ptr                 int32_t                HWP40B3
+  9140  msg_table_out_ptr                    union msg_table_out_ptr_u { uint16_t w; uint8_t *p; } HWP40B3
+  9142  speech_port40_latch_lo               uint8_t                HWP40B3
+  9143  speech_port40_latch_b                uint8_t                HWP40B3
   9162  aux_dev_vote_bit2_clear              uint8_t                AUXDEV
   9163  aux_dev_vote_samples                 uint8_t                AUXDEV
   9164  dtmf_poll_a_pending                  uint8_t                DTMPOLL
@@ -341,20 +342,20 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   9297  pm_9297                              union pm_9297_u { uint16_t w; struct { uint8_t lo, hi; } b; } HWBTSTAT
   9299  periph_main_value_u16                uint16_t               PERMAIN
   929B  call_state_mode_flags                uint8_t                PERMAIN
-  929D  periph_main_cmd_flags                uint8_t                CNUINIT
-  929E  call_input_ringbuf                   uint8_t[3]             CNUINIT
-  92A1  periph_txq_count                     uint8_t                CNUINIT
-  92C2  ram_u8_92c2                          uint8_t                CNUINIT
-  92C3  ram_u8_92c3                          uint8_t                CNUINIT
-  92C4  periph_txq_used_count                uint8_t                CNUINIT
-  92C5  periph_txq_capacity                  uint8_t                CNUINIT
-  9366  ram_u8_9366                          uint8_t                CNUINIT
-  9368  periph_txq_empty_flag                uint8_t                CNUINIT
-  9369  call_input_pending_cnt               uint8_t                CNUINIT
-  936C  ram_u8_936c                          uint8_t                CNUINIT
-  936D  ram_u8_936d                          uint8_t                CNUINIT
-  936F  ram_u8_936f                          uint8_t                CNUINIT
-  9370  ram_u8_9370                          uint8_t                CNUINIT
+  929D  periph_main_cmd_flags                uint8_t                HWBRDINI
+  929E  call_input_ringbuf                   uint8_t[3]             HWBRDINI
+  92A1  periph_txq_count                     uint8_t                HWBRDINI
+  92C2  ram_u8_92c2                          uint8_t                HWBRDINI
+  92C3  ram_u8_92c3                          uint8_t                HWBRDINI
+  92C4  periph_txq_used_count                uint8_t                HWBRDINI
+  92C5  periph_txq_capacity                  uint8_t                HWBRDINI
+  9366  ram_u8_9366                          uint8_t                HWBRDINI
+  9368  periph_txq_empty_flag                uint8_t                HWBRDINI
+  9369  call_input_pending_cnt               uint8_t                HWBRDINI
+  936C  ram_u8_936c                          uint8_t                HWBRDINI
+  936D  ram_u8_936d                          uint8_t                HWBRDINI
+  936F  ram_u8_936f                          uint8_t                HWBRDINI
+  9370  ram_u8_9370                          uint8_t                HWBRDINI
   9371  dial_class_entry_buf                 uint8_t[0x34]          CRFCOANS
   93A5  dial_class_resolved_flag             uint8_t                UIEVT
   93A6  call_msg_len_posted_latch            uint8_t                LINCTL
@@ -475,9 +476,9 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   9703  line_current_loss_tick_count         uint8_t                HWBTSTAT
   9704  card_async_event_flag                uint8_t                HWPORTC3
   9705  svc_fault_clear_due                  uint8_t                HWBOOT
-  9706  service_msg_code                     uint8_t                SVMUI
-  9707  service_msg_prev_code                uint8_t                SVMUI
-  9708  service_limited_flag                 uint8_t                SVMUI
+  9706  service_msg_code                     uint8_t                SVCMODE
+  9707  service_msg_prev_code                uint8_t                SVCMODE
+  9708  service_limited_flag                 uint8_t                SVCMODE
   9709  terminal_status_phase                uint8_t                HWBTSTAT
   970A  boot_stage_flags                     uint8_t                HKSTATE
   970B  ncc_busy_flag_970b                   uint8_t                HKSTATE
@@ -518,7 +519,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   983C  cdr_pending_flags_983c               uint8_t                HWBTSTAT
   983D  craft_session_active                 uint8_t                HWBOOT
   983E  config_sel_changed_flag              uint8_t                CFGSEL
-  983F  config_sel_msg_current               uint8_t                CFGLOAD
+  983F  config_sel_msg_current               uint8_t                CFGDEF
   9840  dla_handoff_flags                    uint8_t                HWBTSTAT
   9841  craft_status_bytes                   union craft_status_bytes_u TMRSLOT
   9849  timer_hw_input_sense_level           uint8_t                TMRSLOT
@@ -535,7 +536,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   9858  ncc_dla_state_flags                  union ncc_dla_state_flags_u { uint16_t w; struct { uint8_t lo, craft_call_mode_flags; } b; uint8_t term_aux_a; } TMRSLOT
   985A  call_phase                           uint8_t                UIMODE
   985B  ui_mode_phase_request                uint8_t                HWBOOT
-  985C  call_mode_flags_985c                 uint8_t                SVMUI
+  985C  call_mode_flags_985c                 uint8_t                SVCMODE
   985D  table_entry_scratch_20               uint8_t[0x14]          OPCBUF
   9871  ncc_provision_flags                  uint8_t                HWBOOT
   9872  prov_checksum_shadow                 union ram_9872_u { uint32_t l; struct { uint16_t lo, hi; } w; } HWBOOT
@@ -546,7 +547,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   987A  craft_install_clear_987a             uint16_t               CRFOPS
   987C  ncc_rec_tab_b_cursor                 uint8_t                PRVTAB
   987D  call_input_flag_987d                 uint8_t                UIMODE
-  987E  call_input_mode                      uint8_t                SVMUI
+  987E  call_input_mode                      uint8_t                SVCMODE
   987F  cardslot_time_rounded                int32_t                CDRREC
   9883  call_card_digits_snapshot            uint8_t[0xb]           CALPHNRM
   988E  cdr_record_snapshot                  uint8_t[2]             CALPHNRM
@@ -563,7 +564,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   9B00  ncc_maint_queue                      union ncc_maint_queue_view HWBOOT
   9B18  ring_rec_index_image                 uint8_t[0x18]          PRVTAB
   9B30  table_ack_ring                       union table_ack_ring_view NCCSESS
-  9B48  ring_big_buf                         uint8_t[0x3c9]         PRVTAB
+  9B48  ring_big_buf                         uint8_t[0x3c9]         EVTFLAG
   9F11  tariff_cmd_table_buf                 uint8_t[0x198]         RATTARIF
 
 /* ===== 0xA000-0xAFFF  rate/config tables, ledger, line records ===== */
@@ -605,14 +606,14 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   A877  dial_prefix_c_packed                 uint8_t[4]             PRVTAB
   A887  ui_msg_0f_timeout                    uint16_t               UIEVT
   A889  ui_secondary_slot_timeout            uint16_t               UIDISP
-  A88B  ui_menu_timeout_ticks                uint16_t               SVMUI
+  A88B  ui_menu_timeout_ticks                uint16_t               SVCMODE
   A88D  ui_slot_task_arg_a88d                uint16_t               UIDISP
   A88F  ui_task14_arg_a88f                   uint16_t               UISLOT
   A891  ui_menu_timeout_b_ticks              uint16_t               CRFMENU
   A893  call_setup_timeout                   uint16_t               CALEVENT
   A895  aux_dev_threshold_a_cfg              uint16_t               AUXDEV
   A899  ui_input_timeout_ticks               uint16_t               UIEVT
-  A89B  service_msg_language_timeout         uint16_t               SVMUI
+  A89B  service_msg_language_timeout         uint16_t               SVCMODE
   A89D  ui_task_flags_arg                    uint16_t               UISTATE
   A89F  ui_call_screen_task_flags_a          uint16_t               UICLMAIN
   A8A1  ui_tick_step_limit                   uint8_t                UISTATE
@@ -667,7 +668,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   AAD6  call_dispatch_timer_ticks_a          uint16_t               CALSTATE
   AAD8  call_dispatch_timer_ticks_b          uint16_t               CALSTATE
   AADA  ncc_tx_gate_enable_cfg               uint8_t                NCCSESS
-  AADB  line_call_step_retry_limit           uint8_t                SVMUI
+  AADB  line_call_step_retry_limit           uint8_t                SVCMODE
   AADC  dial_flag_interval_cfg               uint8_t                LINDIAL
   AADD  ncc_call_event_limit_a               uint8_t                DLAHAND
   AADE  ncc_call_event_limit_b               uint8_t                DLAHAND
@@ -760,17 +761,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   B542  timer_event_flags                    uint8_t                TMRSLOT
   B543  provision_table_value_b543           uint32_t               NCCSESS
   B547  audit_rec_cursor                     struct rent            PRVTAB
-  B54D  dl_settings_byte_b54d                uint8_t                NCCSESS
-  B54E  dl_schedule_base_time                uint8_t[]              NCCSESS
-  B554  dl_misc_fields_buf                   uint8_t[]              DLAHAND
-  B55E  dl_misc_byte_b55e                    uint8_t                DLAHAND
-  B55F  dl_settings_field_b55f               uint8_t[7]             DLAHAND
-  B566  dl_settings_field_b566               uint8_t[6]             NCCSESS
-  B56C  hook_count_limit_b56c                uint8_t                HKSTATE
-  B56D  dl_misc_pair_buf                     uint8_t[]              DLAHAND
-  B56F  dl_misc_word_b56f                    uint8_t                DLAHAND
-  B570  dl_settings_field_b570               uint8_t[0x20]          DLAHAND
-  B590  dl_settings_field_b590               uint8_t[0x20]          DLAHAND
+  B54C  dl_settings_block                    struct dl_settings_blk HKSTATE
   B5B0  desc_sweep_enable                    uint8_t                DSCPOOL
   B5B7  trn_amount_a                         uint32_t               CDRSUM
   B5FF  stat_counter_tab                     uint16_t[0xe]          TRCRING
@@ -794,7 +785,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   B67C  pchan_a_task_evt_flags_4             uint16_t               PCHASESS
   B67E  pchan_b_rx_count_max                 uint8_t                PLKFRAME
   B67F  pchan_b_rx_count_max_alt             uint8_t                PLKFRAME
-  B680  b_data_timeout                       uint8_t                -
+  B680  b_data_timeout                       uint16_t               PCHBMAIN
   B682  pchan_b_tx_evt_flags                 uint16_t               PLKFRAME
   B684  pchan_b_rx_evt_flags_2               uint16_t               PLKFRAME
   B686  pchan_b_rx_limit                     uint16_t               PLKFRAME
@@ -838,7 +829,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   B9F1  card_c3_shadow                       uint8_t                HWBRDINI
   B9F2  card_power_status_flags              uint8_t                HWBRDINI
   B9F3  card_bus_c1_shadow                   uint8_t                CRDCALL
-  B9F4  card_c0_shadow                       uint8_t                HWBRDINI
+  B9F4  port_c0_shadow                       uint8_t                HWBRDINI
   B9F5  port63_out_shadow                    uint8_t                HWBRDINI
   B9F6  ctrl43_out_shadow                    uint8_t                PRVTAB
   B9F7  eeprom_ctrl_shadow                   uint8_t                PRVTAB
@@ -846,10 +837,10 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   B9F9  terminal_cond_msg_id                 uint16_t               HKSTATE
   B9FB  craft_install_check_code             uint8_t                CRFMENU
   B9FC  event_error_count                    uint8_t                ERRCTR
-  B9FD  cur_tcb                              Tcb                    -
+  B9FD  cur_tcb                              Tcb                    HWBTSTAT
   B9FF  ctx_stack_ptr                        uint16_t               -
   BA09  timer_table_base                     uint8_t[]              TMRSLOT
-  BAEA  task_table                           Tcb[0x36]              -
+  BAEA  task_table                           Tcb[0x36]              TMRSLOT
   BFFA  rtc_epoch_convert_status             uint8_t                TMRSLOT
   BFFB  rtc_date_time_bytes                  union rtc_date_time_bytes_u TMRSLOT
 
@@ -858,7 +849,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   C005  timer_now                            union timer_now_u { uint32_t l; int32_t sl; struct { uint16_t lo, hi; } w; struct { uint8_t b0, b1, b2, b3; } b; uint8_t raw[4]; } TMRSLOT
   C00B  event_grp0                           evgrp0_t               PRVTAB
   C00D  event_grp23                          evgrp23_t              SIODRV1
-  C00F  task_event_handle_c00f               uint8_t                LINCTL
+  C00F  cur_task_id                          uint8_t                LINCTL
   C010  track2_pack_hi_nibble                uint8_t[1]             SWPTRK2
   C011  track2_pack_lo_nibble                uint8_t                SWPTRK2
   C012  call_charge_update_pending_flag      uint8_t                CALSTATE
@@ -965,7 +956,7 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
   C23E  ram_u8_c23e                          uint8_t                -
   C23F  ram_u8_c23f                          uint8_t                -
   C240  b4e_abort_pending_flag               uint8_t                PLKSIG29
-  C243  all_clear_pending                    uint8_t                SVMUI
+  C243  all_clear_pending                    uint8_t                SVCMODE
   C244  tariff_code_word                     uint16_t               RATTARIF
   C246  periph_retry_loop_count              uint8_t                PERLINK
   C247  call_charge_adjust_u32               uint32_t               CALPHNRM
@@ -1080,11 +1071,3 @@ RAMMAP.TXT -- RAM cells (address -> name -> type -> first module using it, link 
 
 /* ===== ROM constants (resident 0x0000-0x4FFF) referenced by address; role-neutral floor names ===== */
   018E  month_abbrev_tbl                     const uint8_t[]        RTCMONTH
-  1930  vfd_bringup_msg_a                    const uint8_t[]        PRVTAB
-  1937  vfd_bringup_msg_b                    const uint8_t[]        PRVTAB
-  193E  vfd_bringup_msg_b_end                const uint8_t[]        PRVTAB
-  194A  ncc_audit_default_rows               const uint8_t[]        PRVTAB
-  29AC  rom_u8_29ac                          const uint8_t[]        HWBTSTAT
-  2F06  rom_u8_2f06                          const uint8_t[]        MSGREQ
-  2F1C  rom_u8_2f1c                          const uint8_t          MSGREQ
-  31E7  rom_u8_31e7                          const uint8_t          CRFMENU

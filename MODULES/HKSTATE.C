@@ -1,5 +1,5 @@
 /* HKSTATE.C -- Hook-state (807c) dispatch and hook count/compare handlers, startup state handler.
- * Window 06, logical 6B5B-7211; 6 C function(s).
+ * 6 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,84 +10,61 @@ extern void config_blk_b2dc_init_cksum();
 extern void config_blk_b340_init_cksum();
 extern uint8_t periph_phase_request_push();
 extern uint8_t periph_cmd_start_by_bits();
-extern void periph_txq_put_char();
+extern uint8_t periph_txq_put_char();
 extern void cdr_summary_tmr_select();
 extern uint8_t config_block_rw(void *a, uint8_t b, uint16_t c);
 extern int16_t config_load();
 extern void stats_block_flush_if_dirty();
 extern uint16_t crc16_calc_buf_bank51();
 extern void dl_timer_cancel_reset(void);
-extern int dl_schedule_timer_arm();
+extern void dl_schedule_timer_arm(void);
 extern void config_sel_init_b();
 extern void config_sel_init_default();
 extern void config_apply_default_sel();
 
 #include "TIMERREQ.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
+#include "RAMVIEWS.H"
 #include "CFGTYPE.H"
 #include "CDRRECT.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "UI.H"
-#include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CDRSUM.H"
-#include "CFGLOAD.H"
+#include "CFGDEF.H"
 #include "CFGPOLL.H"
 #include "CFGSEL.H"
-#include "CRCRNG.H"
+#include "DIASTR.H"
 #include "EVTFLAG.H"
 #include "KIPC.H"
 #include "KSCHED.H"
 #include "KUTIL.H"
 #include "PERLINK.H"
+#include "PERTXQ.H"
 #include "RNGREC.H"
 #include "STABLOCK.H"
 #include "TMRSLOT.H"
 #include "VFDDRV.H"
-/* prototypes from CFGEEP.H, HKSTATE.H, HWBOOT.H, NCCSESS.H, PERTXQ.H, which this module does not include (it declares one of
+/* prototypes from CFGEEP.H, HWBOOT.H, NCCSESS.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void boot_nvram_restore_q_init(uint8_t warm);
-extern void error_report(uint16_t err);   /* hand asm, ASM/PERTXQ.ASI */
 extern void stat_flags_update_by_op(uint8_t op, uint16_t val);
-
-
-
-
-
-
-#include <STRING.H>
-
 
 struct ptab;
 
-
-
-
-
-
-
-
 struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
-
-
-
 
 /* ---- functions this module calls ---- */
 
 extern uint8_t get_install_mode(void);
 extern uint8_t  ncc_queue_pending();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void periph_rx_frame_handle(uint16_t a);
 
 /* ---- functions defined in this module ---- */
 uint16_t startup_state_handler(void);
@@ -122,7 +99,7 @@ uint16_t startup_state_handler(void)
         stat_flags_update_by_op(0x3f, 0);
         if (ui_cardslot_flags.b.lo & 0x80) {
             ncc_dla_state_flags.b.craft_call_mode_flags |= 0x40;
-            task_signal(8, 0x800);
+            task_signal(TASK_DLA, 0x800);
         }
         ui_cardslot_flags.w &= 0xf728;
         return 0;                          /* ROM 6bef: ld hl,0; jp epilogue */
@@ -136,8 +113,8 @@ uint16_t startup_state_handler(void)
             /* C1: cause classification (ROM 6c09; hard-restart emitted before warm) */
             if (event_grp23.b.queue_events & 2) {
                 /* events&2: hard-restart cause */
-                task_clear_flags(3, 1);
-                periph_txq_put_char(0x3d);                  /* post event/error 0x3d (= periph_txq_put_char_alt) */
+                task_clear_flags(TASK_STARTUP, 1);
+                periph_txq_put_char(0x3d);                  /* post event/error 0x3d (= periph_txq_put_char) */
                 ring_flags.b.craft_error_flags |= 8;
                 ncc_dla_state_flags.b.lo |= 1;
                 boot_stage_flags |= BSF_RESET_HANDLED;
@@ -145,7 +122,7 @@ uint16_t startup_state_handler(void)
                 /* warm-start bookkeeping */
                 ui_cardslot_flags.b.lo &= 0xfe;
                 startup_state_flags = 1;
-                *(unsigned long *)0x902b = 0;
+                timer_now_adjust.l = 0;
                 pm_902f.w = 0;
                 boot_stage_flags |= BSF_RESET_HANDLED;
             }
@@ -190,7 +167,7 @@ uint16_t startup_state_handler(void)
                     boot_stage_flags |= 0x10;       /* ROM 6d93: 970a |= 0x10 (byte) */
                     ring_flags.b.craft_error_flags |= 0x40;
                 } else {
-                    *(unsigned long *)0xc047 = *(unsigned long *)0x0024;   /* R-U32 4-byte copy 0024->c047 */
+                    nvram_time_window_ref.l = *(unsigned long *)0x0024;   /* R-U32 4-byte copy from the ROM long at 0024 */
                 }
 
                 /* report the two stored records */
@@ -227,7 +204,7 @@ uint16_t startup_state_handler(void)
                 status = 0;
                 stats_block_flush_if_dirty((void *)&status);
                 if (get_install_mode() == 2 || get_install_mode() == 3) {
-                    task_flags_mask_sig_wrap(0x1b);
+                    task_flags_mask_sig_wrap(TASK_PERIPH_POLL);
                     if (ui_cardslot_flags.b.ncc_call_req_flags & 0x40) {
                         periph_phase_request_push(0x0b);
                         ncc_busy_flag_970b = 0;
@@ -278,15 +255,15 @@ uint16_t startup_state_handler(void)
                 if (terminal_cond == 1
                     || *(volatile char *)&config_hook_count > 0
                     || (boot_stage_flags & 1)) {
-                    task_signal(8, 0x2000);
+                    task_signal(TASK_DLA, 0x2000);
                 } else if (!(boot_stage_flags & 1)) {
                     nibval = (uint16_t)((((config_image.startup_delay_bcd & 0xf0) >> 4) * 10
                              + (config_image.startup_delay_bcd & 0x0f)) * 0x24);
-                    timer_slot_start(8, 0x2000, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, nibval, 0, 0);
+                    timer_slot_start(TASK_DLA, 0x2000, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, nibval, 0, 0);
                 }
               L70c2:
-                if (status) task_signal(8, status);
-                task_signal(0x11, 0x80);
+                if (status) task_signal(TASK_DLA, status);
+                task_signal(TASK_MENU, 0x80);
             }
             /* C5 service gate (ROM 70e9): not-ready -> return 0 (fall-through), else service */
             if ((boot_stage_flags & 0x3c) != 0x3c)
@@ -309,7 +286,7 @@ void hook_boot_stage_dispatch(void)
     case 5:
         if (config_hook_count != 0xff) {
             (config_hook_count)++;
-            dl_block_check = crc16_calc_buf_bank51(dl_status_block, 0x7f);
+            dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
         }
         hook_count_match_event_flag();
         hook_boot_stage_clr_check();
@@ -326,20 +303,20 @@ void hook_boot_stage_dispatch(void)
 void hook_boot_stage_clr_check(void)
 {
     boot_stage = 0;
-    dl_block_check = crc16_calc_buf_bank51(dl_status_block, 0x7f);
+    dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
 }
 
 void hook_count_match_event_flag(void)
 {
-    if (hook_count_limit_b56c == config_hook_count
-        || (hook_count_limit_b56c == 0 && config_hook_count == 5))
+    if (dl_settings_block.hook_count_limit == config_hook_count
+        || (dl_settings_block.hook_count_limit == 0 && config_hook_count == 5))
         event_flag_set_counted(0x1a6, 0);
 }
 
 void hook_count_compare(void)
 {
     if (config_hook_count != 0) {
-        if (hook_count_limit_b56c == 0 || hook_count_limit_b56c > config_hook_count)
+        if (dl_settings_block.hook_count_limit == 0 || dl_settings_block.hook_count_limit > config_hook_count)
             dl_schedule_timer_arm();
     } else {
         if (hook_count_flags_b9c7 & 1)
@@ -349,12 +326,12 @@ void hook_count_compare(void)
 
 void hook_count_done_reset_cfg(void)
 {
-    if (hook_count_limit_b56c == 0)
+    if (dl_settings_block.hook_count_limit == 0)
         return;
-    if (hook_count_limit_b56c != config_hook_count)
+    if (dl_settings_block.hook_count_limit != config_hook_count)
         return;
     config_hook_count = 0;
     hook_count_nv_image = 0;
     config_block_rw(&hook_count_nv_image, 0x23, 1);
-    dl_block_check = crc16_calc_buf_bank51(dl_status_block, 0x7f);
+    dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
 }

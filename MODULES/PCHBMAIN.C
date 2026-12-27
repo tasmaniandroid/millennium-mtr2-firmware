@@ -1,25 +1,18 @@
 /* PCHBMAIN.C -- Protocol channel B: status/event/inq/outq templates, ops thunks.
- * Window 4b, logical 5000-6A32; 24 C function(s), 1 assembly routine(s).
+ * 24 C function(s), 1 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "PCHANST.H"
 #include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
 #include "PCHAN.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "BLKQUEUE.H"
 #include "BUFCHAIN.H"
@@ -31,22 +24,7 @@
 extern void task_evt_clear_locked(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
 struct b4b_params { uint8_t kind; uint16_t stash; };
-
-#include <STRING.H>
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t bufchain_read_seq(uint8_t cls, uint32_t h, void *dst, uint16_t n);
@@ -613,7 +591,7 @@ uint8_t pchan_b_open_request(uint8_t arg1, uint8_t arg2)
         return 1;
     }
     pchan_b.f.session_state = 0;
-    task_set_flags(0x35, 1, *(uint16_t *)0xb680);
+    task_set_flags(TASK_PCHAN_B, 1, b_data_timeout);
     return 2;
 }
 
@@ -634,7 +612,7 @@ uint8_t pchan_b_close_request(uint8_t arg1)
         return 0;
     }
     if (arg1 == 0) {
-        task_signal_alt(0x35, 1);
+        task_signal_alt(TASK_PCHAN_B, 1);
         return 2;
     }
     if (arg1 > 1)

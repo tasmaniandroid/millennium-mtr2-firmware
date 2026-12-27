@@ -1,39 +1,21 @@
 /* HWIOLIN.C -- IO lines 86-8b control, mode state step, on/off by selector.
- * Window 75, logical 794C-7C98; 8 C function(s).
+ * 8 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
-
-
-
-#include "CPUZ180.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "EVTFLAG.H"
 #include "LRCSTATE.H"
 #include "SATINC.H"
 
-
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t subsys, uint8_t code, uint8_t a, void *b);
-void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 void io_lines_86_8b_ctl_by_mode(uint8_t *p, uint8_t *q1, uint8_t *q2);

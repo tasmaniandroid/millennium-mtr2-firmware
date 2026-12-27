@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "HW.H"
 
-uint16_t card_async_sess_event_hdlr(uint16_t unused);
 void card_async_task27_notify(void);
 void portc3_release_seq(void);
 void portc3_release_signal_task(void);

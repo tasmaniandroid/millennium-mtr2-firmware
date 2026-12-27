@@ -1,25 +1,18 @@
 /* LINDIAL.C -- Line call step, dial string prepare, dial number select/load.
- * Window 21, logical 6DE8-75D8; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "PERIPH.H"
 #include "DIGPACK.H"
 #include "EVTFLAG.H"
 #include "KTIME.H"
-#include "LINDIAL.H"
 #include "LINEND.H"
 #include "PERTXQ.H"
 /* prototypes from KIPC.H, LINCTL.H, MDMREG.H, which this module does not include (it declares one of
@@ -32,23 +25,11 @@ extern void p40_set_bits_0_1_2(void);
 extern void slot_disarm(uint8_t idx);
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
-
-
-
-
-
-
-
+#include <STRING.H>   /* memcpy, memset: library calls */
 
 /* ---- functions this module calls ---- */
 extern void call_tone_state_b_set_flag_alt2(uint8_t *p);
 extern void call_tone_state_b_set_flag_alt(uint16_t a);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void modem_regs_init_full(void);
 extern void nibble_unpack_alt(uint16_t a, uint16_t b, uint16_t c);
 extern void slot_arm(uint16_t a, uint16_t b, uint16_t c);
@@ -72,16 +53,16 @@ uint16_t line_call_step(uint8_t unused)
         else
             craft_op_msg_index = 5;
         line_event_notify(13);
-        task_signal_grp(8, 0x10);
+        task_signal_grp(TASK_DLA, 0x10);
     } else {
         switch (line_call_state) {
         case 0:
             if (dla_handoff_status) {
-                task_or_byte6(7, 2);
+                task_or_byte6(TASK_LINE_CALL, 2);
                 break;
             }
             if ((event_grp23.w & 0x8000) || (event_grp0.b.ctl_events & 4) || (event_grp0.b.line_call_status_flags & 2)) {
-                task_clear_byte6(7, 2);
+                task_clear_byte6(TASK_LINE_CALL, 2);
                 if (!line_timeout_200tick_check(0x40))
                     break;
                 p40_set_bits_0_1_2();
@@ -95,7 +76,7 @@ uint16_t line_call_step(uint8_t unused)
             error_report(0x49);
             error_report(0x2030);
             craft_op_msg_index = 10;
-            task_signal_grp(8, 0x10);
+            task_signal_grp(TASK_DLA, 0x10);
             break;
         case 1:
             if (event_grp0.b.ctl_events & 1) {
@@ -113,7 +94,7 @@ uint16_t line_call_step(uint8_t unused)
             if ((event_grp0.b.ctl_events & 2) || (event_grp23.w & 2)) {
                 craft_op_msg_index = 1;
                 line_event_notify(12);
-                task_signal_grp(8, 0x10);
+                task_signal_grp(TASK_DLA, 0x10);
                 if (line_call_step_retry_limit == 0)
                     break;
                 if (craft_session_active != 1)
@@ -128,7 +109,7 @@ uint16_t line_call_step(uint8_t unused)
                 break;
             if (line_call_step_retry_limit && craft_session_active == 1)
                 line_call_step_counter = 0;
-            task_clear_flags(7, 2);
+            task_clear_flags(TASK_LINE_CALL, 2);
             if (config_image.sig2 == 0x1f2e)
                 line_call_prep_dial_string();
             else
@@ -141,13 +122,13 @@ uint16_t line_call_step(uint8_t unused)
         case 13:
             if (event_grp0.b.line_call_status_flags & 4) {
                 dial_number_load_by_flag();
-                task_or_byte6(7, 4);
+                task_or_byte6(TASK_LINE_CALL, 4);
                 line_call_state = 3;
             }
             break;
         case 3:
             if (event_grp0.b.line_call_status_flags & 4) {
-                task_clear_byte6(7, 4);
+                task_clear_byte6(TASK_LINE_CALL, 4);
                 line_event_notify(4);
                 slot_arm(0, 2, 1);
                 slot_arm(1, 4, 2);
@@ -186,7 +167,7 @@ uint16_t line_call_step(uint8_t unused)
                 if (line_call_retry_count >= cfg_call_retry_limit) {
                     line_event_notify(5);
                     craft_op_msg_index = 2;
-                    task_signal_grp(8, 0x10);
+                    task_signal_grp(TASK_DLA, 0x10);
                     break;
                 }
                 line_call_state = 7;
@@ -229,25 +210,25 @@ uint16_t line_call_step(uint8_t unused)
                 slot_arm(2, 8, 4);
                 line_call_state = 11;
                 task_set_flags_cur(1, cfg_line_dial_evt_flags_c);
-                task_clear_flags(7, 2);
+                task_clear_flags(TASK_LINE_CALL, 2);
             }
             break;
         case 11:
             if ((event_grp23.w & 2) && (line_call_status_flags_b9c0 & 2)) {
-                task_clear_flags(7, 1);
+                task_clear_flags(TASK_LINE_CALL, 1);
                 craft_op_msg_index = 3;
-                task_signal_grp(8, 0x10);
+                task_signal_grp(TASK_DLA, 0x10);
                 break;
             }
             if (event_grp0.b.ctl_events & 1) {
-                task_signal_grp(8, 0x40);
+                task_signal_grp(TASK_DLA, 0x40);
                 line_call_state = 12;
             }
             break;
         case 12:
             if ((event_grp23.w & 2) && (line_call_status_flags_b9c0 & 2)) {
                 craft_op_msg_index = 3;
-                task_signal_grp(8, 0x10);
+                task_signal_grp(TASK_DLA, 0x10);
             }
             break;
         default:
@@ -275,7 +256,7 @@ void line_call_prep_dial_string(void)
     }
     if (!done)
         call_select_dial_number();
-    task_or_byte6(7, 4);
+    task_or_byte6(TASK_LINE_CALL, 4);
     slot_disarm(0xff);
 }
 
@@ -311,7 +292,7 @@ void call_select_dial_number(void)
             dial_number_load_by_flag();
         line_call_state = 3;
     }
-    task_or_byte6(7, 4);
+    task_or_byte6(TASK_LINE_CALL, 4);
     slot_disarm(0xff);
 }
 

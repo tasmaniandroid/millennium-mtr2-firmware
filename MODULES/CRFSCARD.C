@@ -1,5 +1,5 @@
 /* CRFSCARD.C -- Craft smartcard check: state, poll step, result and failure reporting; craft smartcard result signal. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 0f, logical 74A8-77D4; 8 C function(s).
+ * 8 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,30 +10,20 @@ extern void craft_op_cleanup_task_11();
 extern void craft_op_task11_flag_set();
 extern uint16_t card_power_probe_clear_c2();
 
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CRAFT.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "EEPROM.H"
 #include "GLOBALS.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CRDATR.H"
 #include "CRFCHK.H"
 #include "CRFCMD.H"
 #include "CRFMENU.H"
 #include "CRFSCARD.H"
-
-
-
-
-
 
 struct rs_rec {
     uint8_t flags;
@@ -44,10 +34,6 @@ struct rs_rec {
     uint16_t m9;
     uint8_t (*fn)(void);
 };
-
-
-
-#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 
@@ -102,8 +88,8 @@ uint8_t craft_smartcard_start_check(void)
     uint8_t ret = 0;
     craft_op_task11_flag_set(0x13e, 1, 0);
     ncc_dla_state_flags.b.craft_call_mode_flags |= 4;
-    task_or_byte6(0x11, 0x40);
-    context_push(0x16, 0x80, 0);
+    task_or_byte6(TASK_MENU, 0x40);
+    context_push(TASK_SWIPE, 0x80, 0);
     craft_op_answer_flags.b.craft_op_status_flags |= 1;
     return ret;
 }
@@ -180,5 +166,5 @@ void craft_smartcard_result_sig_b(uint16_t code)
         v = 0x0200;
         break;
     }
-    task_signal_grp(0x11, v);
+    task_signal_grp(TASK_MENU, v);
 }

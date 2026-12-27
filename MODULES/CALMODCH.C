@@ -1,22 +1,14 @@
 /* CALMODCH.C -- Call mode change by b49d; call mode 8f6e bit2 set/disable. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 2a, logical 79AB-7B21; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "UI.H"
 #include "CALGATE.H"
 #include "CALMODCH.H"
 #include "CALREC.H"
@@ -27,10 +19,6 @@
 /* prototypes from KIPC.H, LRCSTATE.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_clear_flags4_locked(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t slot_find_first_active(void);
@@ -53,14 +41,14 @@ void call_mode_set_bit2_dispatch(void)
     }
     if (ui_prompt_mode_flags & 2) {
         call_record_publish();
-        task_signal(8, 0x200);
-        task_set_flags(0x1c, 1, task1c_flags_arg);
-        task_signal(0x1a, 0x200);
-        task_signal(0x1e, 0x200);
-        task_signal(0x10, 0x2000);
+        task_signal(TASK_DLA, 0x200);
+        task_set_flags(TASK_CALL_UI_EVENTS, 1, task1c_flags_arg);
+        task_signal(TASK_UI_CALL_EVENT, 0x200);
+        task_signal(TASK_UI_CALL_INPUT, 0x200);
+        task_signal(TASK_UI_CALL_SCREEN, 0x2000);
         line_event_notify(1);
     } else {
-        task_signal(0x1c, 1);
+        task_signal(TASK_CALL_UI_EVENTS, 1);
     }
 }
 
@@ -83,7 +71,7 @@ void call_mode_chg_by_new_mode(uint8_t x)
     call_record_publish();                           /* 3af6 */
     if (ncc_call_req_cur.w == 0x0200 && (ncc_tx_build_flags & 2))
         dla_handoff_try_idle_check(1);
-    task_clear_flags4_locked(0x1c, 1);        /* 0776(0x1c, 1) */
+    task_clear_flags4_locked(TASK_CALL_UI_EVENTS, 1);        /* 0776(0x1c, 1) */
     call_sub_state = 0;          /* explicit stores preserve source order: SC180 was */
     cardslot_waitcard_timer = 0;          /* aggregate-scheduling the named-global pair; 9462 then 90ef == ROM */
     ui_prompt_mode_flags &= (uint16_t)~4;

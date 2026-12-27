@@ -1,31 +1,13 @@
 /* HKNOP.C -- No-op hook stub; default hook table init (ROM-pinned object: its declaration order is fixed). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 03, logical 5546-5586; 1 C function(s), 1 assembly routine(s).
+ * 1 C function(s), 1 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "Z180.H"
 
-
-
-
-
-
-
-
-
-
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 /* ---- functions this module calls ---- */
 

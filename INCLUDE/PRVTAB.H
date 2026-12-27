@@ -9,6 +9,5 @@
 
 void error_report_gated(uint16_t code);
 void provision_tables_load_all(void);
-int16_t ram_table_audit_step(void);
 
 #endif

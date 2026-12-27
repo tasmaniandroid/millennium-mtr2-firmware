@@ -1,30 +1,17 @@
 /* SWPSTATE.C -- Swipe state machine: run/idle/transition/clear and buffer checks.
- * Window 30, logical 59A1-68D1; 26 C function(s).
+ * 26 C function(s).
  */
 #include "TYPES.H"
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "EEPROM.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-
 
 #include "CPUZ180.H"
 #include "CMDTAB.H"
@@ -35,6 +22,9 @@
 #include "KTIME.H"
 #include "SWPCTL.H"
 #include "SWPSTATE.H"
+
+#include <STRING.H>
+
 /* prototypes from BUFRING.H, EVTFLAG.H, LRCSTATE.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void event_flag_update(uint16_t code, uint8_t set, uint8_t extra);
@@ -43,21 +33,9 @@ extern void lrec_clear(void);
 extern uint8_t lrec_cur_id_if_source_is_1(void);
 extern uint8_t lrec_get(void);
 
-#undef Y
-
-#undef M
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
 
 extern void __ei_keep(void);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t port_in(uint16_t a);
 extern uint8_t slot_find_first_active(void);
 
@@ -111,9 +89,9 @@ uint16_t swipe_state_idle(uint16_t unused)
         swipe_es_retry_count = 0;
         swipe_validate_flag_a = 0;
         if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20)
-            rx_9597_state.w = 0x19;
+            rx_9597_state.w = TASK_UI_INPUT;
         else if (ui_cardslot_flags.b.lo & 0x08)
-            rx_9597_state.w = 0x11;
+            rx_9597_state.w = TASK_MENU;
         else
             rx_9597_state.w = 0;
         swipe_sensors_read();
@@ -150,10 +128,10 @@ uint16_t swipe_state_machine(void)
         track2_collect_compare(cls);
         swipe_rx_event_class = 1;
         if (cdr_list_ring.f.stored.s < cdr_list_ring.f.capacity.s) {
-            task_signal(0x30, 0x10);
+            task_signal(TASK_CARDSLOT, 0x10);
             swipe_active_flag = 1;
         } else {
-            task_signal(0x16, 8);
+            task_signal(TASK_SWIPE, 8);
             if (!swipe_buffer_empty_check())
                 swipe_rx_event_class = 6;
         }
@@ -169,8 +147,8 @@ uint16_t swipe_state_machine(void)
         if (swipe_rx_event_class != cls) {
             track2_collect_compare(cls);
             swipe_rx_event_class = cls;
-            task_signal(0x16, 8);
-            task_signal(0x30, 8);
+            task_signal(TASK_SWIPE, 8);
+            task_signal(TASK_CARDSLOT, 8);
         }
         break;
     case 7:
@@ -287,7 +265,7 @@ void swipe_state_transition(uint16_t ev)
                         swipe_rx_status_code = 7;
                         dial_pack_state_9582 = 2;
                         if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) {
-                            task_signal(9, 0x4000);
+                            task_signal(TASK_CALL_STATE, 0x4000);
                             if ((dial_pack_flags_9586 & 0x08) || (!(dial_pack_flags_9586 & 0x80) && cdr_list_ring.f.stored.s < cdr_list_ring.f.capacity.s)) {
                                 if (!call_coin_route_pending && line_sub != 9 && (call_dial_flags_aab9 & 0x40))
                                     call_mode_chg_by_new_mode(0x40);
@@ -308,7 +286,7 @@ void swipe_state_transition(uint16_t ev)
     case 0x10:
         swipe_es_retry_count++;
         if (rx_9597_state.w) {
-            if (rx_9597_state.w == 0x11)
+            if (rx_9597_state.w == TASK_MENU)
                 swipe_rx_status_code = 0x10;
             else
                 swipe_rx_status_code = 2;

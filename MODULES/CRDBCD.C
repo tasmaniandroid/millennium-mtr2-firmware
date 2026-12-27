@@ -1,52 +1,32 @@
 /* CRDBCD.C -- Card BCD pack/decode, record build.
- * Window 6f, logical 5A6F-6703; 15 C function(s).
+ * 15 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
 #include "CARDSEC.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-
-
-
-#include <STRING.H>
-
-
-
-
-
-
-
-#include "CPUZ180.H"
-#include "CRDBCD.H"
-#include "SLE4406.H"
 
 #define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
 
-
-
 #define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "CRDBCD.H"
+#include "CRDTYPE.H"
+#include "SLE4406.H"
 
-
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
-extern uint8_t card_type_match_lookup(const uint8_t *ctx, uint8_t *rec);
 extern uint16_t  swap_byte_pair();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 void bcd_u32_to_packed(uint32_t v, uint8_t *out);
 uint8_t digit_value_to_code(uint8_t v);
-void card_u8_to_bcd3_5c06(uint8_t v, uint8_t *out);
+void bcd_bin_to_packed_3digit(uint8_t v, uint8_t *out);
 uint32_t card_bcd_u32_pack_accum(uint32_t v);
 int16_t card_value_decode_4b_table(const uint8_t *cells);
 int32_t card_value_decode_times(const uint8_t *ctx);
@@ -83,7 +63,7 @@ uint8_t digit_value_to_code(uint8_t v)
     return v;
 }
 
-void card_u8_to_bcd3_5c06(uint8_t v, uint8_t *out)
+void bcd_bin_to_packed_3digit(uint8_t v, uint8_t *out)
 {
     *out = v / 100;
     v -= *out * 100;
@@ -135,14 +115,14 @@ void card_record_build_bcd_9x(const uint8_t *ctx, uint8_t *out)
     q = ctx + 3;
     c = ctx;
     out[0] = 0x90;
-    card_u8_to_bcd3_5c06(c[2], b);
+    bcd_bin_to_packed_3digit(c[2], b);
     out[0] |= b[0];
     out[1] = b[1];
     d = digit_value_to_code(q[0] >> 4);
     out[2] = d;
     d = digit_value_to_code((uint8_t)(q[0] & 0x0f));
     out[3] = d;
-    card_u8_to_bcd3_5c06(c[1], b);
+    bcd_bin_to_packed_3digit(c[1], b);
     out[4] = (b[0] << 4) | (b[1] >> 4);
     out[5] = b[1] << 4;
     bcd_u32_to_packed(((uint32_t)q[1] << 16) + ((uint32_t)q[2] << 8) + q[3], b);

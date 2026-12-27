@@ -1,44 +1,25 @@
 /* CNHOOK.C -- Coin hook return.
- * Window 2a, logical 627C-6465; 1 C function(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
 
-/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void call_setup_type_cls_resolve();
-extern void call_phase_update_by_event(uint8_t *a, const uint8_t *b, uint8_t n);
-
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
+#include "CALTYPE.H"
+#include "CALPHNRM.H"
 #include "CALACT.H"
 #include "CALDIAL.H"
 #include "CALEVENT.H"
 #include "CALMODCH.H"
 #include "CALSTEP.H"
-#include "CALTYPE.H"
 #include "KIPC.H"
-
-
-
-
 
 /* ---- functions this module calls ---- */
 
@@ -63,7 +44,7 @@ void coin_hook_return(void)
     if (dial_pack_state_9582 == 2 && !(dial_pack_flags_9586 & 8) && call_coin_route_pending != 0) {
         if (!(rec33_table.rows[coin_class_idx][0x1b] & 1))
             return;
-        if (!(call_class_a.flags & 1) && step_tab_view[call_msg_digit_buf.call_route_step_idx][0] == 1) {
+        if (!(call_class_a.flags & 1) && step_tab[call_msg_digit_buf.call_route_step_idx].kind == 1) {
             call_step_advance_save();                       /* 5000 */
             call_step_table_run_P2a(0x0210, dial_digit_buf);   /* 503b(0x210, 94ba) */
             return;
@@ -111,7 +92,7 @@ void coin_hook_return(void)
         if (call_hold_pending_flag != 0)
             return;
         if (call_dial_flags_aab9 & 0x40)
-            task_signal(0x1c, 0x0400);
+            task_signal(TASK_CALL_UI_EVENTS, 0x0400);
         else
             call_state_step(1);
         return;

@@ -8,13 +8,10 @@
 	.include	"RESIDENT\CALL.INC"
 	.include	"RESIDENT\CARD.INC"
 	.include	"RESIDENT\CDR.INC"
-	.include	"RESIDENT\CRAFT.INC"
 	.include	"RESIDENT\EEPROM.INC"
 	.include	"RESIDENT\HW.INC"
 	.include	"RESIDENT\KERNEL.INC"
 	.include	"RESIDENT\NCC.INC"
 	.include	"RESIDENT\PCHAN.INC"
-	.include	"RESIDENT\PERIPH.INC"
 	.include	"RESIDENT\PROMPT.INC"
-	.include	"RESIDENT\UI.INC"
 	.end

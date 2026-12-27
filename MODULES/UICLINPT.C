@@ -1,20 +1,20 @@
 /* UICLINPT.C -- UI call-screen input/event handlers and prompt timeout stages.
- * Window 15, logical 5000-5E87; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern uint8_t aux_dev_ready_test();
+extern uint8_t ui_dial_flag012_test();
 extern uint32_t cardslot_time_ref_get();
 extern void ui_slot_ctl();
 extern void ui_secondary_slot_set();
 extern void ui_state_post_notify();
-extern void ui_slot_ctl_post_0x11_alt();
+extern void ui_slot_ctl_post_0x11(uint16_t word);
 extern void ui_slot_ctl_post_0x11_alt2();
 extern void ui_msg_request();
-extern void ui_state_set_ex();
-extern void ui_task_start_reset_alt();
+extern void ui_state_set_ex_alt2();
+extern void ui_task_start_reset(void);
 extern void ui_task_start_reset();
 extern uint8_t tariff_rate_lookup();
 extern void  ui_slot_fill_template();   /* K&R: this module's ROM code passes default-promoted arguments */
@@ -30,54 +30,33 @@ extern void call_status_show_3_0d();
 extern void call_status_show_2_a2_3_0d();
 
 #include "TIMERREQ.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "NCCPROV.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 #include "CALSHOW.H"
 #include "LRCSTATE.H"
 #include "RATADJ.H"
 #include "RATMSG.H"
 #include "SWPSTATE.H"
 #include "TMRSLOT.H"
-#include "UICLINPT.H"
 #include "UITASK.H"
 /* prototypes from AUXDEV.H, HWBOOT.H, KIPC.H, PERTXQ.H, RATTARIF.H, UIDISP.H, UIEVT.H, UISLOT.H, UISTATE.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
-extern void periph_task14_clear_notify(void);
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void ui_show_msg_1b_or_32_by_thr(void);
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 
 extern void cur_tcb_clear_flags6();
 extern void  error_report();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t  get_install_mode();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void periph_task14_clear_notify_alt();
+extern void periph_task14_clear_notify(void);
 extern void task_clear_evt_bits();
 extern void task_clear_flags();
 extern void task_or_byte6();
@@ -87,6 +66,7 @@ extern void ui_call_charge_disp_update(uint8_t);
 extern void ui_event_handler(uint8_t, uint8_t);
 extern void ui_idle_status_refresh(uint8_t);
 extern void ui_state_set();
+extern void ui_state_set_ex(uint16_t st, uint8_t b);
 
 /* ---- functions defined in this module ---- */
 int ui_call_screen_input_hdlr(int unused);
@@ -107,7 +87,7 @@ int ui_call_screen_input_hdlr(int unused)
                 break;
             } else {
                 periph_task14_clear_notify();
-                task_clear_flags(0x19, 2);
+                task_clear_flags(TASK_UI_INPUT, 2);
                 call_status_show_3_0d();
                 if (!ui_dial_flag0_test())
                     ui_msg_request(2, 0xa2);
@@ -136,11 +116,11 @@ int ui_call_screen_input_hdlr(int unused)
     if (event_grp23.w & 0x2000) {
         if (cardslot_waitcard_timer != 0x0c) {
             error_report(0x850);
-            task_signal_alt(9, 0x800);
+            task_signal_alt(TASK_CALL_STATE, 0x800);
         }
     }
     if (event_grp23.w & 0x0002) {
-        task_set_flags(0x1e, 3, ui_task_flag_arg);
+        task_set_flags(TASK_UI_CALL_INPUT, 3, ui_task_flag_arg);
         ui_tasks_19_1e_or_byte6_40();
         if (!lrec_cur_id_if_source_is_1())
             cardslot_waitcard_timer = 0x0a;
@@ -150,9 +130,9 @@ int ui_call_screen_input_hdlr(int unused)
     if (event_grp0.b.line_call_status_flags & 0x40)
         ui_event_handler(0x10, 0);
     if (event_grp0.b.ctl_events & 4)
-        task_clear_evt_bits(0x1e, 0x0e08);
+        task_clear_evt_bits(TASK_UI_CALL_INPUT, 0x0e08);
     if (event_grp23.w & 0x1000)
-        task_clear_evt_bits(0x1e, 8);
+        task_clear_evt_bits(TASK_UI_CALL_INPUT, 8);
     if (event_grp23.w & 0x0008)
         cardslot_waitcard_timer = 0x0c;
     if (event_grp23.w & 0x8000) {
@@ -164,8 +144,8 @@ int ui_call_screen_input_hdlr(int unused)
         switch (call_card_charge_substate) {
         case 1:
             periph_task14_clear_notify();
-            task_clear_flags(0x19, 2);
-            task_clear_flags(0x10, 4);
+            task_clear_flags(TASK_UI_INPUT, 2);
+            task_clear_flags(TASK_UI_CALL_SCREEN, 4);
             if (lrec_get() == 2) {
                 call_status_show_2_a2_3_0d();
                 if (!ui_dial_flag0_test())
@@ -202,18 +182,18 @@ int ui_call_screen_input_hdlr(int unused)
                     break;
                 case 1:
                     periph_task14_clear_notify();
-                    task_set_flags(0x1e, 2, ui_input_timeout_ticks);
+                    task_set_flags(TASK_UI_CALL_INPUT, 2, ui_input_timeout_ticks);
                     ui_input_mode = 1;
                     break;
                 case 2:
                     periph_task14_clear_notify();
                     if (swipe_buffer_empty_check()) {
                         ui_task_start_reset();
-                        task_set_flags(0x1e, 2, ui_task_flags_arg);
+                        task_set_flags(TASK_UI_CALL_INPUT, 2, ui_task_flags_arg);
                         ui_input_mode = 2;
                     } else {
                         ui_state_set(0x0a);
-                        task_set_flags(0x1e, 2, ui_task_flags_arg);
+                        task_set_flags(TASK_UI_CALL_INPUT, 2, ui_task_flags_arg);
                         ui_input_mode = 2;
                     }
                     break;
@@ -221,7 +201,7 @@ int ui_call_screen_input_hdlr(int unused)
                     periph_task14_clear_notify();
                     if (!ui_dial_flag0_test())
                         ui_msg_request(2, 0xa2);
-                    task_clear_flags(0x1e, 2);
+                    task_clear_flags(TASK_UI_CALL_INPUT, 2);
                     if (++ui_input_count < 1) {
                         ui_slot_ctl_post_0x11_alt2(0x68);
                         ui_input_mode = 3;
@@ -235,12 +215,12 @@ int ui_call_screen_input_hdlr(int unused)
                 case 9:
                     periph_task14_clear_notify();
                     ui_task_start_reset();
-                    task_set_flags(0x19, 2, ui_task_flags_arg);
+                    task_set_flags(TASK_UI_INPUT, 2, ui_task_flags_arg);
                     ui_input_mode = 2;
                     break;
                 case 4:
                     periph_task14_clear_notify();
-                    task_clear_flags(0x1e, 2);
+                    task_clear_flags(TASK_UI_CALL_INPUT, 2);
                     if (!ui_dial_flag0_test())
                         ui_msg_request(2, 0xa2);
                     ui_state_set(7);
@@ -256,7 +236,7 @@ int ui_call_screen_input_hdlr(int unused)
                     break;
                 case 11:
                     periph_task14_clear_notify();
-                    task_clear_flags(0x19, 2);
+                    task_clear_flags(TASK_UI_INPUT, 2);
                     call_status_show_3_0d();
                     if (!ui_dial_flag0_test())
                         ui_msg_request(2, 0xa2);
@@ -267,7 +247,7 @@ int ui_call_screen_input_hdlr(int unused)
                     break;
                 case 10:
                     cardslot_waitcard_timer = 0x0b;
-                    task_clear_flags(0x1e, 2);
+                    task_clear_flags(TASK_UI_CALL_INPUT, 2);
                     event_grp0.b.ctl_events &= 0xfd;
                     if (!(call_flags_a & 0x10)) {
                         if (tariff_rate_lookup(&v))
@@ -297,7 +277,7 @@ int ui_call_screen_input_hdlr(int unused)
                         if (!lrec_cur_id_if_source_is_1())
                             event_grp0.b.ctl_events |= 2;
                     } else {
-                        task_clear_flags(0x1e, 2);
+                        task_clear_flags(TASK_UI_CALL_INPUT, 2);
                         ui_state_set(0x3c);
                         ui_slot_ctl_post_0x11_alt2(5);
                         ui_secondary_slot_set(0x3a, 4, 0);
@@ -305,7 +285,7 @@ int ui_call_screen_input_hdlr(int unused)
                     ui_event_handler(0x11, 0);
                 } else if (event_grp23.w & 0x0200) {
                     ui_event_handler(2, 0);
-                    task_clear_flags(0x1e, 2);
+                    task_clear_flags(TASK_UI_CALL_INPUT, 2);
                     ui_state_set(0x3e);
                     ui_secondary_slot_set(0x3e, 4, 0);
                     ui_slot_ctl(0x0c, 1, 0x0a);
@@ -315,7 +295,7 @@ int ui_call_screen_input_hdlr(int unused)
                 if (!ui_dial_flag0_test())
                     ui_msg_request(2, 0xa2);
                 ui_state_set(0x1b);
-                ui_task_19_1e_reset();
+                ui_input_tasks_reset();
                 ui_event_handler(0x11, 0);
                 ui_screen_id = 2;
             }
@@ -331,7 +311,7 @@ int ui_call_screen_input_hdlr(int unused)
                     break;
                 case 2:
                     if (event_grp0.b.ctl_events & 2) {
-                        ui_state_set_ex(3, 0x0d);
+                        ui_state_set_ex_alt2(3, 0x0d);
                         if (!ui_dial_flag0_test())
                             ui_msg_request(0x19, 1);
                     }
@@ -349,7 +329,7 @@ int ui_call_screen_input_hdlr(int unused)
                 case 1:
                     periph_task14_clear_notify();
                     cardslot_waitcard_timer = 0x0a;
-                    task_set_flags(0x1e, 2, ui_input_timeout_ticks);
+                    task_set_flags(TASK_UI_CALL_INPUT, 2, ui_input_timeout_ticks);
                     ui_input_mode = 1;
                     break;
                 }
@@ -368,7 +348,7 @@ int ui_call_screen_input_hdlr(int unused)
                 if (!ui_dial_flag0_test())
                     ui_msg_request(2, 0xa2);
                 ui_state_set(0x1b);
-                ui_task_19_1e_reset();
+                ui_input_tasks_reset();
                 ui_event_handler(0x11, 0);
                 ui_screen_id = 2;
             }
@@ -383,9 +363,9 @@ int ui_call_screen_input_hdlr(int unused)
                     ui_call_charge_disp_update(0x41);
                 else
                     ui_call_charge_disp_update(0x2a);
-                if ((prompt_option_flags_aacd & 2) && !aux_dev_ready_test() && !ui_dial_flag0_test())
+                if ((prompt_option_flags_aacd & 2) && !ui_dial_flag012_test() && !ui_dial_flag0_test())
                     ui_msg_request(2, 0xa2);
-                task_or_byte6(0x13, 1);
+                task_or_byte6(TASK_UI, 1);
             }
             if (event_grp23.w & 0x0020) {
                 ui_dial_flags |= 0x20;
@@ -395,7 +375,7 @@ int ui_call_screen_input_hdlr(int unused)
                     ui_call_charge_disp_update(0x2a);
                 if (!ui_dial_flag0_test())
                     ui_msg_request(2, 0xa2);
-                task_or_byte6(0x13, 1);
+                task_or_byte6(TASK_UI, 1);
             }
             break;
         }
@@ -406,7 +386,7 @@ int ui_call_screen_input_hdlr(int unused)
 uint8_t ui_timer_expire_show_msg_26(void)
 {
     if (call_tariff_rate_amount > call_rate_threshold) {
-        task_signal(0x1a, 0x800);
+        task_signal(TASK_UI_CALL_EVENT, 0x800);
         call_state = 0x11;
         ui_prompt_mode_flags &= 0xfffd;
         return 1;
@@ -415,10 +395,10 @@ uint8_t ui_timer_expire_show_msg_26(void)
     if (call_charge_step_acc.sl > 0) {
         ui_event_handler(0x10, 0);
         ui_state_set_ex(0x26, 8);
-        ui_slot_ctl_post_0x11_alt(0x1f);
+        ui_slot_ctl_post_0x11(0x1f);
     } else {
         cur_tcb_clear_flags6(0x20);
-        ui_task_start_reset_alt();
+        ui_task_start_reset();
         cardslot_waitcard_timer = 2;
     }
     return 0;
@@ -439,7 +419,7 @@ int ui_call_screen_event_hdlr(int unused)
             event_grp23.w |= 0x80;
         } else {
             error_report(0x850);
-            task_signal_alt(9, 0x800);
+            task_signal_alt(TASK_CALL_STATE, 0x800);
         }
     }
     if (event_grp23.w & 0x4000) {
@@ -447,9 +427,9 @@ int ui_call_screen_event_hdlr(int unused)
             ui_msg_request(0xa2, 0xa3);
     }
     if (event_grp23.w & 0x0002)
-        task_set_flags(0x1a, 2, ui_task_flag_arg);
+        task_set_flags(TASK_UI_CALL_EVENT, 2, ui_task_flag_arg);
     if (event_grp0.b.ctl_events & 2)
-        task_clear_evt_bits(0x1a, 0x0e00);
+        task_clear_evt_bits(TASK_UI_CALL_EVENT, 0x0e00);
     if (event_grp23.w & 0x8000) {
         if (provision_table_checksum.periph_validator_status_flags & 4) {
             ui_state_set(0x2d);
@@ -458,7 +438,7 @@ int ui_call_screen_event_hdlr(int unused)
             ui_state_set(0x2c);
             ui_event_handler(8, 0xff);
         } else {
-            task_signal_alt(0x10, 0x8000);
+            task_signal_alt(TASK_UI_CALL_SCREEN, 0x8000);
         }
         return 0;
     }
@@ -492,16 +472,16 @@ int ui_call_screen_event_hdlr(int unused)
                         ui_slot_ctl(0x14, 1, 0x22);
                     }
                     ui_task_1a_or_byte6_20();
-                    task_or_byte6(0x13, 0x20);
-                    task_or_byte6(0x13, 1);
+                    task_or_byte6(TASK_UI, 0x20);
+                    task_or_byte6(TASK_UI, 1);
                     ui_prompt_mode_flags &= 0xfffe;
                 }
                 if (event_grp23.w & 0x0020) {
                     ui_state_post_notify(0x29, 0x0f, 0);
                     ui_slot_fill_template(ui_slot_ctl_state_a.raw, 8);
                     ui_msg_request(2, 0xa2);
-                    task_or_byte6(0x13, 0x20);
-                    task_or_byte6(0x13, 1);
+                    task_or_byte6(TASK_UI, 0x20);
+                    task_or_byte6(TASK_UI, 1);
                 }
             }
         }
@@ -513,8 +493,8 @@ int ui_call_screen_event_hdlr(int unused)
             ui_prompt_elapsed_snapshot.l = call_prompt_timer_value;
             ui_state_post_notify(0x29, 0x0f, 0);
             ui_slot_fill_template(ui_slot_ctl_state_a.raw, 8);
-            task_or_byte6(0x13, 0x20);
-            task_or_byte6(0x13, 1);
+            task_or_byte6(TASK_UI, 0x20);
+            task_or_byte6(TASK_UI, 1);
         }
         if (event_grp23.w & 0x0100)
             cardslot_waitcard_timer = 3;
@@ -532,22 +512,22 @@ int ui_call_screen_event_hdlr(int unused)
 void ui_prompt_timeout_stage_a(void)
 {
     uint32_t delta;
-    periph_task14_clear_notify_alt();
+    periph_task14_clear_notify();
     if (ui_prompt_mode_flags & 0x30) {
         ui_idle_status_refresh(0);
-        timer_cancel(0x1e, 0x10, 0xc000);
-        timer_cancel(0x1e, 0x20, 0xc000);
+        timer_cancel(TASK_UI_CALL_INPUT, 0x10, 0xc000);
+        timer_cancel(TASK_UI_CALL_INPUT, 0x20, 0xc000);
         return;
     }
     call_flags_a |= 0x40;
     if ((ui_prompt_elapsed_snapshot.l = ui_prompt_elapsed.l) >= prompt_threshold_hi_a8b2) {
         delta = ui_prompt_elapsed.l - prompt_threshold_hi_a8b2;
-        timer_slot_start(0x1e, 0x10, TREQ_RTC_RELATIVE, &delta, 0, 0);
+        timer_slot_start(TASK_UI_CALL_INPUT, 0x10, TREQ_RTC_RELATIVE, &delta, 0, 0);
         ui_dial_flags &= ~0x20;
     }
     if ((ui_prompt_elapsed_snapshot.l = ui_prompt_elapsed.l) >= prompt_threshold_a8b4) {
         delta = ui_prompt_elapsed.l - prompt_threshold_a8b4;
-        timer_slot_start(0x1e, 0x20, TREQ_RTC_RELATIVE, &delta, 0, 0);
+        timer_slot_start(TASK_UI_CALL_INPUT, 0x20, TREQ_RTC_RELATIVE, &delta, 0, 0);
         ui_dial_flags &= ~0x20;
     }
     if ((int32_t)ui_prompt_elapsed.l > prompt_threshold_hi_a8b2)
@@ -555,17 +535,17 @@ void ui_prompt_timeout_stage_a(void)
     else
         ui_call_charge_disp_update(0x41);
     if (lrec_cur_id_if_source_is_1())
-        task_signal(0x1f, 0x10);
+        task_signal(TASK_RATE_MSG, 0x10);
 }
 
 void ui_prompt_timeout_stage_b(void)
 {
     uint32_t delta;
-    periph_task14_clear_notify_alt();
+    periph_task14_clear_notify();
     if (ui_prompt_mode_flags & 0x20) {
         ui_idle_status_refresh(0);
-        timer_cancel(0x1a, 0x10, 0xc000);
-        timer_cancel(0x1a, 0x20, 0xc000);
+        timer_cancel(TASK_UI_CALL_EVENT, 0x10, 0xc000);
+        timer_cancel(TASK_UI_CALL_EVENT, 0x20, 0xc000);
         return;
     }
     call_flags_a |= 0x40;
@@ -574,7 +554,7 @@ void ui_prompt_timeout_stage_b(void)
         error_report(0x2030);
     } else {
         delta = ui_prompt_elapsed.l - prompt_threshold_hi_a8b2;
-        timer_slot_start(0x1a, 0x10, TREQ_RTC_RELATIVE, &delta, 0, 0);
+        timer_slot_start(TASK_UI_CALL_EVENT, 0x10, TREQ_RTC_RELATIVE, &delta, 0, 0);
     }
     if (prompt_option_flags_aacd & 4) {
         if ((int32_t)ui_prompt_elapsed.l < prompt_threshold_a8b4 || !(prompt_threshold_a8b4 < prompt_threshold_hi_a8b2)) {
@@ -582,11 +562,11 @@ void ui_prompt_timeout_stage_b(void)
             error_report(0x2030);
         } else {
             delta = ui_prompt_elapsed.l - prompt_threshold_a8b4;
-            timer_slot_start(0x1a, 0x20, TREQ_RTC_RELATIVE, &delta, 0, 0);
+            timer_slot_start(TASK_UI_CALL_EVENT, 0x20, TREQ_RTC_RELATIVE, &delta, 0, 0);
         }
     }
     rate_msg_stop();
     ui_state_set_ex(0x2a, 5);
-    task_signal(0x1f, 0x10);
-    task_or_byte6(0x13, 1);
+    task_signal(TASK_RATE_MSG, 0x10);
+    task_or_byte6(TASK_UI, 1);
 }

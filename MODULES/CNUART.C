@@ -1,5 +1,5 @@
 /* CNUART.C -- Coin UART rx event post, tx irq enable/next/disable, periodic check.
- * Window 03, logical 695A-6A33; 0 C function(s), 4 assembly routine(s).
+ * 0 C function(s), 4 assembly routine(s).
  */
 /* coin_uart_rx_event_post (03:695a) -- hand assembly, ASM\CNUART.ASI */
 #asm

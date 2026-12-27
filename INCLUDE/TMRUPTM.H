@@ -8,6 +8,5 @@
 #include "KERNEL.H"
 
 void eeprom_commit_delay(void);   /* hand asm, ASM/TMRUPT_2.ASI */
-void uptime_tick_service(void);   /* hand asm, ASM/TMRUPTM.ASI */
 
 #endif

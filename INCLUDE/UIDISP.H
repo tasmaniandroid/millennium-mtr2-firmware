@@ -19,7 +19,6 @@ void display_class_text_line20(void);
 void ui_state_set(uint16_t st);
 void ui_state_set_clear_aux(uint8_t arg);
 void ui_state_set_ex(uint16_t st, uint8_t b);
-int ui_task_handler(int unused);
 void ui_task_start_reset(void);
 
 #endif

@@ -27,6 +27,7 @@ OBJ\TMRSLOT
 OBJ\RTCCAL
 OBJ\TMRUPTM
 OBJ\CPHEAD
+OBJ\CPT24
 OBJ\UTLFMT32
 OBJ\HWLINPOL
 OBJ\DTMPOLL
@@ -56,16 +57,14 @@ OBJ\STBNOP06
 OBJ\PRVTAB
 OBJ\HKSTATE
 OBJ\CFGDEF
-OBJ\CFGLOAD
 OBJ\CFGEEP
 OBJ\HWBTSTAT
 OBJ\STBCL86E
 OBJ\MDMDEF
 OBJ\HWBRDINI
-OBJ\CNUINIT
-OBJ\HWBRDRET
+OBJ\CNUART16
 ; ---- window 09
-OBJ\SVMUI
+OBJ\SVCMODE
 OBJ\CRFCOANS
 ; ---- window 0c
 OBJ\CRFMENU
@@ -102,9 +101,7 @@ OBJ\LINDIAL
 OBJ\DLAHAND
 OBJ\DLASCHED
 OBJ\UISLOT
-OBJ\SPCSTRB
 OBJ\HWP40B3
-OBJ\MSGREQ
 OBJ\ERRCTR
 OBJ\PERTXQ
 OBJ\PERMAIN
@@ -120,8 +117,6 @@ OBJ\CALSTEP
 OBJ\CALPHSET
 OBJ\CNHOOK
 OBJ\CALTONE
-OBJ\EVTMORE
-OBJ\CALSLOT
 OBJ\CALRTINI
 OBJ\CALROUTE
 OBJ\CALDIGCP
@@ -197,7 +192,6 @@ OBJ\HWPORTC3
 OBJ\HWC3TGL
 ; ---- window 51
 OBJ\DIASTR
-OBJ\CRCRNG
 OBJ\DIAPARSE
 OBJ\DIAVALID
 ; ---- window 54
@@ -223,8 +217,6 @@ OBJ\APDSEND
 OBJ\CRDT1
 OBJ\CRDATR
 OBJ\CRDMODE
-OBJ\CRDREQ
-OBJ\CRDOP5D
 ; ---- window 60
 OBJ\NVSTORE
 OBJ\FARFETCH
@@ -233,7 +225,6 @@ OBJ\OPCBUF
 OBJ\TBLCOPY
 OBJ\LINFLAGS
 OBJ\CALACCT
-OBJ\PRMEN
 ; ---- window 66
 OBJ\PRMFR
 ; ---- window 69
@@ -254,7 +245,6 @@ OBJ\RNGREC
 OBJ\RTCDATE
 OBJ\SATINC
 OBJ\CFGBIT
-OBJ\CALTEST
 OBJ\RNGCHK
 OBJ\BYTECVT
 ; ---- window 75
@@ -293,6 +283,7 @@ OBJ\ROMFILL   ; 0FFh tail of the last window (erased flash) -> FW.BIN = 512 KB
 -R_asci1_configure_alt2=_asci1_configure
 -R_asci1_set_rate_cfg_alt2=_asci1_set_rate_cfg
 -R_bufchain_read_seq_alt=_bufchain_read_seq
+-R_call_dial_reset_decode_alt=_call_dial_reset_decode
 -R_call_dial_reset_decode_alt2=_call_dial_reset_decode
 -R_call_digits_display_loop_alt=_call_digits_display_loop
 -R_call_phase_epilogue_far=_call_phase_epilogue
@@ -303,16 +294,13 @@ OBJ\ROMFILL   ; 0FFh tail of the last window (erased flash) -> FW.BIN = 512 KB
 -R_card_asci0_tx_int_disable_far=_card_asci0_tx_int_disable
 -R_card_asci0_tx_start_far=_card_asci0_tx_start
 -R_card_asci0_tx_stop_far=_card_asci0_tx_stop
--R_card_cmd_dispatch_f0_alt=_card_cmd_dispatch_f0
 -R_card_req_handler_alt=_card_req_handler
--R_card_seek_alt2=_card_seek
--R_card_set_rate_table_ptr_far=_card_set_rate_table_ptr
+-R_card_slot_reply_build_alt=_card_slot_reply_build
 -R_card_task_event_dispatch_alt=_card_task_event_dispatch
 -R_cdr_summary_by_req_alt=_cdr_summary_by_req
 -R_cdr_summary_slot_crc_alt=_cdr_summary_slot_crc
 -R_cmd_bus_lock_dispatch_hdlr_alt=_cmd_bus_lock_dispatch_hdlr
 -R_context_push_alt=_context_push
--R_crc16_calc_buf_bank51_alt=_crc16_calc_buf_bank51
 -R_cur_tcb_clear_flags6_alt=_cur_tcb_clear_flags6
 -R_delay_loop_alt=_delay_loop
 -R_desc_node_acc=_inc_u16_at
@@ -323,7 +311,6 @@ OBJ\ROMFILL   ; 0FFh tail of the last window (erased flash) -> FW.BIN = 512 KB
 -R_desc_vtbl_stub_ff03_5018_alt=_desc_vtbl_stub_ff03_5018
 -R_desc_vtbl_stub_ff03_502a_alt=_desc_vtbl_stub_ff03_502a
 -R_desc_vtbl_stub_ff03_503d_alt=_desc_vtbl_stub_ff03_503d
--R_dial_class_resolve_flags_alt=_dial_class_resolve_flags
 -R_display_put_packed_nibbles_alt=_display_put_packed_nibbles
 -R_dma0_start_mem_xfer_alt=_dma0_start_mem_xfer
 -R_dma_block_copy_farmem_alt=_dma_block_copy_farmem
@@ -333,7 +320,14 @@ OBJ\ROMFILL   ; 0FFh tail of the last window (erased flash) -> FW.BIN = 512 KB
 -R_error_report_alt=_error_report
 -R_event_log_post_alt=_event_log_post
 -R_event_log_post_alt2=_event_log_post
+-R_far_apdu_ok_reply_if_sess4=_apdu_ok_reply_if_sess4
+-R_far_apdu_session_clear_ctx=_apdu_session_clear_ctx
+-R_far_apdu_session_proc_a=_apdu_session_proc_a
+-R_far_apdu_session_proc_b=_apdu_session_proc_b
 -R_far_b3f_6995=_desc_pool_release
+-R_far_card_call_op_cb_27c_b=_card_call_op_cb_27c_b
+-R_far_card_call_op_cb_27c_b_b6c=_card_call_op_cb_27c_b_b6c
+-R_far_card_call_op_cb_27c_c=_card_call_op_cb_27c_c
 -R_line_timeout_200tick_check_alt2=_line_timeout_200tick_check
 -R_lrec_cur_id_if_source_is_1_alt=_lrec_cur_id_if_source_is_1
 -R_memset_alt=_memset
@@ -341,11 +335,9 @@ OBJ\ROMFILL   ; 0FFh tail of the last window (erased flash) -> FW.BIN = 512 KB
 -R_ncc_link_event_alt=_ncc_link_event
 -R_ncc_queue_pending_alt=_ncc_queue_pending
 -R_nibble_unpack_alt=_nibble_unpack
--R_nv_cmd_dispatch_alt=_nv_cmd_dispatch
 -R_pchan_b_params_fill_mode2_alt=_pchan_b_params_fill_mode2
 -R_pchan_mgr_endpoint_handler_alt=_pchan_mgr_endpoint_handler
 -R_periph_cmd_arg_dispatch_alt=_periph_cmd_arg_dispatch
--R_periph_task14_clear_notify_alt=_periph_task14_clear_notify
 -R_periph_txq_put_char_alt=_periph_txq_put_char
 -R_periph_txq_put_char_alt2=_periph_txq_put_char
 -R_ring_poll_pending_flush_alt=_ring_poll_pending_flush
@@ -354,6 +346,7 @@ OBJ\ROMFILL   ; 0FFh tail of the last window (erased flash) -> FW.BIN = 512 KB
 -R_slot_find_first_active_alt=_slot_find_first_active
 -R_sum8_buf_alt=_sum8_buf
 -R_swap_byte_pair_alt=_swap_byte_pair
+-R_t15_far_43f0=_periph_txq_put_char
 -R_tariff_amount_to_time_accum_alt=_tariff_amount_to_time_accum
 -R_task_clear_flags_alt=_task_clear_flags
 -R_task_clear_flags_alt2=_task_clear_flags
@@ -366,13 +359,10 @@ OBJ\ROMFILL   ; 0FFh tail of the last window (erased flash) -> FW.BIN = 512 KB
 -R_task_signal_alt2=_task_signal
 -R_tcb_clear_bits_ix9_by_id_alt=_tcb_clear_bits_ix9_by_id
 -R_tcb_clear_bits_ix9_by_id_alt2=_tcb_clear_bits_ix9_by_id
+-R_timer_arm=_timer_slot_start
 -R_uart1_rx_ring_put_far=_uart1_rx_ring_put
 -R_ui_mode_start_dispatch_far=_ui_mode_start_dispatch
--R_ui_msg_request_alt=_ui_msg_request
--R_ui_slot_ctl_alt=_ui_slot_ctl
 -R_ui_slot_ctl_alt2=_ui_slot_ctl
--R_ui_slot_ctl_post_0x11_alt=_ui_slot_ctl_post_0x11
 -R_ui_slot_ctl_post_0x11_alt2=_ui_slot_ctl_post_0x11
--R_ui_state_set_alt=_ui_state_set
--R_ui_task_start_reset_alt=_ui_task_start_reset
+-R_ui_state_set_ex_alt2=_ui_state_set_ex
 -R_vfd_write_byte_alt2=_vfd_write_byte

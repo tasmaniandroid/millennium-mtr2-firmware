@@ -215,7 +215,6 @@ __nmi_vector::	 ds  3		; NMI vector in RAM
 	runtime.
 */
 
-
 #define INT1_VEC		0
 #define INT2_VEC		1
 #define PRT0_VEC		2

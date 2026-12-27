@@ -1,50 +1,37 @@
 /* CRDREPLY.C -- Card reply clear/build, line release, cursor reset, power prepare, seek. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 6f, logical 67FB-6982; 6 C function(s).
+ * 6 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-
-
-
-#include <STRING.H>
-
-
-
-
-
-
+#include "PERIPH.H"
 
 #include "CPUZ180.H"
+
+#define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
+
+#define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CRDCMD.H"
 #include "CRDREPLY.H"
 #include "KIPC.H"
 #include "KUTIL.H"
 #include "SLE4406.H"
 
-#define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
+#include <STRING.H>
 
-
-
-#define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
-
-
-
+/* prototypes from EVTLOG.H, PERMSG.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint16_t periph_msg_transmit(void **msgp);
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
-extern uint16_t  periph_msg_transmit();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern uint16_t  swap_byte_pair();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint16_t swap_byte_pair(uint16_t v);
 
 /* ---- functions defined in this module ---- */
 void card_op_reply_clear_post(uint16_t sw);
@@ -78,7 +65,7 @@ void card_slot_reply_build(const uint8_t *msg, uint16_t sw)
         event_log_post(2, 0, 0, 0);
     }
     card_op_pending = 0;
-    task_clear_flags(0x22, 1);
+    task_clear_flags(TASK_PERIPH_CMD_RESULT, 1);
 }
 
 void card_line_release(void)

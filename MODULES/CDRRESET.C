@@ -1,30 +1,20 @@
 /* CDRRESET.C -- CDR accumulated fields reset; cDR flag filter. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 39, logical 746D-75C3; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 
-
-
-#include "CPUZ180.H"                 /* di()/ei()/outp() _asm intrinsics */
 #include "NCCSESS.H"
 
+#include <STRING.H>   /* memcpy, memset, strlen, strncat: library calls */
 
 /* ---- functions this module calls ---- */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint8_t cdr_flag_filter(uint8_t pay_type);

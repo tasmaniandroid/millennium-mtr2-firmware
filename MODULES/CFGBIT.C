@@ -1,29 +1,15 @@
 /* CFGBIT.C -- Config aac7 bit tests.
- * Window 72, logical 6E57-6E72; 2 C function(s).
+ * 2 C function(s).
  */
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
-#include "NVSTORE.H"
 #include "GLOBALS.H"
 
-
-
-
-#include <STRING.H>
-
-
-
-#undef rhw_hdr
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 /* ---- functions this module calls ---- */
 

@@ -1,5 +1,5 @@
 /* BUFRING.C -- Ring buffer push/pop byte, a gap block and port_in helper.
- * Window 03, logical 6258-632C; 0 C function(s), 6 assembly routine(s).
+ * 0 C function(s), 6 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm

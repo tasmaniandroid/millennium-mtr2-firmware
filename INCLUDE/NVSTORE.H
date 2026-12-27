@@ -4,6 +4,7 @@
 
 #include "TYPES.H"
 #include "NCCRING.H"
+#include "CONST_TA.H"
 
 /* slot marker byte (slot+0), observed values */
 #define SLOT_FREE       0x00   /* free / retired */
@@ -29,7 +30,6 @@ extern uint32_t phys_ring_base;        /* 01b5  added to a ring slot address */
 #define bcd_cmp_3a48(p, n, k)              bcd_luhn_check_digit((p), (n), (k))
 #endif
 extern uint32_t far_phys_base;     /* 01ad..01b0: physical base of the far (NVRAM / table) side of a far copy */
-extern uint16_t nv_store_size;        /* 323a: upper bound for NV addresses (same global as dma.c) */
 
 /* ---- functions: one prototype each, as defined ---- */
 int16_t dma_post_check(uint8_t *hdr, uint16_t addr, uint8_t type, uint16_t exp_len);

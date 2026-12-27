@@ -1,32 +1,13 @@
 /* CALCLIDX.C -- Call class index get.
- * Window 3c, logical 5F4A-5F89; 1 C function(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
+#include "CARDSLOT.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "PERIPH.H"
-#include "CDR.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-
-
-
-
-
-#include "CPUZ180.H"
-#include "CALCLIDX.H"
-#include "CDRSUM.H"
-
 
 #define C72_FLAGS_A829 (ring_flags_a829)   /* a829: flags, bit5 = no class */
 
@@ -34,43 +15,10 @@
 
 #define C72_CLSIDX_942B (call_mode_arg_942b)  /* 942b: call_mode_arg_942b */
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-
-
-
-
-
-
-#undef SUB
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+#include "CALCLIDX.H"
+#include "CDRSUM.H"
 
 /* ---- functions this module calls ---- */
 extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */

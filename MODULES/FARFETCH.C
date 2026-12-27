@@ -1,36 +1,15 @@
 /* FARFETCH.C -- Far fetch helpers: language message rows/half, rate element, NPA/NXX rate, key, route, copy-to-cursor; preceded by DMA0 memory transfer start and return stub (DMAB60 absorbed).
- * Window 60, logical 67C6-6D5F; 11 C function(s), 3 assembly routine(s).
+ * 11 C function(s), 3 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "NVSTORE.H"
 #include "GLOBALS.H"
 
-
-#include "CPUZ180.H"
 #include "FARFETCH.H"
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t dma_block_copy_farmem(uint32_t dst, uint32_t src, uint32_t len);

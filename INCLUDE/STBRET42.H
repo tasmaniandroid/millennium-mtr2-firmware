@@ -8,6 +8,5 @@
 #include "KERNEL.H"
 
 void pchan_mgr_noop_stub(void);
-uint16_t pchan_mgr_stub_ret0(uint16_t param_1);
 
 #endif

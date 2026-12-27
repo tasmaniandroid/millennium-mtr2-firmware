@@ -8,6 +8,5 @@
 #include "NCC.H"
 
 void ncc_l2_reset(void);
-uint16_t ncc_l2_task_step_main(void);
 
 #endif

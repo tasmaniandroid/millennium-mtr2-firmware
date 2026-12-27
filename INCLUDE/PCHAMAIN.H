@@ -29,6 +29,5 @@ void pchan_a_send_queue3(bufh_t *h);
 void pchan_a_send_queue4(bufh_t *h);
 void pchan_a_send_zrqinit_hex(void);
 void pchan_a_state_init(uint8_t mode);
-uint16_t pchan_a_task_main(void);
 
 #endif

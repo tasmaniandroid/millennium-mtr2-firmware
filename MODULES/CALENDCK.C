@@ -1,31 +1,17 @@
 /* CALENDCK.C -- Call end far-b03 check.
- * Window 2a, logical 78E3-793F; 1 C function(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "CARDSLOT.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "PERIPH.H"
-#include "UI.H"
 #include "CALCDRPF.H"
 #include "CALDIGCP.H"
 #include "CALENDCK.H"
 #include "PERLINK.H"
 #include "UITASK.H"
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern uint8_t  get_install_mode();   /* K&R: this module's ROM code passes default-promoted arguments */

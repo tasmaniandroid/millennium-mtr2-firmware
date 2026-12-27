@@ -1,37 +1,17 @@
 /* FARTBLAC.C -- Far RAM-table get/put/restore accessors (strides 0x14/0x1d/0x08) and two return-0 stubs. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 03, logical 6DCC-7078; 10 C function(s).
+ * 10 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "NVSTORE.H"
-#include "Z180.H"
-#include "FARTBLAC.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "TBLCOPY.H"
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 

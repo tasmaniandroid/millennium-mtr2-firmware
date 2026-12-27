@@ -1,18 +1,13 @@
 /* BUFCHAIN.C -- Buffer chain: segment copy, extend, seek, advance, far read/write.
- * Window 42, logical 5000-6122; 16 C function(s).
+ * 16 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
 #include "BLKQUEUE.H"
 #include "BUFCHAIN.H"
@@ -20,43 +15,18 @@
 #include "KTIME.H"
 #include "TBLCOPY.H"
 
-
-
-
-
-
-
+#include <STRING.H>
 
 #ifdef BANK42_SRC_ALIASES
 
-
-
-
-
-
-
 #endif
-
-
-
-
-
-
-
-
 
 struct ctx_b42 { uint8_t *p1; uint16_t p2; struct t3_b42 x; struct t3_b42 y; };
 
-
-
-
-
 /* ---- functions this module calls ---- */
-void blkq_push_tail(uint8_t *ctl, uint8_t *tbl, uint8_t none, uint8_t id);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern void  desc_slot_table_clear();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void dma_block_copy_farmem(uint32_t dst, uint32_t src, uint32_t len);
 extern void event_log_post(uint8_t a, uint8_t b, uint8_t c, const void *d);
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint16_t bufchain_segment_copy_bounded(uint8_t cls, struct chain_desc *d, uint16_t off, int16_t len, uint8_t errbase, uint8_t flag);

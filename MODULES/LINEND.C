@@ -1,22 +1,14 @@
 /* LINEND.C -- Call-end cleanup, line teardown, stats bucket increment, line event notify.
- * Window 21, logical 6AF0-6DE7; 6 C function(s).
+ * 6 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
+#include "APDUFN.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-#include "PERIPH.H"
 #include "HEAPTONE.H"
 #include "KTIME.H"
 #include "KUTIL.H"
@@ -25,25 +17,13 @@
 #include "PERTXQ.H"
 /* prototypes from DTMEVT.H, KIPC.H, MDMREG.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
+extern void dtmf_sess_event_flags_hdlr(uint8_t f);
 extern void modem_set_receive(void);   /* hand asm, ASM/MDMREG_5.ASI */
 extern void modem_write_cr0_1b(void);   /* hand asm, ASM/MDMREG_4.ASI */
 extern void modem_write_cr3_80(void);   /* hand asm, ASM/MDMRE_15.ASI */
 
-
-
-
-
-
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
 extern void dtmf_event_flags_update(uint16_t a);
-extern void dtmf_sess_event_flags_hdlr(uint16_t a);
 extern void modem_write_cr3_00(void);
 extern void task_evt_clear_locked(uint16_t a);
 extern void task_flags_reset_clr_slots(uint16_t a);
@@ -60,7 +40,7 @@ void modem_write_cr0_1b_cr3_00(void);
 uint8_t call_end_cleanup_signal(void)
 {
     if (line_call_state == 0) {
-        task_signal(7, 0x8000);
+        task_signal(TASK_LINE_CALL, 0x8000);
         dtmf_event_flags_update(2);
         provision_param_9879 = ledger_aaca.b.lo;
         tone_param_9878 = ledger_aaca.b.hi;
@@ -164,11 +144,11 @@ void line_tdown_tone_stop_slots(void)
     port40_clear_bits_0_2();
     dla_handoff_status = 0;
     line_timeout_200tick_check(0x80);
-    task_flags_reset_clr_slots(7);
+    task_flags_reset_clr_slots(TASK_LINE_CALL);
     line_event_notify(8);
     line_call_state = 0;
     dtmf_sess_event_flags_hdlr(0x0a);
-    task_evt_clear_locked(7);
+    task_evt_clear_locked(TASK_LINE_CALL);
 }
 
 void modem_write_cr0_1b_cr3_00(void) { modem_write_cr0_1b(); modem_write_cr3_00(); }

@@ -1,5 +1,5 @@
 /* VFDDRV.C -- VFD low-level driver: byte write, status read, put char/int, cursor, clear screen.
- * Window 03, logical 6A34-6D1F; 10 C function(s), 4 assembly routine(s).
+ * 10 C function(s), 4 assembly routine(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -19,35 +19,18 @@
 #endasm
 
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
-#include "KERNEL.H"
-#include "NCC.H"
 #include "UI.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "KUTIL.H"
 #include "PERTXQ.H"
 #include "VFDDRV.H"
-
-
-
-
-
-
-
-
-
-
 
 /* ---- functions this module calls ---- */
 extern void delay_loop_alt();

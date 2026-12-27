@@ -1,33 +1,15 @@
 /* DIAPARSE.C -- Dial-string prefix parse and node push/pop/advance.
- * Window 51, logical 5FEE-64FC; 4 C function(s), 2 assembly routine(s).
+ * 4 C function(s), 2 assembly routine(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
-#include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
-#include "UI.H"
+#include "APDUFN.H"
 #include "CALL.H"
-#include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "DIAPARSE.H"
-#include "PERTXQ.H"
-
-
 
 struct sm_rec {                     /* *sm_cba5 */
     uint8_t  reply_task;    /* +0 */
@@ -42,14 +24,8 @@ struct sm_rec {                     /* *sm_cba5 */
     uint8_t  tx_10[3];      /* +10  [1],[2] -> 9262/9263 */
 };
 
-
-
-
-
-
-
-
-
+#include "DIAPARSE.H"
+#include "PERTXQ.H"
 
 /* ---- functions this module calls ---- */
 

@@ -1,5 +1,5 @@
 /* NCCL2.C -- NCC layer-2 task step, rx record dispatch, tx frame finalise, reset.
- * Window 1e, logical 6977-7192; 5 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
 
@@ -12,27 +12,26 @@ extern void line_event_notify(uint8_t);
 extern uint8_t ncc_tx_record_build();
 extern uint8_t ncc_link_event_alt(uint16_t ev, uint8_t code, uint8_t sub);
 
-#include "TCB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
 #include "NCCRECS.H"
 #include "NCCFRAME.H"
-#include "CFGTYPE.H"
+#include "APDUFN.H"
 #include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-#include "Z180.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "HWBOOT.H"
 #include "NCCL2.H"
 #include "NCCSESS.H"
 #include "PERTXQ.H"
+
+#include <STRING.H>
+
 /* prototypes from KIPC.H, LINEND.H, SIONCC1.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void asci1_tx_int_enable(void);
@@ -41,22 +40,11 @@ extern void task_evt_clear_locked(uint8_t task);   /* hand asm, RESIDENT/KIPC.AS
 extern void task_set_flag40(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 
-
-
-
-
-
-
-
-
-
-
 /* ---- functions this module calls ---- */
 
 extern void asci1_set_rate_cfg_alt2(uint16_t a);
 extern void asci1_set_rate_cfg(uint8_t);
 extern uint8_t crc16_table_calc(uint16_t len, const uint8_t *data, uint8_t *out2);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void task_clear_flags_lo4_all(uint8_t);
 extern void task_set_flags_cur();
 
@@ -85,7 +73,7 @@ uint16_t ncc_l2_task_step_main(void)
         return 0;
     }
     if (ncc_l2_flags.b.lo & 0x20) {
-        task_clear_flags(5, 1);
+        task_clear_flags(TASK_NCC_L2, 1);
         ncc_l2_flags.b.lo &= 0xce;
         if (ncc_tx_frame[8] & 0x38) {
             if (ncc_tx_frame[8] & 0x20) {
@@ -142,7 +130,7 @@ uint16_t ncc_l2_task_step_main(void)
             }
         }
         if (ok) {
-            task_clear_flags(5, 2);
+            task_clear_flags(TASK_NCC_L2, 2);
             ncc_l2_flags.b.lo &= 0xfd;
         }
         if (ncc_rx_ack_flags & 0x20) { ncc_link_event_alt(0x10, 0, 0); return 0; }
@@ -177,7 +165,7 @@ uint16_t ncc_l2_task_step_main(void)
                     ncc_l2_flags.b.ncc_l2_status |= 4;
                     ncc_l2_ctrl &= 0xfe;
                 } else {
-                    task_set_flags(6, 4, ncc_l2_timeouts);
+                    task_set_flags(TASK_NCC_SESSION, 4, ncc_l2_timeouts);
                 }
                 ncc_l2_ctrl &= 0xfd;
             }
@@ -236,7 +224,7 @@ void ncc_l2_rx_dispatch_recs(void)
                     ncc_link_event_alt(2, 9, 0);
                     ncc_l2_flags.b.ncc_l2_status = (uint16_t)ncc_l2_flags.b.ncc_l2_status | 0x84;
                     if (!(ncc_l2_flags.b.lo & 0x10))
-                        task_set_flag40(5);
+                        task_set_flag40(TASK_NCC_L2);
                     return;
                 }
                 ncc_rx_record_len = *(uint16_t *)(ncc_rx_record_desc_ptr + 2);
@@ -250,7 +238,7 @@ void ncc_l2_rx_dispatch_recs(void)
                 ncc_link_event_alt(2, 0x0a, 0);
                 ncc_l2_flags.b.ncc_l2_status = (uint16_t)ncc_l2_flags.b.ncc_l2_status | 0x84;
                 if (!(ncc_l2_flags.b.lo & 0x10))
-                    task_set_flag40(5);
+                    task_set_flag40(TASK_NCC_L2);
                 return;
             }
             provision_table_write(ncc_rx_record_desc_ptr, ncc_rx_data_ptr, n, ncc_rx_record_len,
@@ -324,8 +312,8 @@ void ncc_l2_reset(void)
     asci1_set_rate_cfg(0);                              /* line/modem control (hang up)        */
     ncc_l2_flags.w = 0;               /* flags (8655) + status (8656) as one word */
     ncc_l2_ctrl = 0;                               /* 8654                                */
-    task_clear_flags_lo4_all(5);                         /* ram:0668(5)                     */
-    task_evt_clear_locked(5);
+    task_clear_flags_lo4_all(TASK_NCC_L2);                         /* ram:0668(5)                     */
+    task_evt_clear_locked(TASK_NCC_L2);
     ncc_rx_state = RX_IDLE;
     dla_handoff_pending_b.b.lo = 0;                /* b9ed                                */
 }

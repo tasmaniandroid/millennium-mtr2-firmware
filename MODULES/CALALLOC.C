@@ -1,5 +1,5 @@
 /* CALALLOC.C -- Call alloc wrapper and class-prefix redecode.
- * Window 27, logical 76D0-78C1; 2 C function(s).
+ * 2 C function(s).
  */
 /* public names in the order the ROM's far-call table lists them */
 #asm
@@ -14,27 +14,15 @@
 extern void call_route_copy_digits();
 extern void call_route_rebuild_string();
 
-#include "TCB.H"
-#include "REC33.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
-#include "PCHANREC.H"
-#include "NCCRING.H"
-#include "NCCQUEUE.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "PCHANQ.H"
 #include "DIALTYPE.H"
-#include "CFGTYPE.H"
 #include "CALLBUFS.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-#include "UI.H"
-#include "CALL.H"
 #include "CALALLOC.H"
 #include "CALDIAL.H"
 #include "CALROUTE.H"
@@ -42,15 +30,11 @@ extern void call_route_rebuild_string();
 #include "LRCSTATE.H"
 #include "UIMODE.H"
 
-
-
-
+#include <STRING.H>   /* memcpy, memset: library calls */
 
 /* ---- functions this module calls ---- */
 
 extern void dial_class_match_route(uint8_t *a, uint8_t *b);
-extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint8_t call_alloc_wrapper(uint8_t a);

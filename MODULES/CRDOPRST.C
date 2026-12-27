@@ -1,44 +1,20 @@
 /* CRDOPRST.C -- Card op state reset: ready check, wrapper, rec12 table (bank 6F). Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * Window 6f, logical 59F2-5A6E; 2 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
-#include "TCB.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
-#include "DESCBLK.H"
 #include "CARDSLOT.H"
-#include "PCHANQ.H"
-#include "CFGTYPE.H"
-#include "KERNEL.H"
-#include "NCC.H"
+#include "APDUFN.H"
 #include "CARD.H"
-#include "APDU.H"
 #include "GLOBALS.H"
-
-
-
-#include <STRING.H>
-
-
-
-
-
-
-
-#include "CPUZ180.H"
-#include "CRDOP6F.H"
-#include "CRDOPRST.H"
 
 #define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
 
-
-
 #define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
 
-
-
-
-
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "CRDOP6F.H"
+#include "CRDOPRST.H"
 
 /* ---- functions this module calls ---- */
 extern uint16_t  swap_byte_pair();   /* K&R: this module's ROM code passes default-promoted arguments */
