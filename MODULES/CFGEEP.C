@@ -1,27 +1,19 @@
 /* CFGEEP.C -- EEPROM/config block access: save, verify, range read, validate, deselect.
- * 7 C function(s), 5 assembly routine(s).
+ * 4 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_EEPROM_READ_WORDS_REL
-	.public	_EEPROM_WRITE_WORD
-	.public	_config_save
-#endasm
-
 #include "TYPES.H"
+
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "CFGTYPE.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "CARD.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "EEPCFGRW.H"
 #include "CFGEEP.H"
-#include "PERTXQ.H"
-#include "SVCMODE.H"
 #include "TMRUPTM.H"
 
 #include <STRING.H>
@@ -31,16 +23,12 @@ struct ptab;
 struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
 /* ---- functions this module calls ---- */
-extern void eeprom_read_words_rel_far(void *base, uint8_t off);
 
 /* ---- functions defined in this module ---- */
 uint8_t config_save(const void *src, uint8_t off, uint16_t len);
 uint8_t config_verify_word(const uint8_t *expected, uint8_t off);
 uint16_t config_read_range(uint8_t off, int16_t len);
 uint8_t config_validate(void);
-uint8_t config_block_rw(void *src, uint8_t off, uint16_t len);
-void eeprom_clock_bit(void);
-void eeprom_sk_low(void);
 
 uint8_t config_save(const void *src, uint8_t off, uint16_t len)
 {
@@ -90,7 +78,7 @@ uint8_t config_verify_word(const uint8_t *expected, uint8_t off)
     if (expected == 0)
         ok = 0;
     if (ok) {
-        eeprom_read_words_rel_far(buf, off);
+        eeprom_read_words_rel(buf, off);
         p = buf;
         p += off;
         if (memcmp(expected, p, 2) != 0)
@@ -108,7 +96,7 @@ uint16_t config_read_range(uint8_t off, int16_t len)
     if (off & 1)
         off--;
     while (len > 0) {
-        eeprom_read_words_rel_far(&config_image, off);
+        eeprom_read_words_rel(&config_image, off);
         off += 2;
         len -= 2;
     }
@@ -133,65 +121,3 @@ uint8_t config_validate(void)
     }
     return ok;
 }
-
-uint8_t config_block_rw(void *src, uint8_t off, uint16_t len)
-{
-    uint8_t rv = 0;
-    if ((term_fault_word_b.b.craft_change_flags & 8) == 0) {
-        ui_cardslot_flags.b.lo |= 0x40;
-        if (config_save(src, off, len) != 1)
-            error_report(0x15);                   /* error_report(0x15), does not return */
-        else {
-            rv = 1;
-            eeprom_wr_done_stat_refresh();                 /* stub 437e */
-        }
-    }
-    return rv;
-}
-
-/* eeprom_read_words (06:78f6): ROM: 06:78f6 (was b06_gap_78f6) -- hand assembly, ASM\CFGEEP.ASI */
-#asm
-	.cseg
-	.include	"ASM\CFGEEP.ASI"
-#endasm
-
-/* eeprom_deselect (06:79bf) -- hand assembly, ASM\CFGEEP_2.ASI */
-#asm
-	.cseg
-	.include	"ASM\CFGEEP_2.ASI"
-#endasm
-
-void eeprom_clock_bit(void)
-{
-    di();
-    out0(0x42, eeprom_ctrl_shadow | 0x80);
-    nop();
-    nop();
-    _asm ("\tand\ta,7fh\n\tout0\t(42h),a");
-}
-
-void eeprom_sk_low(void)
-{
-    di();
-    out0(0x42, eeprom_ctrl_shadow &= (uint8_t)~EE_SK_BIT);   /* OUT0 (0x42) */
-    nop();
-    nop();
-}
-
-/* eeprom_send_cmd (06:79fc) -- hand assembly, ASM\CFGEEP_3.ASI */
-#asm
-	.cseg
-	.include	"ASM\CFGEEP_3.ASI"
-#endasm
-
-/* eeprom_shift_out_word (06:7a38) -- hand assembly, ASM\CFGEEP_4.ASI */
-#asm
-	.cseg
-	.include	"ASM\CFGEEP_4.ASI"
-#endasm
-
-/* eeprom_shift_out_bits (06:7a3e) -- hand assembly, ASM\CFGEEP_5.ASI */
-#asm
-	.cseg
-	.include	"ASM\CFGEEP_5.ASI"
-#endasm

@@ -7,10 +7,10 @@
 #include "TYPES.H"
 #include "CALL.H"
 
-uint8_t call_dial_digit_append(uint16_t flags, uint8_t *s);
+uint8_t call_dial_driver(uint8_t arg);
 void call_setup_type_cls_resolve(void);
 void call_type_code_resolve_pub(void);
-uint8_t call_dial_driver(uint8_t arg);
+uint8_t call_dial_digit_append(uint16_t flags, uint8_t *s);
 void coin_accept(uint8_t arg);
 
 #endif

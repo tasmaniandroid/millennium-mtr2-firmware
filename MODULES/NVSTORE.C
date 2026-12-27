@@ -1,36 +1,29 @@
 /* NVSTORE.C -- NV store: far write, record locate, chain header fill/link fetch, usage stats clear.
  * 20 C function(s), 1 assembly routine(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_nv_cmd_dispatch
-	.public	_nv_store_init_recover
-	.public	_nv_store_init_far
-#endasm
-
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void table_far_copy_dma_setup();
-extern void dma0_start_to_e();
-extern void dma0_start_mem_xfer_alt(uint16_t nv_addr, uint16_t ram_dst, uint16_t len);
-extern uint16_t dma0_start_2byte_copy();
-extern void dma0_start_2byte_xfer();
+extern void dma0_start_to_e(uint16_t dst, uint16_t src_off, uint16_t count);
+extern void dma0_start_mem_xfer(uint16_t nv_addr, uint16_t ram_dst, uint16_t len);
+extern uint16_t dma0_start_2byte_copy(uint16_t off, uint16_t *p);
+extern void dma0_start_2byte_xfer(uint16_t off, uint16_t *p);
 
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "NVHDR.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "NVSTORE.H"
 #include "GLOBALS.H"
 
-#include "CPUZ180.H"
-#include "FARFETCH.H"
 #include "KTIME.H"
 #include "TBLCOPY.H"
+
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 
@@ -57,6 +50,7 @@ uint16_t nv_status_map_recover(uint16_t err, uint8_t flag);
 void nv_store_init_recover(void);
 void nv_store_init_far(void);
 uint16_t nv_cmd_dispatch(const uint8_t *msg, uint8_t *reply);
+uint16_t dma_post_check(uint8_t *hdr, uint16_t addr, uint8_t type, uint16_t exp_len);
 
 void nv_far_write_ladd_zero(uint16_t a, uint16_t b)
 {
@@ -111,9 +105,9 @@ void nv_chain_hdr_fill(struct nvh *p, uint8_t type, uint16_t w2, uint16_t w0, ui
         p->b5 = (uint8_t)len;
 }
 
-/* dma_post_check (60:51f4): hand-written routine in ASM\NVSTORE.ASI, given a C definition here so the
+/* dma_post_check (63:51f4): hand-written routine in ASM\NVSTORE.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
-int16_t dma_post_check()
+uint16_t dma_post_check()
 {
 #asm
 	.include	"ASM\NVSTORE.ASI"
@@ -242,7 +236,7 @@ uint16_t nv_chain_repair_by_mask(uint16_t mask, uint8_t sel)
                     dma0_start_to_e(prev.w2, (uint16_t)(uintptr_t)&prev, 7);
                     sched_unlock();
                 }
-                memcopy(prev, s, 7);
+                memcpy(&prev, &s, 7);                /* 2.12: MEMCPY call (2.11: memcopy ldir) */
             }
             cur = w;
         }
@@ -278,7 +272,7 @@ uint16_t nv_chain_find_head_tail(uint16_t *head_out, struct nvh7 *hdr_out, uint1
         if (s.len == e || s.len > limit) {
             head = w;
             tail = cur;
-            memcopy(*hdr_out, s, 7);
+            memcpy(hdr_out, &s, 7);              /* 2.12: a MEMCPY library call (2.11: the ldir intrinsic memcopy) */
             if (s.len == e)
                 break;
             limit = s.len;
@@ -451,7 +445,7 @@ uint16_t nv_record_delete_unlink(uint8_t a, uint16_t addr)
         dma0_start_to_e(hdr.w2, (uint16_t)(uintptr_t)&hdr, 7);
         sched_unlock();
         if (type >= 0x18 && type <= 0x57) {
-            memcopy(s2, hdr, 7);
+            memcpy(&s2, &hdr, 7);                /* 2.12: MEMCPY call (2.11: memcopy ldir) */
             v0a = cur;
             cur = v10;
         } else
@@ -491,7 +485,7 @@ uint16_t nv_record_read(uint8_t a, uint16_t addr, uint16_t n, uint8_t *out7, uin
     if ((err = nv_record_locate((uint8_t *)&buf, len, &addr, 0))) {
         buf.w = 0;
     } else {
-        dma0_start_mem_xfer_alt(addr + 6, (uint16_t)out7, buf.b[3]);
+        dma0_start_mem_xfer(addr + 6, (uint16_t)out7, buf.b[3]);
         *(uint16_t *)out3 = buf.b[3] + 2;
     }
     *(uint16_t *)out5 = buf.w;
@@ -516,11 +510,11 @@ uint16_t nv_store_format_init(uint8_t mode)
         nv_chain_hdr_fill((struct nvh *)&hdr[0], 0, 0xb0, 0, 0xe749);
         addr[0] = 0xb0;
         off[0] = 0;
-        nv_chain_hdr_fill((struct nvh *)&hdr[1], 1, 0xe800, 0, 0x7f9);
-        addr[1] = 0xe800;
+        nv_chain_hdr_fill((struct nvh *)&hdr[1], 1, (uint16_t)nv_chain1_far, 0, 0x7f9);
+        addr[1] = (uint16_t)nv_chain1_far;
         off[1] = 2;
-        nv_chain_hdr_fill((struct nvh *)&hdr[2], 2, 0xf000, 0, 0xff8);
-        addr[2] = 0xf000;
+        nv_chain_hdr_fill((struct nvh *)&hdr[2], 2, (uint16_t)nv_chain2_far, 0, 0xff8);
+        addr[2] = (uint16_t)nv_chain2_far;
         off[2] = 4;
         sched_lock();
         nv_far_write_ladd_zero(0, v);
@@ -675,8 +669,8 @@ uint16_t nv_cmd_dispatch(const uint8_t *msg, uint8_t *reply)
 #pragma SEG(DATA,CONST)
 #pragma SEG(CONST,CONST)
 /* ==================================================================================================================
- * @section TAIL 60  323a-323b  tail table(s) of the module holding the nv_chain_* / dma functions (window 60); 2.12 owner 63
+ * @section TAIL 63  2ee5-2ee6  tail table(s) of the module holding the nv_chain_* / dma functions (window 63); 2.11 owner NVSTORE
  * ================================================================================================================== */
-/* 323a-323b (2 B) upper bound of NV-store addresses, 0xffff (60 nv_chain_*, dma0_start_mem_xfer, dma_post_check); 2.12 2ee5 */
+/* 2ee5-2ee6 (2 B) upper bound of NV-store addresses, 0xffff (63 nv_chain_*, dma0_start_mem_xfer, dma_post_check); 2.11 323a */
 const uint16_t nv_store_size = 0xffff;   /* 65535 */
 #pragma SEG(DATA,DATA)

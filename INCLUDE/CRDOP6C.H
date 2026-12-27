@@ -10,6 +10,5 @@
 void card_op_reset_prog_ticks_1(void);
 void card_op_reset_bitpos(void);
 void card_op_reset_wrapper(void);
-void card_op_complete(void);
 
 #endif

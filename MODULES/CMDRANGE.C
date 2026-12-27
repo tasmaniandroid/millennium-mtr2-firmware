@@ -1,43 +1,28 @@
 /* CMDRANGE.C -- Cardslot-allowed flag, rec6 table init, command range table append/insert/pop and length check.
- * 6 C function(s).
+ * 5 C function(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "KERNEL.H"
 #include "CARD.H"
+#include "APDU.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "LRCSTATE.H"
-#include "OPCBUF.H"
 #include "PERMSG.H"
 
-#include <STRING.H>   /* memcmp, memcpy: library calls */
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t subsys, uint8_t code, uint8_t a, void *b);
-extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
-uint8_t cardslot_allowed_flag(uint8_t arg);
 void rec6_table_init(uint8_t mode, void *tbl, int n, uint16_t *p);
 uint8_t cmd_range_table_append_unique(uint16_t a, uint16_t b, uint16_t c, struct rng_ent *tbl, uint16_t e, uint16_t *cnt);
 uint16_t cmd_range_table_insert_checked(uint16_t a, uint16_t b, uint16_t c, uint16_t d, struct rng_ent *tbl, uint16_t e, uint16_t *cnt);
 uint8_t cmd_range_table_pop_last(uint8_t *m, struct rng_ent *tbl, int x, int *cnt, uint16_t *out);
 uint8_t cmd_len_bounds_check(int len, int max);
-
-uint8_t cardslot_allowed_flag(uint8_t arg)
-{
-    uint8_t t;
-    uint8_t r;
-    r = 0;
-    t = (ctl_table_scan_hij_flags() & 1) ? 0 : 1;
-    if (t == 1 && cardslot_block_flag == 0 && (dla_handoff_flags & 3) == 0 && (arg == 1 || (ui_cardslot_flags.b.lo & 8) == 0))
-        r = 1;
-    return r;
-}
 
 void rec6_table_init(uint8_t mode, void *tbl, int n, uint16_t *p)
 {

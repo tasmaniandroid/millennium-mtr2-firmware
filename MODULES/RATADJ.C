@@ -1,30 +1,38 @@
 /* RATADJ.C -- Rate adjust (card/class/midcall), rate scaling, coin accounting totals.
- * 18 C function(s).
+ * 21 C function(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
+#include "NCCRING.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "DIALTYPE.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
+#include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
 #include "CALDIAL.H"
-#include "CALPHNRM.H"
 #include "FARFETCH.H"
 #include "RATADJ.H"
 #include "RATTARIF.H"
+/* prototypes from CALPHNRM.H, TMRSLOT.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern void call_charge_load_record(void);
+extern uint8_t call_tariff_prime_remaining(uint8_t flag);
 
 /* ---- functions this module calls ---- */
+extern void call_phase_update_by_event(uint8_t *a, const uint8_t *b, uint8_t n);
 extern uint8_t  rtc_epoch_to_datetime();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e, uint32_t *f);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
+void tariff_blk2_restore(void);
 void rate_adj_card_or_cls_apply(void);
 void rate_adjust_recalc_midcall(void);
 void coin_acct_update_if_enabled(void);
@@ -32,6 +40,7 @@ uint8_t rate_time_limit_gate(uint32_t t);
 uint16_t rate_value_scale_adjust(uint16_t v, uint8_t s, uint8_t mode);
 void coin_acct_reset_totals(void);
 void rate_tables_upd(uint8_t a, uint8_t b);
+void rate_word_add_clamp0(int8_t d, uint16_t *w);
 void rate_tables_adjust_signed(int8_t a, int8_t b);
 void rate_table_copy_9_bytes(uint8_t idx);
 void rate_update_dispatch_by_mode(uint8_t a, uint8_t b, uint8_t mode, uint8_t flags);
@@ -43,6 +52,15 @@ uint8_t call_class_nibble(void);
 uint8_t rate_index_by_class(uint8_t cls, uint8_t *out1, uint8_t *out2);
 uint8_t rate_condition_flag_check(uint8_t flags);
 uint8_t coin_acct_update_core(void);
+void periph_fault_bits_clear(void);
+
+void tariff_blk2_restore(void)
+{
+    if (ui_prompt_mode_flags & 2)
+        tariff_blk1.m54_s19_v = tariff_blk2.m54_s19_v;
+    else
+        rate_elt_cur.m54_s9_v = tariff_blk2.m54_s9_v;
+}
 
 void rate_adj_card_or_cls_apply(void)
 {
@@ -51,6 +69,16 @@ void rate_adj_card_or_cls_apply(void)
     uint8_t pair[2];
 
     ok = rate_adjust_from_issuer_entry(pair, &mode);
+    if ((rate_adjust_flags & 0x20) && call_state == 4) {
+        rate_adjust_flags &= ~0x20;
+        tariff_blk2_restore();
+        if (!ok) {
+            pair[0] = 0;
+            pair[1] = 0;
+            mode = 0;
+            ok = 1;
+        }
+    }
     if (!(rate_adjust_flags & 0x10)) {
         if (coin_acct_update_core()) {
             if (!ok || rate_modes_both_table_index(mode)) {
@@ -75,16 +103,13 @@ void rate_adjust_recalc_midcall(void)
     uint16_t s4;
     uint32_t s5;
 
-    if (call_state == 0x0d && !(ui_prompt_mode_flags & 0x10) && rate_adjust_recalc_needed(&pair, &mode)) {
+    if (call_state == 0x64 && !(ui_prompt_mode_flags & 0x10) && rate_adjust_recalc_needed(&pair, &mode)) {
         s1 = rate_midcall_word_982d;
         s2 = rate_midcall_work_word;
         s3 = rate_midcall_word_981f;
         s4 = call_msg_remaining_i16;
-        s5 = call_charge_accum_b;
-        if (ui_prompt_mode_flags & 2)
-            tariff_blk1.m54_s19_v = tariff_blk2.m54_s19_v;
-        else
-            rate_elt_cur.m54_s9_v = tariff_blk2.m54_s9_v;
+        s5 = call_charge_accum_b + (uint32_t)call_tariff_rate_amount;
+        tariff_blk2_restore();
         rate_update_dispatch_by_mode(pair.a, pair.b, mode, 3);
         while (call_msg_remaining_i16 <= 0 && !(ui_prompt_mode_flags & 0x10))
             tariff_table_fsm_step(0x83);
@@ -96,7 +121,7 @@ void rate_adjust_recalc_midcall(void)
         while (rate_midcall_work_word != s2 && rate_midcall_word_a != 0xffff && call_timing_word_a != 0xffff) {
             tariff_table_fsm_step(0x83);
             if (tariff_step_work_blk.tariff_time_block_index != 0xff)
-                call_msg_remaining_i16 -= call_msg_offset_unaligned;
+                call_msg_remaining_i16 -= rate_midcall_word_9822;
             call_msg_pending_w = 0;
             call_charge_pending = 0;
             tariff_table_fsm_step(0x87);
@@ -105,8 +130,7 @@ void rate_adjust_recalc_midcall(void)
         rate_midcall_work_word = s2;
         rate_midcall_word_981f = s3;
         call_credit_remaining = call_charge_work;
-        call_charge_accum_b = s5;
-        call_charge_accum_b = call_charge_accum_a - (uint32_t)call_tariff_rate_amount;
+        call_charge_accum_b = s5 - (uint32_t)call_tariff_rate_amount;
         if (rate_midcall_word_9826 == 0xffff || rate_midcall_word_9822 == 0xffff) {
             msg_w_982b -= 6;
             rate_midcall_word_9826 = 0;
@@ -185,38 +209,27 @@ void rate_tables_upd(uint8_t a, uint8_t b)
     }
 }
 
-void rate_tables_adjust_signed(int8_t a, int8_t b)
+void rate_word_add_clamp0(int8_t d, uint16_t *w)
 {
     int32_t r;
 
+    r = *w;
+    r = r + d;
+    if (r < 0)
+        r = 0;
+    *w = r;
+}
+
+void rate_tables_adjust_signed(int8_t a, int8_t b)
+{
     if (ui_prompt_mode_flags & 2) {
-        r = tariff_blk1.f.rate_adjust_word_a;
-        r = r + a;
-        if (r < 0)
-            r = 0;
-        tariff_blk1.f.rate_adjust_word_a = r;
-        r = tariff_blk1.f.rate_adjust_word_b;
-        r = r + b;
-        if (r < 0)
-            r = 0;
-        tariff_blk1.f.rate_adjust_word_b = r;
-        r = tariff_blk1.f.rate_adjust_word_c;
-        r = r + b;
-        if (r < 0)
-            r = 0;
-        tariff_blk1.f.rate_adjust_word_c = r;
+        rate_word_add_clamp0(a, &tariff_blk1.f.rate_adjust_word_a);
+        rate_word_add_clamp0(b, &tariff_blk1.f.rate_adjust_word_b);
+        rate_word_add_clamp0(b, &tariff_blk1.f.rate_adjust_word_c);
         tariff_load_state = 2;
     } else {
-        r = rate_elt_cur.f.rate_init_charge;
-        r = r + a;
-        if (r < 0)
-            r = 0;
-        rate_elt_cur.f.rate_init_charge = r;
-        r = rate_elt_cur.f.rate_addl_charge;
-        r = r + b;
-        if (r < 0)
-            r = 0;
-        rate_elt_cur.f.rate_addl_charge = r;
+        rate_word_add_clamp0(a, &rate_elt_cur.f.rate_init_charge);
+        rate_word_add_clamp0(b, &rate_elt_cur.f.rate_addl_charge);
         tariff_load_state = 1;
     }
 }
@@ -302,7 +315,7 @@ uint8_t rate_tod_period_lookup(uint16_t src, uint8_t cls, uint8_t *out)
 
     r = rtc_epoch_to_datetime(src, buf);
     j = 0;
-    ptr1 = (m54_pr *)(ring_big_buf + 268) /* ring_big_buf+268 */;
+    ptr1 = (m54_pr *)ring_big_buf.tod_holiday_tbl;
     found = 0;
     while (j < 10 && !found) {
         if (ptr1->a == buf[1] && ptr1->b == buf[2])
@@ -311,12 +324,12 @@ uint8_t rate_tod_period_lookup(uint16_t src, uint8_t cls, uint8_t *out)
         ptr1++;
     }
     if (found) {
-        tbl = &ring_big_buf[336];
+        tbl = ring_big_buf.tod_period_tbl[3];
     } else {
         switch (r) {
-        case 0: tbl = &ring_big_buf[320]; break;
-        case 6: tbl = &ring_big_buf[304]; break;
-        default: tbl = &ring_big_buf[288]; break;
+        case 0: tbl = ring_big_buf.tod_period_tbl[2]; break;
+        case 6: tbl = ring_big_buf.tod_period_tbl[1]; break;
+        default: tbl = ring_big_buf.tod_period_tbl[0]; break;
         }
     }
     key = (uint16_t)buf[3] * 0x3c + buf[4];
@@ -402,7 +415,7 @@ uint8_t coin_acct_update_core(void)
     uint8_t ret;
 
     ret = 0;
-    ok = rate_tod_period_lookup(0xc001, call_class_nibble(), &v);
+    ok = rate_tod_period_lookup(RA_dl_schedule_timer_arg, call_class_nibble(), &v);
     if (ok) {
         if (rate_condition_flag_check(v)) {
             v = v & 0x0f;
@@ -429,3 +442,5 @@ uint8_t coin_acct_update_core(void)
     }
     return ret;
 }
+
+void periph_fault_bits_clear(void) { periph_fault_debounced_bits = 0; }

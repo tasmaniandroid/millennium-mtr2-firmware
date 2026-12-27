@@ -1,5 +1,5 @@
 /* TMRSTAMP.C -- Timestamp advance-next-window and pair resolve default.
- * 2 C function(s).
+ * 3 C function(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
@@ -10,21 +10,23 @@
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "LRCSTATE.H"
+#include "OPCBUF.H"
 /* prototypes from RTCCAL.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void rtc_round_down_to_unit_u32(uint32_t *out, uint32_t *in);
 
+extern uint32_t k_long5;                                           /* 0014 */
+
 /* ---- functions this module calls ---- */
 extern void duration3_to_seconds(uint8_t *id, uint32_t *out);
-extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern void rtc_field_to_epoch_1(uint8_t *id, uint32_t *out);
 extern void rtc_field_to_epoch_3(uint8_t *p, uint32_t *out);
-extern void rtc_field_to_epoch_5(uint8_t *sel, uint32_t *out);
+extern void rtc_field_to_epoch_5(uint8_t *k, uint32_t *out6);
 
 /* ---- functions defined in this module ---- */
 int32_t timestamp_advance_next_window(void *p);
 uint32_t timestamp_pair_resolve_default(uint16_t sel);
+uint8_t cardslot_allowed_flag(uint8_t arg);
 
 int32_t timestamp_advance_next_window(void *p)
 {
@@ -56,6 +58,17 @@ uint32_t timestamp_pair_resolve_default(uint16_t sel)
         a = secs_per_day;
     rtc_field_to_epoch_5(sel, &b);
     if (b == 0 || b > a)
-        b = ram_0014;
+        b = k_long5;
     return b;
+}
+
+uint8_t cardslot_allowed_flag(uint8_t arg)
+{
+    uint8_t t;
+    uint8_t r;
+    r = 0;
+    t = (ctl_table_scan_hij_flags(0) & 1) ? 0 : 1;   /* 2.12: scan mode argument */
+    if (t == 1 && cardslot_block_flag == 0 && (dla_handoff_flags & 7) == 0 && (arg == 1 || (ui_cardslot_flags.b.lo & 8) == 0))
+        r = 1;
+    return r;
 }

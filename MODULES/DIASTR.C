@@ -1,24 +1,43 @@
 /* DIASTR.C -- Dial-string engine: start/abort/end states and state machine.
  * 20 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_crc16_table_lookup_bank51
-	.public	_crc16_calc_buf_bank51
-#endasm
-
 #include "TYPES.H"
 #include "SLOTTAB.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
+#include "PCHANST.H"
 #include "DIALTYPE.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "PCHAN.H"
 #include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "ASCI1IO.H"
+#include "DIASTR.H"
+#include "DIGPACK.H"
+#include "DSCPOOL.H"
+#include "DTMEVT.H"
+#include "ERRCTR.H"
+#include "EVTFLAG.H"
+#include "KIPC.H"
+#include "KTIME.H"
+#include "LINCTL.H"
+#include "LINEND.H"
+#include "MDMREG.H"
+#include "PCHBMAIN.H"
+#include "SIONCC1.H"
+#include "TMRSLOT.H"
+
+#include <STRING.H>
+
+/* prototypes from EVLOGPST.H, HEAPTONE.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern void tone_seq_stop(void);   /* hand asm, RESIDENT/HEAPTONE.ASM */
 
 struct sm_rec {                     /* *sm_cba5 */
     uint8_t  reply_task;    /* +0 */
@@ -33,47 +52,13 @@ struct sm_rec {                     /* *sm_cba5 */
     uint8_t  tx_10[3];      /* +10  [1],[2] -> 9262/9263 */
 };
 
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "DIASTR.H"
-#include "DIGPACK.H"
-#include "DTMEVT.H"
-#include "EVTFLAG.H"
-#include "KIPC.H"
-#include "KTIME.H"
-#include "LINEND.H"
-#include "SIONCC1.H"
-#include "TMRSLOT.H"
-/* prototypes from HEAPTONE.H, LINCTL.H, MDMREG.H, PERTXQ.H, SIODRV1.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern uint8_t line_timeout_200tick_check(uint8_t flags);
-extern void modem_opt_write(void);   /* hand asm, ASM/MDMREG_3.ASI */
-extern void modem_pulse_reg1(void);   /* hand asm, ASM/MDMREG.ASI */
-extern void modem_set_receive(void);   /* hand asm, ASM/MDMREG_5.ASI */
-extern void modem_set_transmit(void);   /* hand asm, ASM/MDMREG_7.ASI */
-extern void modem_set_tx_var_b(void);   /* hand asm, ASM/MDMREG_8.ASI */
-extern void modem_write_cr1_08_cr0_1b(void);   /* hand asm, ASM/MDMREG_6.ASI */
-extern void modem_write_cr3_80(void);   /* hand asm, ASM/MDMRE_15.ASI */
-extern void p40_set_bits_0_1_2(void);
-extern void port40_clear_bits_0_2(void);
-extern void slot_disarm(uint8_t idx);
-extern void tone_seq_stop(void);   /* hand asm, RESIDENT/HEAPTONE.ASM */
-
-#include <STRING.H>   /* strlen: library calls */
-
 /* ---- functions this module calls ---- */
-extern void asci1_configure(uint16_t a);
-extern uint8_t call_tone_state_b_set_flag();
-extern void error_report(uint16_t code);
+extern void desc_pool_release(uint8_t cls, uint32_t *p);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern void event_log_post(uint8_t a, uint8_t b, uint8_t c, void *d);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern void *memset_alt(void *dst, uint8_t val, uint16_t len);
-extern void modem_regs_init_full(void);
-extern void modem_set_mode_5b(void);
-extern void modem_set_tx_var_c(void);
-extern void modem_write_cr1_08_cr0_5b(void);
-extern void modem_write_cr3_00(void);
-extern void modem_write_cr4_05(void);
-extern void modem_write_cr4_0d(void);
-extern void slot_arm(uint16_t a, uint16_t b, uint16_t c);
-extern int strncat(char *d, const char *s, int n);
+extern void pchan_b_close_link(void);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern uint8_t tone_dial_post_mode_clear();
+extern void uart1_idle_handlers_on_reset(void);
 
 /* ---- functions defined in this module ---- */
 uint8_t dialstr_start(dial_ctx_t *ctx, const uint8_t *number);
@@ -103,7 +88,7 @@ uint8_t dialstr_start(dial_ctx_t *ctx, const uint8_t *number)
 
     if (dial_string_state == 0) {
         sm_cba5_dial_ctx.p = ctx;
-        if ((dla_handoff_flags & 3) == 0 && call_state != 0x0F) {
+        if ((dla_handoff_flags & 7) == 0 && call_state != 0x0F) {   /* 2.12: bit2 also blocks */
             dialstr_begin_rst_snap_ledger(number);
             ret = 1;
         }
@@ -215,7 +200,7 @@ uint16_t dialstr_state_machine(void)
             if ((event_grp0.b.ctl_events & 1) != 0) {
                 if (line_call_step_retry_limit != 0 && craft_session_active == 1)
                     line_call_step_counter = 0;
-                call_tone_state_b_set_flag(dial_prefix_work_buf);
+                tone_dial_post_mode_clear(dial_prefix_work_buf);
                 task_or_byte6(TASK_DIALSTR, 4);
                 slot_disarm(0xff);
                 dial_string_step = 3;
@@ -492,7 +477,7 @@ void dialstr_prefix_append_variant(const uint8_t *number)
     if (ncc_busy_flag_970b) nibble_unpack(dial_prefix_b_packed, dial_prefix_work_buf, 8);
     else           nibble_unpack(dial_prefix_a_packed, dial_prefix_work_buf, 8);
     nibble_unpack(number, tmp, 12);
-    n = (uint8_t)strlen(tmp);
+    n = (uint8_t)strlen((const char *)tmp);
     strncat((char *)dial_prefix_work_buf, (const char *)tmp, n);
 }
 
@@ -543,7 +528,7 @@ void dtmf_sess_tdown_sig_nvram(void)
 
 void dialstr_set_state(uint8_t v) { dial_string_state = v; }
 
-/* crc16_ccitt_tbl_bank51 @ 51:5ba7-5da7: typed data at its ROM position (bank CODE) */
+/* crc16_ccitt_tbl_bank51 @ 4e:7b35-7d35: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint16_t crc16_ccitt_tbl_bank51[256] = {

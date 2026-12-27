@@ -1,19 +1,7 @@
 /* CALALLOC.C -- Call alloc wrapper and class-prefix redecode.
  * 2 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_call_class_prefix_redecode
-	.public	_call_alloc_wrapper
-#endasm
-
 #include "TYPES.H"
-
-/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void call_route_copy_digits();
-extern void call_route_rebuild_string();
-
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
@@ -21,29 +9,30 @@ extern void call_route_rebuild_string();
 #include "DIALTYPE.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
+#include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 #include "CALALLOC.H"
 #include "CALDIAL.H"
+#include "CALDIGCP.H"
 #include "CALROUTE.H"
 #include "DLAHAND.H"
 #include "LRCSTATE.H"
 #include "UIMODE.H"
 
-#include <STRING.H>   /* memcpy, memset: library calls */
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
-
-extern void dial_class_match_route(uint8_t *a, uint8_t *b);
+extern void dial_class_match_route(uint8_t *a, const uint8_t *b);
 
 /* ---- functions defined in this module ---- */
-uint8_t call_alloc_wrapper(uint8_t a);
+uint8_t call_alloc_wrapper(void);
 void call_class_prefix_redecode(void);
 
-uint8_t call_alloc_wrapper(uint8_t a)
+uint8_t call_alloc_wrapper(void)
 {
     uint8_t r = 0;
-    (void)a;
     if (call_alloc_route_code_gate() == 0) {
         if (dial_pack_state_9582 == 2 && lrec_cur_id_if_source_is_1() == 0) {
             if (!(call_flags_9540 & 2)) {
@@ -90,7 +79,7 @@ void call_class_prefix_redecode(void)
         else
             v = 5;
         q = A;
-        dial_digit_cursor = (uint8_t *)(v + 0x94ba);
+        dial_digit_cursor = (uint8_t *)(v + RA_dial_digit_buf);
         saved = call_digits_fed_count;
         call_digits_fed_count = 0;
         while (*dial_digit_cursor != 0) {

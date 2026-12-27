@@ -1,10 +1,4 @@
-; SIOISR_6.ASI: uart1_install_active_handlers @ 00:6ee5 (17 B) -- hand-written routine
-_UART1_INSTALL_ACTIVE_HANDLERS::
-	di
-	ld	hl,6ec8h
-	ld	(_asci1_tx_vec_c054),hl
-	ld	hl,6eb4h
-	ld	(_asci1_rx_vec_c052),hl
-	call	_crit_exit_keep_ix
-	ret
-	.extern	_crit_exit_keep_ix
+; SIOISR_6.ASI: asci1_tx_idle_handler @ 00:6f48 (4 B) -- hand-written routine: ROM: 00:6f48 -- tx vector body while uart1 is idle: the modem transmit path (window 03)
+; ROM: 00:6f48 -- tx vector body while uart1 is idle: the modem transmit path (window 03)
+; (entry label _asci1_tx_idle_handler:: and the final ret come from the C wrapper)
+	call	_modem_asci1_tx_next_byte

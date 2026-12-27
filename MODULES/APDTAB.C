@@ -1,38 +1,28 @@
 /* APDTAB.C -- APDU protocol table, open dispatch, table walk/advance, begin by class.
  * 20 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_apdu_resp_send_wrap
-	.public	_apdu_route_sel_token_by_sw
-	.public	_apdu_handler_check
-	.public	_apdu_proto_reset
-	.public	_apdu_cmd_forward_to_ctx
-	.public	_apdu_cur_handler_get
-#endasm
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDU_FRA.H"
 #include "APDUFN.H"
+#include "KERNEL.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 /* ---- functions this module calls ---- */
-extern uint16_t apdu_session_ctl_dispatch(uint8_t ctl);
-extern uint16_t apdu_session_step_1(uint16_t arg);
-extern uint16_t apdu_sess_start_u32_check(uint32_t want, uint8_t pad, apdu_status_rec_t *rec);
-extern uint16_t apdu_op_return_sw_ok_stub(uint16_t arg);
-extern uint16_t apdu_session_step_4(void);
-extern uint16_t apdu_session_step_2(void);
-extern uint16_t apdu_session_step_current(void);
+uint16_t apdu_session_ctl_dispatch(uint8_t ctl);
+uint16_t apdu_session_step_1(uint16_t arg);
+uint16_t apdu_sess_start_u32_check(uint32_t want, uint8_t pad, apdu_status_rec_t *rec);
+uint16_t apdu_op_return_sw_ok_stub(uint16_t arg);
+uint16_t apdu_session_step_4(void);
+uint16_t apdu_session_step_2(void);
+uint16_t apdu_session_step_current(void);
 
-extern void event_log_post_alt2(uint8_t subsys, uint8_t code, uint8_t a, void *b);
-extern void event_log_post_alt();
-extern uint16_t swap_byte_pair(uint16_t v);
+extern void event_log_post(uint8_t subsys, uint8_t code, uint8_t a, void *b);
 
 /* ---- functions defined in this module ---- */
 uint16_t apdu_proto_open_dispatch(uint8_t arg);
@@ -40,7 +30,7 @@ uint16_t apdu_table_walk_call_handlers(uint8_t from_begin);
 void apdu_table_advance_and_walk(uint8_t unused);
 uint16_t apdu_cmd_begin_by_class(uint8_t cls, const uint8_t *buf, uint8_t len, void *ctx);
 uint16_t apdu_table_dispatch_cmd_hdlrs(uint8_t from_begin, uint16_t arg);
-uint16_t apdu_resp_send_wrap(void *buf, uint16_t status);
+void apdu_resp_send_wrap(void *buf, uint16_t status);
 void apdu_resp_continue_or_finish(void *buf, uint16_t status);
 void apdu_table_find_next_cls(void);
 uint16_t apdu_proto_drive_slot5(uint32_t p1, uint8_t p2, uint16_t p3);
@@ -56,7 +46,7 @@ uint16_t apdu_cmd_forward_to_ctx(void **msgp, const uint16_t *cell);
 uint16_t apdu_cmd_dispatch_by_type(apdu_frame_t *msg, void *arg);
 const uint16_t *apdu_cur_handler_get(void);
 
-/* apdu_proto_table @ 78:5000-500f: typed data at its ROM position (bank CODE) */
+/* apdu_proto_table @ 78:5c16-5c25: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const apdu_proto_entry_t apdu_proto_table[1] = {
@@ -66,7 +56,7 @@ const apdu_proto_entry_t apdu_proto_table[1] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* apdu_tpl @ 78:500f-5016: typed data at its ROM position (bank CODE) */
+/* apdu_tpl @ 78:5c25-5c2c: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t apdu_tpl[7] = { 0xff, 0x0c, 0x01, 0x02, 0x00, 0x00, 0x6d };
@@ -75,12 +65,10 @@ const uint8_t apdu_tpl[7] = { 0xff, 0x0c, 0x01, 0x02, 0x00, 0x00, 0x6d };
 
 #include "APDTAB.H"
 #include "CMDTAB.H"
+#include "PERMSG.H"
 
 #include <STRING.H>
 
-/* prototypes from APDSESS.H, APDTPL.H, PERMSG.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern uint16_t periph_msg_transmit(void **msgp);
 uint16_t apdu_proto_open_dispatch(uint8_t arg)
 {
     uint16_t r;
@@ -188,10 +176,10 @@ uint16_t apdu_table_dispatch_cmd_hdlrs(uint8_t from_begin, uint16_t arg)
     return st;
 }
 
-uint16_t apdu_resp_send_wrap(void *buf, uint16_t status)     /* 52d4: thin wrapper, returns status */
+void apdu_resp_send_wrap(void *buf, uint16_t status)     /* 52d4: thin wrapper */
 {
-    /* no explicit return: the arg-cleanup pops leave status in HL, which the ROM returns directly
-     * (an explicit `return status` would reload it from the frame = +6B). */
+    /* void: every caller discards the result (ROM cleans their arguments with `pop hl`); the
+     * arg-cleanup pops after the inner call happen to leave status in HL. */
     apdu_resp_continue_or_finish(buf, status);
 }
 
@@ -227,7 +215,7 @@ uint16_t apdu_proto_drive_slot5(uint32_t p1, uint8_t p2, uint16_t p3)
     uint16_t r;
     uint16_t ret = 0xa002;
     if (apdu_cmd_buf.apdu_cur_entry == 0 || apdu_cmd_buf.apdu_cur_entry->slot5 == 0) {
-        event_log_post_alt(0x12, 2, 0, 0);
+        event_log_post(0x12, 2, 0, 0);
     } else {
         r = apdu_cmd_buf.apdu_cur_entry->slot5(p1, p2, p3);
         switch (r) {
@@ -242,7 +230,7 @@ uint16_t apdu_proto_drive_slot5(uint32_t p1, uint8_t p2, uint16_t p3)
 void apdu_route_sel_token_by_sw(uint16_t arg1, uint16_t arg2)
 {
     uint16_t token;
-    if ((uint16_t)apdu_proto_drive_slot5 == (uint16_t)apdu_cont) {
+    if ((uint16_t)apdu_proto_drive_slot5 == *(uint16_t *)RA_apdu_cont) {
         switch (arg2) {
         case 0x9000: token = 0xa001; break;
         default:     token = 0xa002; break;
@@ -256,7 +244,7 @@ uint16_t apdu_proto_drive_slot7(uint16_t arg1)
     uint16_t r;
     uint16_t ret = 0xa002;
     if (apdu_cmd_buf.apdu_cur_entry == 0 || apdu_cmd_buf.apdu_cur_entry->slot7 == 0) {
-        event_log_post_alt(0x12, 3, 0, 0);
+        event_log_post(0x12, 3, 0, 0);
     } else {
         r = apdu_cmd_buf.apdu_cur_entry->slot7(arg1);
         switch (r) {
@@ -271,7 +259,7 @@ uint16_t apdu_proto_drive_slot7(uint16_t arg1)
 void apdu_route_select_by_sw(uint16_t arg1, uint16_t arg2)
 {
     uint16_t token;
-    if ((uint16_t)apdu_proto_drive_slot7 == (uint16_t)apdu_cont) {
+    if ((uint16_t)apdu_proto_drive_slot7 == *(uint16_t *)RA_apdu_cont) {
         switch (arg2) {
         case 0x9000: token = 0xa001; break;
         default:     token = 0xa002; break;
@@ -285,7 +273,7 @@ uint16_t apdu_proto_drive_slot9(void)
     uint16_t r;                 /* declared first -> ix-2 (matches ROM slot order) */
     uint16_t ret = 0xa000;      /* -> ix-4 */
     if (apdu_cmd_buf.apdu_cur_entry == 0 || apdu_cmd_buf.apdu_cur_entry->slot9 == 0) {
-        event_log_post_alt(0x12, 4, 0, 0);
+        event_log_post(0x12, 4, 0, 0);
     } else {
         r = apdu_cmd_buf.apdu_cur_entry->slot9();
         if (r == 0x90ff) {
@@ -299,7 +287,7 @@ uint16_t apdu_proto_drive_slot9(void)
 void apdu_handler_check(uint16_t arg)
 {
     (void)arg;                 /* dummy forces the inline-ix frame SC180 omits for argless/localless fns */
-    if ((uint16_t)apdu_proto_drive_slot9 == (uint16_t)apdu_cont)   /* address-first -> ld hl,fn; ld de,(mem) matching ROM */
+    if ((uint16_t)apdu_proto_drive_slot9 == *(uint16_t *)RA_apdu_cont)   /* address-first -> ld hl,fn; ld de,(mem) matching ROM */
         cmd_clear_state_bit2();
 }
 
@@ -308,7 +296,7 @@ uint16_t apdu_proto_drive_slotb(void)
     uint16_t r;
     uint16_t ret = 0xa000;
     if (apdu_cmd_buf.apdu_cur_entry == 0 || apdu_cmd_buf.apdu_cur_entry->slotb == 0) {
-        event_log_post_alt(0x12, 5, 0, 0);
+        event_log_post(0x12, 5, 0, 0);
     } else {
         r = apdu_cmd_buf.apdu_cur_entry->slotb();
         if (r == 0x90ff) {
@@ -323,7 +311,7 @@ uint16_t apdu_proto_drive_slotb(void)
 void apdu_proto_reset(uint16_t unused)
 {
     apdu_cont = 0;
-    cmd_cursor_reset_and_update();            /* far_b75_62e0 */
+    cmd_cursor_reset_and_update();
 }
 
 void apdu_slotd_handler_call(void)
@@ -336,7 +324,7 @@ uint16_t apdu_cmd_forward_to_ctx(void **msgp, const uint16_t *cell)
 {
     uint16_t r = ST_BAD_ARG;
     if (cell == 0)
-        event_log_post_alt2(0x12, 8, 0, 0);
+        event_log_post(0x12, 8, 0, 0);
     else
         r = periph_msg_transmit(msgp);        /* via stub 0x397c -> 3c:7723 */
     if (r == ST_TX_OK)
@@ -348,14 +336,14 @@ uint16_t apdu_cmd_dispatch_by_type(apdu_frame_t *msg, void *arg)
 {
     uint16_t r = ST_BAD_ARG;                  /* ix-2; ROM seeds r up front, single trailing return */
     if (msg->kind == 0 || msg->kind == 2) {
-        event_log_post_alt(0x12, 6, 0x13, msg);
+        event_log_post(0x12, 6, 0x13, msg);
         *(tpl7_t *)arg = *(const tpl7_t *)apdu_tpl;        /* 7-byte ldir of apdu_tpl@500f */
         *(uint16_t *)((uint8_t *)arg + 5)
             = swap_byte_pair(*(uint16_t *)((uint8_t *)arg + 5));   /* 00 6D -> 6D 00 */
         ((apdu_frame_t *)arg)->type = *((const uint8_t *)msg + 1);  /* reply[0] echoes request byte1 */
         r = ST_SEND;
     } else if (msg->kind == 3 || apdu_cmd_buf.apdu_cur_ctx == 0) {
-        event_log_post_alt(0x12, 7, 0, 0);              /* r stays ST_BAD_ARG */
+        event_log_post(0x12, 7, 0, 0);              /* r stays ST_BAD_ARG */
     } else {
         r = (uint16_t)(*(apdu_fn *)apdu_cmd_buf.apdu_cur_ctx)(msg, arg);    /* 012bd DE-dispatch through the cell */
         if (r != ST_SEND)

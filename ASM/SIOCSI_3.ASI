@@ -1,4 +1,4 @@
-; SIOCSI_3.ASI: csio_idle_signal_80 @ 03:669d (19 B) -- hand-written routine
+; SIOCSI_3.ASI: csio_idle_signal_80 @ 03:5bbd (19 B) -- hand-written routine
 _CSIO_IDLE_SIGNAL_80::
 	ld	hl,_ram_u8_9366
 	bit	3h,(hl)

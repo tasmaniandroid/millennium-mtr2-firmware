@@ -1,4 +1,4 @@
-; CRDT1_3.ASI: card_t0_tx_wait_count_setup_buf @ 5d:5a1e (139 B) -- hand-written routine: (entry label _card_t0_tx_wait_count_setup_buf:: and the final ret come from the C wrapper)
+; CRDT1_3.ASI: card_t0_tx_wait_count_setup_buf @ 60:5a1e (139 B) -- hand-written routine: (entry label _card_t0_tx_wait_count_setup_buf:: and the final ret come from the C wrapper)
 ; (entry label _card_t0_tx_wait_count_setup_buf:: and the final ret come from the C wrapper)
 	push	ix
 	ld	ix,0h
@@ -52,7 +52,7 @@
 	ld	hl,(_card_t0_ctx)
 	ld	de,14h
 	add	hl,de
-	ld	de,592ch
+	ld	de,_card_t0_rx_procedure_byte
 	ld	(hl),e
 	inc	hl
 	ld	(hl),d

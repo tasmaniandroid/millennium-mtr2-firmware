@@ -23,19 +23,18 @@ extern void call_teardown_clr_tsk_slots();
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
+#include "EEPROM.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BUFRING.H"
 #include "CALCLTBL.H"
 #include "CALDIGCP.H"
+#include "CRT0.H"
 #include "HWBOOT.H"
 #include "KUTIL.H"
-#include "PERTXQ.H"
 #include "STACLOSE.H"
 #include "TMRSLOT.H"
 #include "UTLCONV.H"
@@ -43,16 +42,20 @@ extern void call_teardown_clr_tsk_slots();
 
 #include <STRING.H>
 
-/* prototypes from CRT0.H, ERRCTR.H, KSCHED.H, RTCCAL.H, which this module does not include (it declares one of
+/* prototypes from ERRCTR.H, KSCHED.H, RTCCAL.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
+extern void error_report(uint16_t err);   /* hand asm, ASM/ERRCTR.ASI */
 extern void rtc_round_down_to_unit_u32(uint32_t *out, uint32_t *in);
+
+struct ptab;
+
+struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
 /* ---- functions this module calls ---- */
 
 extern void context_push(uint8_t task, char events, uint8_t arg);
 extern void duration3_to_seconds(uint8_t *id, uint32_t *out);
 extern void rtc_field_to_epoch_1(uint8_t *id, uint32_t *out);
-extern void sram_magic_init_c033_bit1(void);
 
 /* ---- functions defined in this module ---- */
 void stat_flags_update_by_op(uint8_t op, uint16_t val);
@@ -89,7 +92,7 @@ void stat_flags_update_by_op(uint8_t op, uint16_t val)
         inmask = 0x36;
     else
         inmask = 0x37;
-    tbl    = install_mode_phase_map[config_image.install_mode];
+    tbl    = (install_mode_phase_map)[config_image.install_mode];
 
     if ((input_status_b4c4 & 0xc0) || (ncc_call_status_flags_b4c5 & 3) || (term_fault_word_a.b.craft_oos_flags & 3)) {
         terminal_status_shadow |= 2;
@@ -99,6 +102,10 @@ void stat_flags_update_by_op(uint8_t op, uint16_t val)
         terminal_status_shadow |= 1;
         tbl &= 0xfe;
     }
+    if (!(input_status_b4c3 & 0x10))
+        call_mode_flags_985c &= 0xfd;
+    if ((input_status_b4c2 & 0x40) || (ncc_input_status_rec.raw[6] & 0x3c))
+        terminal_status_shadow |= 8;
 
     if ((term_fault_word_b.b.craft_change_flags & 0x4f) || (ncc_input_status_rec.raw[6] & 3) || (input_status_b4c3 & 0xa0) ||
         (input_status_b4c4 & inmask) || (ncc_call_status_flags_b4c5 & 4)) {
@@ -109,11 +116,8 @@ void stat_flags_update_by_op(uint8_t op, uint16_t val)
             terminal_status_shadow |= 0x40;
     }
 
-    if ((term_fault_word_b.b.lo & 7) || (input_status_b4c2 & 6) ||
-        ((input_status_b4c3 & 0x10) && !(call_dial_flags_aab9 & 1)))
-        terminal_status_shadow |= 0x20;
-    if (terminal_status_shadow & 0x20)
-        terminal_status_shadow |= 0x40;
+    if ((term_fault_word_b.b.lo & 7) || (input_status_b4c2 & 6))
+        terminal_status_shadow |= 0x60;
 
     if (!(terminal_status_shadow & 0xc0) && craft_session_active == 1 && (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20)) {
         if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 8) && !(terminal_status & 1) &&
@@ -122,11 +126,21 @@ void stat_flags_update_by_op(uint8_t op, uint16_t val)
         if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x10) && !(terminal_status & 2) &&
             (terminal_status_shadow & 2) && term_check_b())
             ncc_dla_state_flags.b.craft_call_mode_flags |= 0x10;
-        if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x18) {
-            ui_mode_phase_request = install_mode_phase_map[tbl];
+        if (!(call_mode_flags_985c & 2) && (input_status_b4c3 & 0x10) && !(call_dial_flags_aab9 & 1)) {
+            call_mode_flags_985c |= 2;
+            ncc_dla_state_flags.b.craft_call_mode_flags |= 2;
+        }
+        /* the byte is promoted and tested / set with 0x200 (a no-op on the 8-bit cell, as in the ROM) */
+        if (!(ncc_dla_state_flags.b.lo & 0x200) && ((terminal_status & 8) ^ (terminal_status_shadow & 8)))
+            ncc_dla_state_flags.b.lo = (uint8_t)((unsigned)ncc_dla_state_flags.b.lo | 0x200);
+        if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x1a) {
+            ui_mode_phase_request = (install_mode_phase_map)[tbl];
             return;
         }
     }
+
+    if (config_image.sig2 == 0x1f2e && (input_status_b4c3 & 0x10) && !(call_dial_flags_aab9 & 1))
+        terminal_status_shadow |= 0x60;
 
     if (tbl == 0) {
         if (config_image.sig2 == 0x1f2e && (terminal_status_shadow & 2) &&
@@ -207,7 +221,7 @@ uint8_t sram_integrity_check_flags(void)
         sram_integrity_magic != 0xe1f0)
         f |= 1;
     if ((int32_t)dl_schedule_timer_arg.l < 0x259e9d80L || ((uint8_t *)&boot_state_tab_master)[0] != 0x0a || ncc_input_status_rec.raw[0] != 0x0a ||
-        (term_fault_word_b.w & 0x30f8) || (term_fault_word_a.w & 0xfcfc))
+        (term_fault_word_b.w & 0x30f8) || (term_fault_word_a.w & 0xfcec))
         f |= 2;
     return f;
 }
@@ -270,12 +284,12 @@ void boot_warm_init(void)
     sram_magic_init_c033_bit1();
 }
 
-uint8_t record_sum8_mismatch(const uint8_t *rec, uint16_t len)   /* 7732 */
+uint8_t record_sum8_mismatch(const uint8_t *rec, uint16_t len)
 {
-    struct b03_rec { uint8_t sum; } *r = (struct b03_rec *)rec;
+    struct b03_rec { uint8_t sum; uint8_t first; } *r = (struct b03_rec *)rec;
     uint8_t s;
-    s = sum8_buf((void *)(r + 1), len);
-    return (s != r->sum) ? 1 : 0;
+    s = sum8_buf((void *)&r->first, len);
+    return (s != r->sum || r->first == 0) ? 1 : 0;
 }
 
 void event_flag_tables_update(uint8_t idx, uint8_t mask, uint8_t set)
@@ -318,7 +332,7 @@ void nvram_time_window_adjust(uint8_t mode)
         if ((long)nvram_time_window_ref.l > (long)dl_schedule_timer_arg.l)
             timer_now.l = (a >> 1) + dl_schedule_timer_arg.l;
         else
-            timer_now.l = dl_schedule_timer_arg.l + ram_0023;
+            timer_now.l = dl_schedule_timer_arg.l + k_long1;
     } else
         timer_now.l = dl_schedule_timer_arg.l;
     while (b < (long)timer_now.l)
@@ -338,7 +352,8 @@ void boot_nvram_restore_q_init(uint8_t warm)
     call_stats_sched_refresh();
     config_blk_flush_if_stale();
     ncc_queue_pending(ncc_alarm_queue.raw, 2);
-    ncc_queue_pending(ncc_maint_queue.raw, 2);
+    if (!(maint_queue_opt_flags & 1))                 /* 2.12: maint queue held (maint-queue hold mode) */
+        ncc_queue_pending(ncc_maint_queue.raw, 2);
     if (timer_cancel_by_key(TASK_DLA, 0x10, 0xc000))
         ncc_dla_state_flags.b.lo |= 0x80;
 }

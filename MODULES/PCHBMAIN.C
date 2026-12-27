@@ -19,33 +19,24 @@
 #include "DSCPOOL.H"
 #include "PCHBMAIN.H"
 #include "PCHOPTHK.H"
-/* prototypes from KIPC.H, PERMSG.H, PLKFRAME.H, which this module does not include (it declares one of
+#include "PERMSG.H"
+/* prototypes from EVLOGPST.H, KIPC.H, PLKFRAME.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_evt_clear_locked(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
-struct b4b_params { uint8_t kind; uint16_t stash; };
-
 /* ---- functions this module calls ---- */
 extern uint8_t bufchain_read_seq(uint8_t cls, uint32_t h, void *dst, uint16_t n);
 extern uint8_t bufchain_write_seq(uint8_t cls, uint32_t h, const void *src, uint16_t n);
-extern uint8_t desc_lookup_set_deadline(uint8_t cls, uint32_t h, uint8_t mode, int16_t delta);
-extern uint32_t desc_pool_acquire(uint8_t cls);
-extern void desc_pool_release(uint8_t cls, uint32_t *p);
-extern void desc_pool_release_alt(uint8_t cls, uint32_t *p);
-extern uint8_t desc_set_payload(uint8_t cls, uint32_t h, const uint8_t *src, uint8_t len);
-extern uint16_t desc_slot_get_field_0a(uint8_t cls, uint32_t h);
-extern void event_log_post_alt2(uint8_t module, uint8_t code, uint8_t len, const void *arg);
-extern void event_log_post_alt(uint16_t a, uint16_t b, uint16_t c, void *d);
+extern void event_log_post(uint8_t module, uint8_t code, uint8_t len, const void *arg);
 extern uint8_t  pchan_b_sess_event_disp();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern uint16_t  swap_byte_pair();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint16_t svc6_slot_find_free(uint8_t class_);
 extern void task_clear_flags(uint8_t task, uint16_t val);
-extern void task_set_flags(uint16_t a, uint16_t b, uint16_t c);
-extern void task_signal_alt(uint16_t a, uint16_t b);
+extern void task_set_flags(uint8_t task, uint16_t val, uint16_t deadline);
 
 /* ---- functions defined in this module ---- */
 void pchan_b_op_fwd_rd_chain_cmd(uint16_t a);
-void b4b_wrap_36e8_5028(uint16_t arg1);
+void pchan_b_op_fwd_tx_line_or_drop(uint16_t arg1);
 char pchan_b_enqueue_tx_and_signal(bufh_t *h, pchan_inq_t *q);
 void pchan_b_queue_commit(uint32_t *vp, uint8_t *q);
 void pchan_b_queue_drain(uint8_t *p);
@@ -60,14 +51,15 @@ void pchan_b_clear_wait_flags(void);
 void pchan_b_close_link(void);
 void pchan_b_submit_outq3(bufh_t *h);
 void pchan_b_submit_outq4(bufh_t *h);
-void card_msg_0f09_send_wait_b(uint16_t code);
+void pchan_b_send_status_word(uint16_t code);
 uint8_t pchan_b_open_request(uint8_t arg1, uint8_t arg2);
-uint8_t pchan_b_params_fill_mode2(uint8_t mode, uint8_t *out);
+uint8_t pchan_b_params_fill_mode2(uint8_t chan, uint8_t *out);
 uint8_t pchan_b_close_request(uint8_t arg1);
 void pchan_b_flush_request(uint8_t arg1);
 void pchan_b_send_queue3(bufh_t *h);
 void pchan_b_send_queue4(bufh_t *h);
 uint16_t pchan_b_task_main(void);
+void pchan_b_drain_rx_queue(uint16_t qid, uint8_t kind, uint16_t off);
 
 /* b_status_tmpl @ 4b:5000-5006: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
@@ -76,10 +68,10 @@ const pchan_b_state_t b_status_tmpl = { 0x04, 0x0f, 0x06, 0x0f, 0x06, 0x00 };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* pchan_b_ev_tmpl_5006 @ 4b:5006-500c: typed data at its ROM position (bank CODE) */
+/* pchan_b_ev_tmpl @ 4b:5006-500c: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const pchan_evt_t pchan_b_ev_tmpl_5006 = { 0x0f, 3, { 0, 0 } };
+const pchan_evt_t pchan_b_ev_tmpl = { 0x0f, 3, { 0, 0 } };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
@@ -92,7 +84,7 @@ const pchan_inq_t b_inq_tmpl = { 0, 0, 0, 0 };
 
 void pchan_b_op_fwd_rd_chain_cmd(uint16_t a) { pchan_mgr_rd_chain_cmd_hdlr(a); }
 
-void b4b_wrap_36e8_5028(uint16_t arg1)
+void pchan_b_op_fwd_tx_line_or_drop(uint16_t arg1)
 {
     pchan_mgr_tx_line_or_drop(arg1);
 }
@@ -125,9 +117,9 @@ const b_rx_blk_t b_rx_tmpl_5057 = { { 0 } };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* b4b_gap_5062 (4b:5062): hand-written routine in ASM\PCHBMAIN.ASI, given a C definition here so the
+/* pchan_b_drain_rx_queue (4b:5062): hand-written routine in ASM\PCHBMAIN.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
-void b4b_gap_5062()
+void pchan_b_drain_rx_queue()
 {
 #asm
 	.include	"ASM\PCHBMAIN.ASI"
@@ -137,7 +129,7 @@ void b4b_gap_5062()
 char pchan_b_enqueue_tx_and_signal(bufh_t *h, pchan_inq_t *q)
 {
     if (!svc6_enqueue_tail(BUF_CLASS, q->id, *(uint32_t *)h)) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 3, 6, q);
+        event_log_post(PCHAN_B_LOGMOD, 3, 6, q);
         desc_pool_release(BUF_CLASS, h);
         *(uint32_t *)h = 0;
     } else {
@@ -154,8 +146,8 @@ void pchan_b_queue_commit(uint32_t *vp, uint8_t *q)
     uint8_t r;
     if (q[2] != 0) {
         if (svc6_enqueue_tail(9, *(uint16_t *)q, *vp) == 0) {
-            event_log_post_alt(0xa, 4, 5, q);
-            desc_pool_release_alt(9, vp);
+            event_log_post(0xa, 4, 5, q);
+            desc_pool_release(9, vp);
             *vp = 0;
         } else {
             q[2]++;
@@ -166,12 +158,12 @@ void pchan_b_queue_commit(uint32_t *vp, uint8_t *q)
     if (r != 0)
         return;
     if (*vp == 0) {
-        event_log_post_alt(0xa, 0x1a, 5, q);
+        event_log_post(0xa, 0x1a, 5, q);
         return;
     }
     if (svc6_enqueue_tail(9, *(uint16_t *)q, *vp) == 0) {
-        event_log_post_alt(0xa, 4, 5, q);
-        desc_pool_release_alt(9, vp);
+        event_log_post(0xa, 4, 5, q);
+        desc_pool_release(9, vp);
         *vp = 0;
     } else {
         q[2]++;
@@ -185,7 +177,7 @@ void pchan_b_queue_drain(uint8_t *p)
     while (p[2] != 0) {
         acc = svc6_dequeue_head(9, *(uint16_t *)p);
         if (acc == 0) {
-            event_log_post_alt(0xa, 0x1b, 5, p);
+            event_log_post(0xa, 0x1b, 5, p);
             pchan_b_close_link();
             return;
         }
@@ -194,12 +186,12 @@ void pchan_b_queue_drain(uint8_t *p)
         if (r != 0)
             continue;
         if (acc == 0) {
-            event_log_post_alt(0xa, 0x1a, 5, p);
+            event_log_post(0xa, 0x1a, 5, p);
             continue;
         }
         if (svc6_enqueue_head(9, *(uint16_t *)p, acc) == 0) {
-            event_log_post_alt(0xa, 7, 5, p);
-            desc_pool_release_alt(9, &acc);
+            event_log_post(0xa, 7, 5, p);
+            desc_pool_release(9, &acc);
             return;
         }
         p[2]++;
@@ -223,7 +215,7 @@ void pchan_b_unescape_buf(uint8_t *pend_flag, uint8_t *pend_byte,
     uint8_t out;
 
     if (*cap < n + 1U) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x19, 2, cap);
+        event_log_post(PCHAN_B_LOGMOD, 0x19, 2, cap);
         *cap = 0;
         return;
     }
@@ -252,10 +244,10 @@ void pchan_b_unescape_buf(uint8_t *pend_flag, uint8_t *pend_byte,
 uint32_t pchan_b_dequeue_next_rx(pchan_inq_t *q)
 {
     uint32_t h;
-    if (q->count == 0) { event_log_post_alt2(PCHAN_B_LOGMOD, 0x11, 6, q); return 0; }
+    if (q->count == 0) { event_log_post(PCHAN_B_LOGMOD, 0x11, 6, q); return 0; }
     h = svc6_dequeue_head(BUF_CLASS, q->id);
     if (h == 0) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x12, 6, q);
+        event_log_post(PCHAN_B_LOGMOD, 0x12, 6, q);
         pchan_b_close_link();
         return 0;
     }
@@ -267,32 +259,33 @@ uint32_t pchan_b_dequeue_next_rx(pchan_inq_t *q)
 
 uint8_t pchan_b_rx_parse_header(pchan_evt_t *out)
 {
+    uint8_t ok = 0;                 /* 2.12: single result exit for the opcode switch */
     uint32_t h;
     uint8_t hdr[5], body[4];
 
     h = pchan_b_dequeue_next_rx(&b_cmdq_in);
-    if (h == 0) { event_log_post_alt2(PCHAN_B_LOGMOD, 6, 0, 0); return 0; }
+    if (h == 0) { event_log_post(PCHAN_B_LOGMOD, 6, 0, 0); return 0; }
 
     if (!bufchain_read_farmem(BUF_CLASS, h, 0, hdr, 5)) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0xb, 0, 0);
+        event_log_post(PCHAN_B_LOGMOD, 0xb, 0, 0);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
         return 0;
     }
     if (hdr[2] != 0 && hdr[2] != 4) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x17, 5, hdr);
+        event_log_post(PCHAN_B_LOGMOD, 0x17, 5, hdr);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
         return 0;
     }
     if (*(uint16_t *)&hdr[3] < 4) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0xf, 5, hdr);
+        event_log_post(PCHAN_B_LOGMOD, 0xf, 5, hdr);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
-        card_msg_0f09_send_wait_b(0x6700);
+        pchan_b_send_status_word(0x6700);
         return 0;
     }
     if (!bufchain_read_farmem(BUF_CLASS, h, 5, body, 4)) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 9, 0, 0);
+        event_log_post(PCHAN_B_LOGMOD, 9, 0, 0);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
-        card_msg_0f09_send_wait_b(0x6700);
+        pchan_b_send_status_word(0x6700);
         return 0;
     }
     switch (body[1]) {
@@ -300,18 +293,22 @@ uint8_t pchan_b_rx_parse_header(pchan_evt_t *out)
         out->code = PCHAN_B_EV_CMD_FA;
         out->kind = 0;
         *(uint32_t *)((uint8_t *)out + 2) = h;
-        return 1;
+        ok = 1;
+        break;
     case 0xfb:
         out->code = PCHAN_B_EV_CMD_FB;
         out->kind = 0;
         *(uint32_t *)((uint8_t *)out + 2) = h;
-        return 1;
+        ok = 1;
+        break;
     default:
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x22, 4, body);
+        event_log_post(PCHAN_B_LOGMOD, 0x22, 4, body);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
-        card_msg_0f09_send_wait_b(0x6d00);
-        return 0;
+        pchan_b_send_status_word(0x6d00);
+        ok = 0;
+        break;
     }
+    return ok;
 }
 
 void pchan_b_rx_commit_frame(uint16_t remaining, uint32_t h)
@@ -336,7 +333,7 @@ void pchan_b_rx_commit_frame(uint16_t remaining, uint32_t h)
     if (!svc6_enqueue_head(9, b_dataq_in.id, nh))       failed = 1;
 
     if (failed) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x15, 0, 0);
+        event_log_post(PCHAN_B_LOGMOD, 0x15, 0, 0);
         desc_pool_release(BUF_CLASS, (bufh_t *)&nh);
     } else {
         b_dataq_in.count++;
@@ -355,25 +352,25 @@ uint8_t pchan_b_rx_frame_decode(pchan_evt_t *out)
     uint16_t pos;
 
     h = pchan_b_dequeue_next_rx(&b_dataq_in);
-    if (h == 0) { event_log_post_alt2(PCHAN_B_LOGMOD, 5, 0, 0); return 0; }
+    if (h == 0) { event_log_post(PCHAN_B_LOGMOD, 5, 0, 0); return 0; }
     if (!desc_lookup_set_deadline(9, h, 0, 0)) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0xd, 0, 0);
+        event_log_post(PCHAN_B_LOGMOD, 0xd, 0, 0);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
         return 0;
     }
     len = desc_slot_get_field_0a(9, h);
     if (len == 0) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x10, 0, 0);
+        event_log_post(PCHAN_B_LOGMOD, 0x10, 0, 0);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
         return 0;
     }
     if (!desc_index_valid_check(9, h, &status, 1)) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 8, 0, 0);
+        event_log_post(PCHAN_B_LOGMOD, 8, 0, 0);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
         return 0;
     }
     if (b_rx_state != 0 && status != 0) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x14, 1, &status);
+        event_log_post(PCHAN_B_LOGMOD, 0x14, 1, &status);
         b_rx_err = 1;
     }
 
@@ -386,7 +383,7 @@ uint8_t pchan_b_rx_frame_decode(pchan_evt_t *out)
 
         if (len - pos > 0x20) n = 0x20; else n = len - pos;
         if (!bufchain_read_seq(9, h, chunk, n)) {
-            event_log_post_alt2(PCHAN_B_LOGMOD, 10, 0, 0);
+            event_log_post(PCHAN_B_LOGMOD, 10, 0, 0);
             desc_pool_release(BUF_CLASS, (bufh_t *)&h);
             return 0;
         }
@@ -402,7 +399,7 @@ uint8_t pchan_b_rx_frame_decode(pchan_evt_t *out)
                         b_rx_state = 1;
                         b_frame_h.l = desc_pool_acquire(9);
                         i++; p++;
-                        if (status != 0) { event_log_post_alt2(PCHAN_B_LOGMOD, 0x14, 1, &status); b_rx_err = 1; }
+                        if (status != 0) { event_log_post(PCHAN_B_LOGMOD, 0x14, 1, &status); b_rx_err = 1; }
                         break;
                     }
                     if (*p == 0x05) { i++; pchan_b_rx_commit_frame(-(n - i), h); out->code = PCHAN_B_EV_ENQ; return 1; }
@@ -442,7 +439,7 @@ uint8_t pchan_b_rx_frame_decode(pchan_evt_t *out)
                 pchan_b_unescape_buf(&b_esc_pending, &b_esc_byte, start, cnt, tmp, &cap);
                 if (cap != 0) {
                     if (!bufchain_write_seq(9, b_frame_h.l, tmp, cap)) {
-                        event_log_post_alt2(PCHAN_B_LOGMOD, 0xe, 2, &cap);
+                        event_log_post(PCHAN_B_LOGMOD, 0xe, 2, &cap);
                         b_rx_err = 1;
                     }
                 }
@@ -468,7 +465,7 @@ uint8_t pchan_b_rx_frame_decode(pchan_evt_t *out)
                 }
                 return 1;
             default:
-                event_log_post_alt2(PCHAN_B_LOGMOD, 0x1e, 1, &b_rx_state);
+                event_log_post(PCHAN_B_LOGMOD, 0x1e, 1, &b_rx_state);
                 pchan_b_rx_commit_frame(-(n - i), h);
                 if (b_frame_h.l != 0) desc_pool_release(BUF_CLASS, &b_frame_h.h);
                 *(b_rx_blk_t *)&b_rx_state = b_rx_tmpl_5057;
@@ -490,27 +487,27 @@ void pchan_b_state_init(uint8_t mode)
     case 2:
         pchan_b.f = b_status_tmpl;
         b_cmdq_in = b_inq_tmpl;
-        b_cmdq_in.id = svc6_queue_create(BUF_CLASS);
+        b_cmdq_in.id = svc6_slot_find_free(BUF_CLASS);
         b_cmdq_in.evmask = 2;
         b_dataq_in = b_inq_tmpl;
-        b_dataq_in.id = svc6_queue_create(BUF_CLASS);
+        b_dataq_in.id = svc6_slot_find_free(BUF_CLASS);
         b_dataq_in.evmask = 4;
         b_outq3 = b_outq_tmpl;
-        b_outq3.id = svc6_queue_create(BUF_CLASS);
+        b_outq3.id = svc6_slot_find_free(BUF_CLASS);
         b_outq3.deliver = (uint16_t)pchan_b_op_fwd_rd_chain_cmd;
         b_outq4 = b_outq_tmpl;
-        b_outq4.id = svc6_queue_create(BUF_CLASS);
-        b_outq4.deliver = (uint16_t)b4b_wrap_36e8_5028;
+        b_outq4.id = svc6_slot_find_free(BUF_CLASS);
+        b_outq4.deliver = (uint16_t)pchan_b_op_fwd_tx_line_or_drop;
         b4e_tx_pend_flag.blk10 = b_blk_tmpl_5043;
         b4e_hold.blk10 = b_blk_tmpl_504d;
         *(b_rx_blk_t *)&b_rx_state = b_rx_tmpl_5057;
         break;
     default:
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x20, 1, &mode);
+        event_log_post(PCHAN_B_LOGMOD, 0x20, 1, &mode);
     case 3:
     case 4:
         pchan_b.f = b_status_tmpl;
-        b4b_gap_5062(b_cmdq_in.id, 4, 10);
+        pchan_b_drain_rx_queue(b_cmdq_in.id, 4, 10);
         id = b_cmdq_in.id;
         b_cmdq_in = b_inq_tmpl;
         b_cmdq_in.id = id;
@@ -520,7 +517,7 @@ void pchan_b_state_init(uint8_t mode)
         b_dataq_in = b_inq_tmpl;
         b_dataq_in.id = id;
         b_dataq_in.evmask = 4;
-        b4b_gap_5062(b_outq3.id, 5, 5);
+        pchan_b_drain_rx_queue(b_outq3.id, 5, 5);
         id = b_outq3.id;
         b_outq3 = b_outq_tmpl;
         b_outq3.id = id;
@@ -529,7 +526,7 @@ void pchan_b_state_init(uint8_t mode)
         id = b_outq4.id;
         b_outq4 = b_outq_tmpl;
         b_outq4.id = id;
-        b_outq4.deliver = (uint16_t)b4b_wrap_36e8_5028;
+        b_outq4.deliver = (uint16_t)pchan_b_op_fwd_tx_line_or_drop;
         if (b4e_tx_pend_flag.f.h90.l != 0) desc_pool_release(BUF_CLASS, &b4e_tx_pend_flag.f.h90.h);
         if (b4e_tx_pend_flag.f.h94.l != 0) desc_pool_release(BUF_CLASS, &b4e_tx_pend_flag.f.h94.h);
         b4e_tx_pend_flag.blk10 = b_blk_tmpl_5043;
@@ -560,19 +557,17 @@ void pchan_b_submit_outq3(bufh_t *h) { pchan_b_queue_commit((uint32_t *)h, (uint
 
 void pchan_b_submit_outq4(bufh_t *h) { pchan_b_queue_commit((uint32_t *)h, (uint8_t *)&b_outq4); }
 
-/* card_msg_0f09_send_wait_b: a card routine between pchan routines -- the ROM places it here (link order kept) */
-
-void card_msg_0f09_send_wait_b(uint16_t code)
+void pchan_b_send_status_word(uint16_t code)
 {
     uint8_t  msg[7];
     uint32_t h;
 
-    msg[0] = 0x0f; msg[1] = 0x09; msg[2] = 0x01;
+    msg[0] = 0x10; msg[1] = 0x09; msg[2] = 0x01;   /* 2.12: first byte 0x10 (2.11: 0x0f) */
     *(uint16_t *)&msg[3] = 2;
     *(uint16_t *)&msg[5] = swap_byte_pair(code);
     h = desc_pool_acquire(BUF_CLASS);
     if (!bufchain_write_from_farmem(BUF_CLASS, h, 0, msg, 7)) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0xc, 2, &code);
+        event_log_post(PCHAN_B_LOGMOD, 0xc, 2, &code);
         desc_pool_release(BUF_CLASS, (bufh_t *)&h);
         pchan_b_close_link();
         return;
@@ -587,7 +582,7 @@ uint8_t pchan_b_open_request(uint8_t arg1, uint8_t arg2)
     if (arg1 != 3)
         return 0;
     if (arg2 != 2) {
-        event_log_post_alt(0xa, 0x23, 1, &arg2);
+        event_log_post(0xa, 0x23, 1, &arg2);
         return 1;
     }
     pchan_b.f.session_state = 0;
@@ -595,11 +590,11 @@ uint8_t pchan_b_open_request(uint8_t arg1, uint8_t arg2)
     return 2;
 }
 
-uint8_t pchan_b_params_fill_mode2(uint8_t mode, uint8_t *out)
+uint8_t pchan_b_params_fill_mode2(uint8_t chan, uint8_t *out)
 {
-    if (mode == 2) {
-        ((struct b4b_params *)out)->kind = 0x14;
-        ((struct b4b_params *)out)->stash = 0x0101;
+    if (chan == 2) {
+        ((struct pchan_b_params *)out)->kind = 0x14;
+        ((struct pchan_b_params *)out)->stash = 0x0101;
         return 0;
     }
     return 1;
@@ -608,15 +603,15 @@ uint8_t pchan_b_params_fill_mode2(uint8_t mode, uint8_t *out)
 uint8_t pchan_b_close_request(uint8_t arg1)
 {
     if (pchan_b.f.session_state == 4) {
-        event_log_post_alt(0xa, 1, 1, &arg1);
+        event_log_post(0xa, 1, 1, &arg1);
         return 0;
     }
     if (arg1 == 0) {
-        task_signal_alt(TASK_PCHAN_B, 1);
+        task_signal(TASK_PCHAN_B, 1);
         return 2;
     }
     if (arg1 > 1)
-        event_log_post_alt(0xa, 0x13, 1, &arg1);
+        event_log_post(0xa, 0x13, 1, &arg1);
     pchan_b_state_init(4);
     pchan_b_clear_wait_flags();
     return 0;
@@ -625,21 +620,21 @@ uint8_t pchan_b_close_request(uint8_t arg1)
 void pchan_b_flush_request(uint8_t arg1)
 {
     if (pchan_b.f.session_state == 4) {
-        event_log_post_alt(0xa, 2, 1, &arg1);
+        event_log_post(0xa, 2, 1, &arg1);
     } else {
         switch (arg1) {
         case 3: pchan_b_queue_drain((uint8_t *)&b_outq3); break;
         case 4: pchan_b_queue_drain((uint8_t *)&b_outq4); break;
-        default: event_log_post_alt(0xa, 0x1f, 1, &arg1); break;
+        default: event_log_post(0xa, 0x1f, 1, &arg1); break;
         }
     }
 }
 
 void pchan_b_send_queue3(bufh_t *h)
 {
-    if (!h || *(uint32_t *)h == 0) { event_log_post_alt2(PCHAN_B_LOGMOD, 0x18, 0, 0); return; }
+    if (!h || *(uint32_t *)h == 0) { event_log_post(PCHAN_B_LOGMOD, 0x18, 0, 0); return; }
     if (pchan_b.f.session_state == PCHAN_B_CLOSED) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x1d, 0, 0);
+        event_log_post(PCHAN_B_LOGMOD, 0x1d, 0, 0);
         desc_pool_release(BUF_CLASS, h); *(uint32_t *)h = 0;
         return;
     }
@@ -648,9 +643,9 @@ void pchan_b_send_queue3(bufh_t *h)
 
 void pchan_b_send_queue4(bufh_t *h)
 {
-    if (!h || *(uint32_t *)h == 0) { event_log_post_alt2(PCHAN_B_LOGMOD, 0x16, 0, 0); return; }
+    if (!h || *(uint32_t *)h == 0) { event_log_post(PCHAN_B_LOGMOD, 0x16, 0, 0); return; }
     if (pchan_b.f.session_state == PCHAN_B_CLOSED) {
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x1c, 0, 0);
+        event_log_post(PCHAN_B_LOGMOD, 0x1c, 0, 0);
         desc_pool_release(BUF_CLASS, h); *(uint32_t *)h = 0;
         return;
     }
@@ -663,7 +658,7 @@ uint16_t pchan_b_task_main(void)
     uint8_t     unhandled = 1;
     pchan_evt_t ev;
 
-#define B_EV(cond, c) if (cond) { unhandled = 0; ev = pchan_b_ev_tmpl_5006; ev.code = (c); if (!pchan_b_sess_event_disp(&ev)) return 0; }
+#define B_EV(cond, c) if (cond) { unhandled = 0; ev = pchan_b_ev_tmpl; ev.code = (c); if (!pchan_b_sess_event_disp(&ev)) return 0; }
 
     B_EV(event_grp0.b.ctl_events & 1, 0)
     B_EV(event_grp0.b.ctl_events & 2, 1)
@@ -672,18 +667,18 @@ uint16_t pchan_b_task_main(void)
     B_EV(event_grp23.w & 1, 4)
     if (event_grp23.w & 0x02) {
         unhandled = 0;
-        ev = pchan_b_ev_tmpl_5006;
+        ev = pchan_b_ev_tmpl;
         if (pchan_b_rx_parse_header(&ev) && !pchan_b_sess_event_disp(&ev)) return 0;
     }
     if (event_grp23.w & 0x04) {
         unhandled = 0;
-        ev = pchan_b_ev_tmpl_5006;
+        ev = pchan_b_ev_tmpl;
         if (pchan_b_rx_frame_decode(&ev) && !pchan_b_sess_event_disp(&ev)) return 0;
     }
     if (unhandled) {
         *(uint16_t *)&rec[0] = event_grp23.w;
         rec[2] = event_grp0.b.ctl_events; rec[3] = event_grp0.b.line_call_status_flags; rec[4] = pchan_b.f.session_state;
-        event_log_post_alt2(PCHAN_B_LOGMOD, 0x21, 5, rec);
+        event_log_post(PCHAN_B_LOGMOD, 0x21, 5, rec);
     }
     return 0;
 #undef B_EV

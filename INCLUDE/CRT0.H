@@ -8,6 +8,6 @@
 #include "KERNEL.H"
 
 void itc_enable_int1(void);   /* hand asm, RESIDENT/CRT0.ASM */
-void sram_magic_init_c033_bit1(uint8_t);   /* hand asm, RESIDENT/CRT0.ASM */
+void sram_magic_init_c033_bit1(void);   /* hand asm, RESIDENT/CRT0.ASM */
 
 #endif

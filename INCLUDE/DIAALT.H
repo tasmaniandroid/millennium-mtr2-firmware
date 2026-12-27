@@ -8,8 +8,7 @@
 #include "CALL.H"
 
 void alt_dial_end_clr_task_flags(void);
-void alt_dial_finish_to_state_0d(void);
-uint8_t call_alt_dial(void);
+uint8_t call_alt_dial(int key);
 void call_dial_restart_reset(void);
 uint8_t call_digits_display_loop(uint8_t *digits);
 

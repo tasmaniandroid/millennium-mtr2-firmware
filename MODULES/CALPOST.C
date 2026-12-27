@@ -5,13 +5,15 @@
 
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
-#include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "DTMSESS.H"
 #include "AUXDEV.H"
+#include "AUXSTAGE.H"
 #include "KSCHED.H"
 #include "SIOCSIO.H"
 /* prototypes from CALPOST.H, KIPC.H, which this module does not include (it declares one of
@@ -29,13 +31,10 @@ void call_state_post_disp(void)
 {
     task_flags_mask_sig_wrap(TASK_RELAY_SEQ_A);
     if (ui_dial_flag0_test()) {
-        if ((dial_pack_flags_9586 & 0x20) && call_msg_digit_buf.call_hook_return_flag == 0
-            && call_state >= 8) {
+        if (((dial_pack_flags_9586 & 0x20) || (ram_u8_9459 & 0x10)) && !(call_hold_pending_flag & 2)
+            && call_state >= 8 && call_event_phase != 2) {
             call_state = 6;
             hw_latch43_clear7_set6();
-        } else {
-            if (!(dial_pack_flags_9586 & 0x20) || call_state == 0x0d)
-                aux_dev_shutdown_clear_bufs();
         }
     }
     task_flags_reset_clr_slots(TASK_CALL_TONE);

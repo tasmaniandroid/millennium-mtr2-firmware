@@ -85,7 +85,14 @@ extern cmd_entry_t cmd_table[];          /* bank_75:59f6 (ROM) */
 
 /* ---- types the modules of one bank shared (one definition each) ---- */
 struct card_req_buf { uint8_t b0; uint8_t b1; uint16_t len; uint8_t data[1]; };
+struct ent { uint8_t state; };
+struct lcfg { uint8_t b0, b1, b2, b3; };
+struct msg_reply_c72 { uint8_t pad[3]; uint16_t len; uint8_t data[1]; };
 struct q5a_hdr { uint8_t b0, b1, b2, b3, b4[2]; };
 struct q5a_se { uint8_t f; uint16_t a; uint16_t b; };
+struct rng_ent { uint16_t w0, w1, w2; };
+
+/* ---- data declared by more than one module (one declaration each) ---- */
+extern struct lcfg line_cfg[];
 
 #endif

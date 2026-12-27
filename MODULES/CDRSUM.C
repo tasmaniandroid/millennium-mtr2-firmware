@@ -1,5 +1,5 @@
 /* CDRSUM.C -- CDR summary event handler/build/CRC and pending-bank checks.
- * 15 C function(s).
+ * 16 C function(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
@@ -10,23 +10,23 @@
 #include "DT6.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
 #include "CDR.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #define SLOT_AT(i)  (CDR_SLOT_BASE + (uint16_t)(i) * CDR_SLOT_STRIDE)
 
 #define CS_U8(o)  (*(uint8_t *)(CDR_SLOT_BASE + (uint16_t)idx * CDR_SLOT_STRIDE + 2 + (o)))
 
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-
 #include "CDRRESET.H"
 #include "CDRSUM.H"
+#include "ERRCTR.H"
 #include "KIPC.H"
 #include "KTIME.H"
 #include "NCCSESS.H"
-#include "PERTXQ.H"
 #include "TMRSLOT.H"
 
 #include <STRING.H>
@@ -36,9 +36,8 @@
 extern void ring_rec_commit_and_notify(uint16_t entry, const uint8_t *rec, uint8_t flag);
 
 /* ---- functions this module calls ---- */
-extern void cdr_summary_by_req_alt(uint16_t req);
 extern void crc16_table_calc(uint8_t len, const uint8_t *data, uint8_t *out2);
-extern void duration3_to_seconds(uint8_t *src, uint32_t *dst);
+extern void duration3_to_seconds(uint8_t *, uint32_t *);
 extern void * ring_poll_pending_flush();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t rtc_epoch_to_datetime(const uint32_t *src, struct dt6 *dst);
 extern void rtc_epoch_to_field_4(uint32_t *secs, uint8_t *dur3);
@@ -52,6 +51,7 @@ uint8_t cdr_slots_shift_and_clear(void);
 void cdr_summary_by_req(uint8_t req);
 uint8_t call_idle_state_check(void);
 void cdr_summary_build_active(void);
+uint8_t cdr_pay_type_in_card_set(uint8_t pt);
 uint8_t cdr_slot_build_rec(uint8_t idx);
 uint8_t cdr_room_for(uint8_t bank);
 uint8_t cdr_pending_bank_busy(uint8_t bank);
@@ -64,10 +64,10 @@ void cdr_post_commit(void);
 uint16_t cdr_summary_event_handler(uint16_t unused)
 {
     if (event_grp23.w & 1)
-        cdr_summary_by_req_alt(0);
+        cdr_summary_by_req(0);
     if (event_grp23.w & 2) {
         timer_cancel(TASK_CDR_SUMMARY, 1, 0xc000);
-        cdr_summary_by_req_alt(2);
+        cdr_summary_by_req(2);
     }
     if (event_grp23.w & 4) {
         timer_cancel(TASK_CDR_SUMMARY, 2, 0xc000);
@@ -84,8 +84,9 @@ void cdr_summary_accumulate_b(uint8_t *p, uint8_t flag)
 
     if (flag == 0) {
         if (cdr_flag_filter(call_mode_9465) != 0) {
-            if (*(p + 0x0c) == 0 || *(p + 0x0c) == 0xff) {
-                if ((long)*(uint32_t *)(p + 0x17) > 0) {
+            /* 2.12: a record whose carrier byte equals rate_triple_2[1] also counts; the positive-amount test is gone */
+            if (*(p + 0x0c) == 0 || *(p + 0x0c) == 0xff || *(p + 0x0c) == rate_triple_2[1]) {
+                {
                     /* keys: "MON" (0x4d4f4e) / "VIS" (0x564953) / "SCC" (0x534343) / "PRO" (0x50524f) / "TRN" (0x54524e, see below) */
                     if (call_mode_9465 == 0x63 || call_mode_9465 == 0x33) {
                         key[0] = *(p + 0x0d);
@@ -232,12 +233,17 @@ void cdr_summary_build_active(void)
         uint8_t r = cdr_slot_build_rec(i);
 
         if (r == 3 && cdr_list_ring.f.stored.u == cdr_list_ring.f.capacity.u) {
-            error_report(0x94);
+            error_report(0x294);    /* 2.11: 0x94 */
             return;
         }
         if (r == 1)
             return;
     }
+}
+
+uint8_t cdr_pay_type_in_card_set(uint8_t pt)
+{
+    return (pt == 0x63 || pt == 0x83 || pt == 0x93 || pt == 0xa3 || pt == 0xb3) ? 1 : 0;
 }
 
 uint8_t cdr_slot_build_rec(uint8_t idx)
@@ -256,13 +262,13 @@ uint8_t cdr_slot_build_rec(uint8_t idx)
             memset(&rec, 0, 0x36);
             memset(rec.called, 0xee, 10);
             memset(rec.card.b, 0xee, 10);
-            if (CS_U8(0x0d) == 0x63) {
+            if (cdr_pay_type_in_card_set(CS_U8(0x0d))) {
                 rec.card.b[0] = CS_U8(0x0a);
                 rec.card.b[1] = *(uint8_t *)(CDR_SLOT_BASE + (uint16_t)idx * CDR_SLOT_STRIDE + 2 + 0x0a + 1);
                 rec.card.b[2] = *(uint8_t *)(CDR_SLOT_BASE + (uint16_t)idx * CDR_SLOT_STRIDE + 2 + 0x0a + 1 + 1);
             }
             rec.id = 0x35;
-            if (rec.card.w == 0xeeee) {
+            if (CS_U8(0x0d) == 0x33) {
                 rec.flags |= 1;
                 rec.ctype = 0x33;
             } else {

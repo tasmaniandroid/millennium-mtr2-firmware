@@ -1,5 +1,5 @@
 /* LINCTL.C -- Line control via port 40 bit set/clear, line relay sequences.
- * 14 C function(s).
+ * 15 C function(s).
  */
 #include "TYPES.H"
 #include "SLOTTAB.H"
@@ -7,17 +7,18 @@
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "HW.H"
+#include "CPUZ180.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "AUXDEV.H"
+#include "AUXSTAGE.H"
+#include "ERRCTR.H"
 #include "KTIME.H"
 #include "LINCTL.H"
-#include "PERTXQ.H"
+#include "MDMREG.H"
 #include "SIOCSIO.H"
-/* prototypes from KIPC.H, MDMREG.H, which this module does not include (it declares one of
+/* prototypes from KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_block(uint16_t);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_flags_mask_sig_wrap(uint16_t a);   /* hand asm, RESIDENT/KIPC.ASM */
@@ -29,7 +30,6 @@ extern void task_set_flags_cur(uint8_t timer, uint16_t ticks);   /* hand asm, RE
 extern void __di();
 extern void __ei_keep();
 extern void evt_bcast_pending_set(uint16_t);
-extern void modem_regs_init_full(void);
 
 /* ---- functions defined in this module ---- */
 void p40_set_bits_0_1_2(void);
@@ -39,6 +39,7 @@ void port40_set_bits_0_1(void);
 void p40_set_bit0_clear_bit2(void);
 void p40_clear_bit0_clear_bit2(void);
 uint16_t line_relay_seq_9129_release(uint16_t unused);
+uint8_t aux_ready_call_state_test(void);
 uint16_t line_relay_seq_912a_engage(uint16_t unused);
 void line_relay_seq_912a_bits_0_2(void);
 uint16_t line_relay_seq_9128_release(uint16_t unused);
@@ -47,7 +48,7 @@ void slot_arm(uint8_t a, uint8_t b, uint8_t c);
 void slot_disarm(uint8_t idx);
 uint8_t line_timeout_200tick_check(uint8_t flags);
 
-/* slot_bit_tbl @ 1b:5000-5006: typed data at its ROM position (bank CODE) */
+/* slot_bit_tbl @ 18:7550-7556: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t slot_bit_tbl[6] = { 0x01, 0x02, 0x04, 0x08, 0x10, 0x20 };
@@ -153,15 +154,22 @@ done:
     return 0;
 }
 
+/* aux_ready_call_state_test: a aux routine between line routines -- the ROM places it here (link order kept) */
+
+uint8_t aux_ready_call_state_test(void)
+{
+    if (ui_dial_flag012_test() &&
+        (call_state == 0x64 || call_state == 0x0b || call_state == 0x16 || call_state == 0x0d ||
+         call_state == 0x1a || call_state == 9))
+        return 1;
+    return 0;
+}
+
 uint16_t line_relay_seq_912a_engage(uint16_t unused)
 {
-    if (ui_dial_flag012_test()) {
-        if (call_state == 0x0d || call_state == 0x0b || call_state == 0x16 || call_state == 9) {
-            if (craft_session_active == 1) {
-                line_relay_seq_912a_bits_0_2();
-                return 0;
-            }
-        }
+    if ((dla_handoff_flags & 5) && aux_ready_call_state_test()) {
+        line_relay_seq_912a_bits_0_2();
+        return 0;
     }
     if (event_grp23.w & 1) {
         line_relay_seq_state_912a = 1;
@@ -253,13 +261,9 @@ done:
 
 uint16_t line_relay_seq_9128_release(uint16_t unused)
 {
-    if (ui_dial_flag012_test()) {
-        if (call_state == 0x0d || call_state == 0x0b || call_state == 0x16 || call_state == 9) {
-            if (craft_session_active == 1) {
-                line_relay_seq_clear_bits12();
-                return 0;
-            }
-        }
+    if (aux_ready_call_state_test()) {
+        line_relay_seq_clear_bits12();
+        return 0;
     }
     if (ui_dial_flag012_test()) {
         if (call_state == 0x16)

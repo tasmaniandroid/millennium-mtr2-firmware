@@ -37,37 +37,26 @@ extern const uint8_t  card_inv_tab_607f[256];   /* 607f: ~bitreverse(b) (verifie
  * The src call passes (0, 0, slot, rx, to, err, 0) = (junk, h0, slot, rx, to, err, h4) shifted by one, so
  * this shim re-orders:  slot = 3rd, h0 = 2nd, h1..h3 = 4th..6th, h4 = 7th. */
 #define card_ctx_init_engine(unused, h0, slot, rx, to, err, h4) card_set_handler_table((struct card_slot *)(slot), (card_handler_fn)(uintptr_t)(h0), (card_handler_fn)(uintptr_t)(rx), (card_handler_fn)(uintptr_t)(to), (card_handler_fn)(uintptr_t)(err), (card_handler_fn)(uintptr_t)(h4))
-#define func_0x433c()                card_buffers_clear()
 #endif
 /* real ISO-7816 status words that appear on the wire / in records */
 #define SW_OK           0x9000u
-#define SW_BAD_LEN      0x6700u
-#define SW_BAD_P1P2     0x6B00u
-#define SW_BAD_INS      0x6D00u
-#define SW_BUSY         0x6F00u   /* an operation is already in flight (card_op_pending != 0) */
-#define SW_BAD_CHECK    0x9304u
-#define SW_NOT_OWNED    0xFFF3u   /* precheck failed: slot not owned / no card */
-#define SW_NOT_OWNED_D3 0xFFF2u
-#define SW_PENDING      0xFF06u   /* completes later through card_op_cb = card_op_done_cb_b6f */
-/* request frame (iso7816.c): [0]=id [1]=class [2]=mode [3..4]=len LE [5]=CLA [6]=INS [7]=P1 [8]=P2
- * [9]=P3 [10..]=data. addr = (P1 << 8) | P2 (the firmware reads the u16 and byte-swaps it). */
-#define REQ_LEN(r)   ((uint16_t)((r)[3] | ((r)[4] << 8)))
-#define REQ_ADDR(r)  ((uint16_t)(((r)[7] << 8) | (r)[8]))
 
-#define PCB_S      0xC0
-#define PCB_R      0x80
-#define PCB_I_NS   0x40
-#define PCB_I_MORE 0x20
-#define CFG_FLAGS(c)  ((c)->cfg[7])
-#define CFG_NS(c)     ((c)->cfg[0xe])
-#define CFG_NR(c)     ((c)->cfg[0xf])
-#define EV_CTX_DONE   4            /* event posted when an exchange is complete (stub 358c / 5daa) */
+#define P40_BIT4 0x10               /* port 0x40 bit4 = tone-path / line relay bit (tentative)        */
 
-/* ---- ISO7816 constants (here, not in iso7816.c, so the peer's function-level allocator extractor sees
- * them; Z180 STAT_ and CNTLA_ bits come from z180.h above) ---- */
+/* ---- swipe (Track 2) receiver state ------------------------------------------------------------ */
+#define SAMPLE_BUF_LEN   0xFF       /* 255 raw bit-cell samples captured by DMA from port 0x40        */
+#define CHAR_BUF_LEN     0x28       /* 40 decoded 5-bit characters                                    */
+
+/* ---- card-type (issuer) table @ ram:ae1f, 0x24-byte entries, indexed 0..0x1f ------------------- */
+#define CARD_TBL_ENTRIES 0x20
+#define CARD_TBL_STRIDE  0x24
+
+/* ---- ISO7816 constants (shared by iso7816.c and the bank modules; Z180 STAT_ and CNTLA_ bits come from
+ * z180.h above) ---- */
 #define STAT_ERR  0x70            /* OVRN | PE | FE (not a z180.h bit) */
 #define SW_NOT_READY      0x9532u /* slot not ready / not owned */
 #define SW_NOT_PRESENT    0x9700u
+#define SW_PENDING        0xFF06u /* async: completes later via card_op_pending */
 #define SW_WRONG_LEN      0x6700u
 #define SW_WRONG_P1P2     0x6B00u
 #define SW_SEND_FAIL      0x6F00u
@@ -80,15 +69,28 @@ extern const uint8_t  card_inv_tab_607f[256];   /* 607f: ~bitreverse(b) (verifie
 #define EV_SBLOCK  7              /* posted after an IFS answer (see card_t1_rx_s_block_handler) */
 #define TS_DIRECT  0x3b           /* ';' */
 #define TS_INVERSE 0x3f           /* '?' */
+#define PCB_S      0xC0
+#define PCB_R      0x80
+#define PCB_I_NS   0x40
+#define PCB_I_MORE 0x20
 #define S_RESYNC   0x00           /* S(request) types: resync 0, IFS 1, abort 2, WTX 3 */
 #define S_IFS      0x01
 #define S_ABORT    0x02
 #define S_WTX      0x03
 #define S_RESP     0x20           /* response bit in the S-block PCB */
+/* cfg helpers: cfg == &slot->protocol, so cfg[7] is slot flags, cfg[8] IFSC */
+#define CFG_FLAGS(c)  ((c)->cfg[7])
 #define CFG_IFSC(c)   ((c)->cfg[8])
+#define CFG_NS(c)     ((c)->cfg[0xe])
+#define CFG_NR(c)     ((c)->cfg[0xf])
 #define CFG_FLAG_CRC  0x02
 #define CFG_FLAG_IFS  0x04
-extern const uint8_t      card_inverse_tab[256];/* bank_5d:5caa  bit-reverse + complement for inverse convention */
+extern const uint8_t      card_inv_tab[256];    /* 60:5ca7 const table: ~bitreverse8(b), the inverse-convention byte translate */
+/* card_handler_table indices (2.12: the 2.11 entry 3 is gone, so 2.11 indices 4..6 are 3..5 here) */
+#define CARD_HDL_IDX_CB_C      0   /* card_call_op_cb_27c_c */
+#define CARD_HDL_IDX_CB_B      1   /* card_call_op_cb_27c_b (window-60 copy; index 2 = the window-6f copy) */
+#define CARD_HDL_IDX_CB_A      3   /* card_call_op_cb_27c_a (2.11 index 4) */
+#define CARD_HDL_IDX_A013_B    5   /* card_slot_activate_a0_13_b (2.11 index 5 was card_slot_activate_a0_13_a) */
 
 /* ---- helpers in other banks (mid-function entry points have no firmware symbol) ---- */
 
@@ -98,6 +100,30 @@ extern const uint8_t      card_inverse_tab[256];/* bank_5d:5caa  bit-reverse + c
 #define CALL_FPTR_DE(fn, byte)  { _asm( _HL = (byte), "\tpush\thl" ); \
                                   _asm( _DE = (unsigned)(fn), "\tcall\t012bdh" ); \
                                   _asm("\tpop\thl"); }
+#define EV_CTX_DONE   4            /* event posted when an exchange is complete (stub 358c / 5daa) */
+#define SW_BAD_LEN      0x6700u
+#define SW_BAD_P1P2     0x6B00u
+#define SW_BAD_INS      0x6D00u
+#define SW_BUSY         0x6F00u   /* an operation is already in flight (card_op_pending != 0) */
+#define SW_BAD_CHECK    0x9304u
+#define SW_NOT_OWNED    0xFFF3u   /* precheck failed: slot not owned / no card */
+#define SW_NOT_OWNED_D3 0xFFF2u
+/* request frame (iso7816.c): [0]=id [1]=class [2]=mode [3..4]=len LE [5]=CLA [6]=INS [7]=P1 [8]=P2
+ * [9]=P3 [10..]=data. addr = (P1 << 8) | P2 (the firmware reads the u16 and byte-swaps it). */
+#define REQ_LEN(r)   ((uint16_t)((r)[3] | ((r)[4] << 8)))
+#define REQ_ADDR(r)  ((uint16_t)(((r)[7] << 8) | (r)[8]))
+
+/* ---- helpers in other banks / resident region ---------------------------------------------------- */
+
+/* ---- bank_6f / bank_5d card helpers used by dev1_card_cmd (not referenced from src/, so not in the
+ *      assigned worklist; declared extern here) ------------------------------------------------------ */
+
+/* card slot handler-set index for card_slot_set_handler (word table of slot handlers; FW 2.12 dropped the 2.11
+ * entry 3, so the later entries moved down by one): 2 = card_call_op_cb_27c_b (this window), 3 = card_call_op_cb_27c_a */
+#ifndef CARD_SLOT_HDL_CB_B
+#define CARD_SLOT_HDL_CB_B  2
+#define CARD_SLOT_HDL_CB_A  3
+#endif
 #define SW_BAD_PARAM   0x9304
 #define SW_NO_LOCK_D3  0xfff2
 #define SW_NO_LOCK     0xfff3
@@ -108,44 +134,29 @@ extern const uint8_t      card_inverse_tab[256];/* bank_5d:5caa  bit-reverse + c
 #define OP_WRITE6 0xd6
 #define OP_COUNT  0xd7
 
-/* constants moved from sle4406.c for the allocator extractor */
+/* constants shared with sle4406.c */
 #define CARD_DO_BIT  0x02        /* DO on 0xC0 bit1                                              */
 #define CARD_SK_BIT  0x08        /* SK on 0xC1 bit3                                              */
 #define SW_MISMATCH  0x9525      /* region did not verify after the retry budget                */
 
-#define P40_BIT4 0x10               /* port 0x40 bit4 = tone-path / line relay bit (tentative)        */
-
-/* ---- swipe (Track 2) receiver state ------------------------------------------------------------ */
-#define SAMPLE_BUF_LEN   0xFF       /* 255 raw bit-cell samples captured by DMA from port 0x40        */
-#define CHAR_BUF_LEN     0x28       /* 40 decoded 5-bit characters                                    */
-
-/* ---- card-type (issuer) table @ ram:ae1f, 0x24-byte entries, indexed 0..0x1f ------------------- */
-#define CARD_TBL_ENTRIES 0x20
-#define CARD_TBL_STRIDE  0x24
-
 /* ---- types the modules of one bank shared (one definition each) ---- */
-struct b6f_rec12 { uint8_t hdr[9]; uint8_t v[3]; };
 struct rr1 { uint8_t v; };
 struct rrbuf { uint8_t b0, b1, b2; uint16_t len; };
 struct rrmsg { uint8_t b0, b1; uint16_t len; };
-struct t2_rec { uint8_t a; uint8_t b; uint8_t buf[40]; uint8_t c; };
 struct z_msg { uint8_t b0, b1; uint8_t pad[7]; uint8_t b9; };
 struct z_rep { uint8_t b0, b1, b2; uint8_t n[2]; };
 struct z_rep2 { uint8_t pad[3]; uint16_t n; };
 
 /* ---- data declared by more than one module (one declaration each) ---- */
-extern const struct b6f_rec12 b6f_rec12_tbl_59ff[8];
-extern const uint8_t b6f_tail_5a5f[16];
-extern const uint8_t card_inv_tab[256];
-extern const uint16_t des_pc1_tab_5800[64];
-extern const uint16_t des_pc2_tab_5880[64];
-extern const uint32_t des_sp_5000[64];
-extern const uint32_t des_sp_5100[64];
-extern const uint32_t des_sp_5200[64];
-extern const uint32_t des_sp_5300[64];
-extern const uint32_t des_sp_5400[64];
-extern const uint32_t des_sp_5500[64];
-extern const uint32_t des_sp_5600[64];
-extern const uint32_t des_sp_5700[64];
+extern const uint16_t des_pc1_tab[64];
+extern const uint16_t des_pc2_tab[64];
+extern const uint32_t des_sp1[64];
+extern const uint32_t des_sp2[64];
+extern const uint32_t des_sp3[64];
+extern const uint32_t des_sp4[64];
+extern const uint32_t des_sp5[64];
+extern const uint32_t des_sp6[64];
+extern const uint32_t des_sp7[64];
+extern const uint32_t des_sp8[64];
 
 #endif

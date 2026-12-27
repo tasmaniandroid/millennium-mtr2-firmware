@@ -9,6 +9,7 @@ struct des_ks;
 extern int des_key_schedule(uint8_t *key, struct des_ks *ks);
 extern void des_encrypt_block();
 extern int16_t card_value_decode_4b_table();
+extern void card_async_task27_notify();
 
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -20,14 +21,18 @@ extern int16_t card_value_decode_4b_table();
 #include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
+
 #include "CRDBCD.H"
 #include "CRDTYPE.H"
 #include "DESSPTBL.H"
+#include "HWPORTC3.H"
 #include "KTIME.H"
+#include "LRCSTATE.H"
+#include "UIDISP.H"
 
-#include <STRING.H>   /* memcpy: library calls */
-
-struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 
@@ -35,13 +40,13 @@ struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 uint8_t card_type_match_lookup(uint8_t *p, uint8_t *v);
 uint8_t card_type_scard_des_check(uint8_t n, uint8_t *p);
 uint8_t card_type_match_nibble_table(uint8_t n, uint8_t *p);
-uint8_t card_type_prefix_match_e0(uint8_t n, uint8_t *p);
 uint8_t card_type_prefix_match_1f(uint8_t n, uint8_t *p);
 uint8_t scard_des_encrypt(uint8_t slot, struct blk7 *in);
 uint8_t scard_des_key_is_ready(uint8_t i);
 void scard_des_key_cache_clear(void);
 uint8_t *scard_key_table_addr(uint8_t i);
 void scard_des_key_setup(uint8_t slot);
+void ui_credit_snapshot_reset(void);
 
 uint8_t card_type_match_lookup(uint8_t *p, uint8_t *v)
 {
@@ -114,12 +119,13 @@ uint8_t card_type_match_nibble_table(uint8_t n, uint8_t *p)
     i = 0;
     found = 0;
     while (i < 8 && found != 1) {
-        if (j == 0)
-            mask = 0xf0;
-        else
-            mask = 0x0f;
         if ((p[3] & 0x0f) == k) {
-            if ((t = card_type_tbl.cr_rec[n].sub.b[i] & mask) != mask) {
+            if (j == 0)
+                mask = 0xf0;
+            else
+                mask = 0x0f;
+            t = card_type_tbl.cr_rec[n].sub.b[i];
+            if ((t & mask) != mask) {
                 if (j == 0)
                     t = (t >> 4) & 0x0f;
                 memcpy(buf, &card_type_nibble_tbl[t], 2);
@@ -143,30 +149,18 @@ uint8_t card_type_match_nibble_table(uint8_t n, uint8_t *p)
     return found;
 }
 
-uint8_t card_type_prefix_match_e0(uint8_t n, uint8_t *p)
-{
-    uint8_t found;
-    uint8_t i;
-    i = 0;
-    found = 0;
-    while (found != 1 && i < 5) {
-        if ((card_type_tbl.card_rec[n].sub.t[i] & 0xe0) == (p[1] & 0xe0))
-            found = 1;
-        i++;
-    }
-    if (!(card_type_tbl.card_rec[n].flags7 & 2))
-        found = (found == 0);
-    return found;
-}
-
 uint8_t card_type_prefix_match_1f(uint8_t n, uint8_t *p)
 {
     uint8_t found;
     uint8_t i;
+    uint8_t cur;
+    uint8_t want;
     i = 0;
     found = 0;
+    want = p[1] & 0x1f;
     while (i < 5 && found != 1) {
-        if ((card_type_tbl.card_rec[n].sub.t[i] & 0x1f) == (p[1] & 0x1f))
+        cur = card_type_tbl.card_rec[n].sub.t[i] & 0x1f;
+        if (cur == want)
             found = 1;
         i++;
     }
@@ -224,14 +218,25 @@ void scard_des_key_setup(uint8_t slot)
     }
 }
 
+void ui_credit_snapshot_reset(void)
+{
+    call_credit_snapshot.l = cardslot_time_ref_get();
+    ui_task_start_reset();
+    portc3_release_signal_task();
+    lrec_cur_id_if_source_is_1();
+    ui_state_set_ex(0x42, 0x11);
+    card_async_task27_notify();
+    call_input_wait_flag = 0;
+}
+
 /* ---- CONST-pool tables owned by this module (resident CONST segment; pool order = link order of the owners) */
 #pragma SEG(DATA,CONST)
 #pragma SEG(CONST,CONST)
 /* ==================================================================================================================
- * @section TAIL 33  31f8-3207  tail table(s) of the module holding scard_des_key_setup (window 33); 2.12 owner 33
+ * @section TAIL 33  2ebd-2ec4  tail table(s) of the module holding scard_des_key_setup (window 33); 2.11 owner CRDTYPE
  * ================================================================================================================== */
-/* 31f8-3207 (16 B) words XORed into the DES key copy (33 scard_des_key_setup; 2.12 holds the same values as bytes); 2.12 2ebd */
-const uint16_t des_key_xor_tbl[8] = {
-    0x00df, 0x00d8, 0x0076, 0x0024, 0x0056, 0x00a6, 0x0063, 0x001a
+/* 2ebd-2ec4 (8 B) bytes XORed into the DES key copy (33 scard_des_key_setup; 2.11 held the same values as words); 2.11 31f8 */
+const uint8_t des_key_xor_tbl[8] = {
+    0xdf, 0xd8, 0x76, 0x24, 0x56, 0xa6, 0x63, 0x1a    /* 2ebd ..v$V.c. */
 };
 #pragma SEG(DATA,DATA)

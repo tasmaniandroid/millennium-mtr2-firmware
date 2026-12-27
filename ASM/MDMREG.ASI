@@ -1,4 +1,4 @@
-; MDMREG.ASI: modem_pulse_reg1 @ 03:632d (27 B) -- hand-written routine
+; MDMREG.ASI: modem_pulse_reg1 @ 03:584d (27 B) -- hand-written routine
 _MODEM_PULSE_REG1::
 	ld	e,4h
 	ld	l,1h

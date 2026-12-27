@@ -1,0 +1,3 @@
+; REC.LNK -- the record table (chip 3F000, 514 B)
+OBJREC\RECORDS
+(CODE,start=0h)

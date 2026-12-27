@@ -7,14 +7,20 @@
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#include "CDRRESET.H"
+#include "CDRSUM.H"
 #include "NCCSESS.H"
 
-#include <STRING.H>   /* memcpy, memset, strlen, strncat: library calls */
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
+extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint8_t cdr_flag_filter(uint8_t pay_type);
@@ -23,7 +29,7 @@ void cdr_accum_fields_reset(uint8_t flags);
 uint8_t cdr_flag_filter(uint8_t pay_type)
 {
     return (pay_type == 0x63 || pay_type == 0x83 || pay_type == 0xa3 ||
-            pay_type == 0xb3 || pay_type == 0x33) ? 1 : 0;
+            pay_type == 0xb3 || pay_type == 0x93 || pay_type == 0x33) ? 1 : 0;
 }
 
 void cdr_accum_fields_reset(uint8_t flags)

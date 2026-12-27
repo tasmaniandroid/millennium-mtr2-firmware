@@ -1,4 +1,4 @@
-; SIOCSI_2.ASI: sysflag_929d_set_mask_bit3 @ 03:6685 (24 B) -- hand-written routine
+; SIOCSI_2.ASI: sysflag_929d_set_mask_bit3 @ 03:5ba5 (24 B) -- hand-written routine
 _SYSFLAG_929D_SET_MASK_BIT3::
 	push	de
 	ld	e,80h

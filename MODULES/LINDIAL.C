@@ -10,33 +10,32 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "DIGPACK.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
 #include "KTIME.H"
 #include "LINEND.H"
-#include "PERTXQ.H"
-/* prototypes from KIPC.H, LINCTL.H, MDMREG.H, which this module does not include (it declares one of
+#include "MDMREG.H"
+
+#include <STRING.H>
+
+/* prototypes from HEAPTONE.H, KIPC.H, LINCTL.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern uint8_t line_timeout_200tick_check(uint8_t flags);
-extern void modem_opt_write(void);   /* hand asm, ASM/MDMREG_3.ASI */
-extern void modem_set_transmit(void);   /* hand asm, ASM/MDMREG_7.ASI */
-extern void modem_write_cr1_08_cr0_1b(void);   /* hand asm, ASM/MDMREG_6.ASI */
 extern void p40_set_bits_0_1_2(void);
 extern void slot_disarm(uint8_t idx);
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
 
-#include <STRING.H>   /* memcpy, memset: library calls */
-
 /* ---- functions this module calls ---- */
-extern void call_tone_state_b_set_flag_alt2(uint8_t *p);
-extern void call_tone_state_b_set_flag_alt(uint16_t a);
-extern void modem_regs_init_full(void);
-extern void nibble_unpack_alt(uint16_t a, uint16_t b, uint16_t c);
 extern void slot_arm(uint16_t a, uint16_t b, uint16_t c);
 extern void task_clear_byte6(uint16_t a, uint16_t b);
 extern void task_clear_flags(uint16_t a, uint16_t b);
 extern void task_or_byte6(uint16_t a, uint16_t b);
 extern void task_set_flags_cur(uint16_t a, uint16_t b);
+extern void tone_dial_post_mode_clear(uint8_t *digits);
 
 /* ---- functions defined in this module ---- */
 uint16_t line_call_step(uint8_t unused);
@@ -249,7 +248,7 @@ void line_call_prep_dial_string(void)
     if (dial_select_flags & 0x40) {
         nibble_unpack(dial_prefix_c_packed, dial_session_string_buf, 0x0c);
         if (dial_session_string_buf[0] & 0xff) {
-            call_tone_state_b_set_flag_alt2(dial_session_string_buf);
+            tone_dial_post_mode_clear(dial_session_string_buf);
             line_call_state = 0x0e;
             done = 1;
         }
@@ -277,7 +276,7 @@ void call_select_dial_number(void)
             else if (!ncc_busy_flag_970b && (dial_select_flags & 0x10))
                 nibble_unpack(dial_prefix_a_packed, dial_session_string_buf, 8);
             if (dial_session_string_buf[0] & 0xff) {
-                call_tone_state_b_set_flag_alt2(dial_session_string_buf);
+                tone_dial_post_mode_clear(dial_session_string_buf);
                 line_call_state = 0x0d;
                 done = 1;
             }
@@ -287,7 +286,7 @@ void call_select_dial_number(void)
         if (config_image.sig2 != 0x1f2e) {
             memcpy(buf, call_dial_number_buf, 10);
             nibble_unpack(buf, dial_session_string_buf, 0x14);
-            call_tone_state_b_set_flag_alt2(dial_session_string_buf);
+            tone_dial_post_mode_clear(dial_session_string_buf);
         } else
             dial_number_load_by_flag();
         line_call_state = 3;
@@ -299,10 +298,10 @@ void call_select_dial_number(void)
 void dial_number_load_by_flag(void)
 {
     if (ncc_busy_flag_970b != 0)
-        nibble_unpack_alt(0xb2b2, 0x9223, 0x14);
+        nibble_unpack(RA_craft_ncc_num2_head, RA_dial_session_string_buf, 0x14);
     else
-        nibble_unpack_alt(0xb2a8, 0x9223, 0x14);
-    call_tone_state_b_set_flag_alt(0x9223);
+        nibble_unpack(RA_craft_ncc_num1_head, RA_dial_session_string_buf, 0x14);
+    tone_dial_post_mode_clear(dial_session_string_buf);
 }
 
 void dial_cnt_thresh_flag_update(void)

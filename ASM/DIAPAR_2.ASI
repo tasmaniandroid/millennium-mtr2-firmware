@@ -1,4 +1,4 @@
-; DIAPAR_2.ASI: dialstr_push_node_flags @ 51:62d7 (277 B) -- hand-written routine: bank 51, logical 62d7-63eb, 277 B)
+; DIAPAR_2.ASI: dialstr_push_node_flags @ 51:52e9 (277 B) -- hand-written routine: bank 51, logical 62d7-63eb, 277 B)
 ; dialstr_push_node_flags  (bank 51, logical 62d7-63eb, 277 B)
 ; hand-asm transcribed by the build tools (ROM = decode source only); stack-ABI IX-frame code,
 ; args at (ix+4h).., locals at (ix-1h)..; label L_xxxx = row-frame address of the target.

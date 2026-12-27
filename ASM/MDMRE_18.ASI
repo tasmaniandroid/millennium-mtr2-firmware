@@ -1,4 +1,4 @@
-; MDMRE_18.ASI: modem_reg_read @ 03:645b (84 B) -- hand-written routine
+; MDMRE_18.ASI: modem_reg_read @ 03:597b (84 B) -- hand-written routine
 _MODEM_REG_READ::
 	sla	l
 	sla	l

@@ -10,16 +10,18 @@
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
+#include "APDU.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 
 #include "CALMSG.H"
 #include "CALPOST.H"
-#include "DLAHAND.H"
-#include "KIPC.H"
-#include "PERTXQ.H"
 #include "SWPTRK2.H"
 
 #include <STRING.H>
@@ -27,6 +29,8 @@
 #define M8(a) (*(uint8_t *)(a))
 
 /* ---- functions this module calls ---- */
+extern void periph_txq_put_char(uint8_t ch);
+extern void task_signal(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
 uint16_t luhn_check(uint8_t mode);
@@ -267,7 +271,7 @@ void swipe_session_run(void)
     }
 }
 
-/* swipe_begin (30:6fd3) -- hand assembly, ASM\SWPTRK2.ASI */
+/* swipe_begin (33:5701) -- hand assembly, ASM\SWPTRK2.ASI */
 #asm
 	.cseg
 	.include	"ASM\SWPTRK2.ASI"
@@ -277,11 +281,11 @@ void swipe_bufs_init(void)
 {
     uint8_t i;
     for (i = 0; i < 0x14; i++)
-        M8(0x955a + i) = 0xee;
+        M8(RA_card_swipe_field_buf + i) = 0xee;
     for (i = 0; i < 0x0a; i++)
-        M8(0x9578 + i) = 0xee;
+        M8(RA_card_digits + i) = 0xee;
     for (i = 0; i < 0x18; i++)
-        M8(0x9542 + i) = 0;
+        M8(RA_call_card_digits_out + i) = 0;
     cdr_pin_digits_rec.raw[0] = 0xee;
     cdr_pin_digits_rec.f.cdr_swipe_flag2_empty = 0xee;
 }
@@ -290,10 +294,8 @@ void swipe_session_state_reset(void)
 {
     memset(call_alt_digit_src, 0, 5);
     memset(pin_buf, 0, 4);
-    memset(swipe_sample_buf, 0, 0xff);
+    memset(swipe_sample_buf, 0, 0x200);
     line_sub = 0;
-    call_state_m_9431_clear = 0;
-    call_msg_digit_buf.call_hook_return_flag = 0;
     call_hold_pending_flag = 0;
     dial_pack_flags_9586 = 0;
     call_flags_9540 = 0;
@@ -308,32 +310,27 @@ void swipe_session_state_reset(void)
 
 void call_hold_request_by_state(void)
 {
-    if ((dial_pack_flags_9586 & 0x20) && call_msg_digit_buf.call_hook_return_flag == 0) {
+    if (((dial_pack_flags_9586 & 0x20) || (ram_u8_9459 & 0x10)) && !(call_hold_pending_flag & 2)) {
         switch (call_state) {
-        case 0: case 1: case 2: case 3:
+        case 0: case 1: case 2: case 3: case 4: case 5: case 6:
             call_state_next_code = call_state;
-            call_hold_pending_flag = 1;
+            call_hold_pending_flag |= 1;
             break;
-        case 4: case 5: case 6:
-            if (!(call_dial_flags_aab9 & 0x40) || !(dial_pack_flags_9586 & 0x08)) {
-                dla_handoff_try_idle_check(1);
-                task_clear_flags(TASK_CALL_UI_EVENTS, 1);
-            }
-            call_state_next_code = call_state;
-            call_hold_pending_flag = 1;
-            break;
-        case 7: case 8: case 9: case 10: case 11: case 12: case 22:
-            if (!(call_flags_a & 1)) {
+        case 7: case 8: case 9: case 11: case 12: case 22:
+            if (call_event_phase) {
+                swipe_rx_err_bits |= 0x20;
+            } else if (!(call_flags_a & 1)) {
                 call_state_post_disp();
                 call_state_next_code = call_state;
                 ui_screen_id = 4;
-                call_hold_pending_flag = 1;
+                call_hold_pending_flag |= 1;
             } else {
                 swipe_rx_err_bits |= 0x20;
             }
             break;
+        case 14: case 15: case 16: case 17: case 18: case 0x64:
         default:
-            call_hold_pending_flag = 0;
+            call_hold_pending_flag &= 0xfe;
             break;
         }
     }
@@ -348,24 +345,26 @@ void call_dial_followup_by_state(void)
                 case 0: case 1: case 2: case 3: case 4: case 5: case 6:
                     break;
                 case 7:
-                    if (!call_hold_pending_flag)
+                    if (!(call_hold_pending_flag & 1))
                         swipe_rx_err_bits |= 0x20;
                     break;
-                case 8: case 9: case 10: case 11: case 12: case 22:
+                case 8: case 9: case 11: case 12: case 22:
                     if (!(call_flags_a & 1)) {
                         if (((call_flags_a & 4) && dial_valid_flag_9476 != 3) || !(call_flags_a & 4)) {
-                            call_msg_display_state = 0;
+                            call_msg_digit_buf.call_msg_display_state = 0;
                             call_msg_entry_idx = 0;
                             periph_txq_put_char(0x2d);
                             call_msg_display_fsm();
                         } else {
-                            if (!call_hold_pending_flag)
+                            if (!(call_hold_pending_flag & 1))
                                 swipe_rx_err_bits |= 0x20;
                         }
                     } else {
-                        if (!call_hold_pending_flag)
+                        if (!(call_hold_pending_flag & 1))
                             swipe_rx_err_bits |= 0x20;
                     }
+                    break;
+                case 14: case 15: case 16: case 17: case 18: case 0x64:
                     break;
                 default:
                     break;

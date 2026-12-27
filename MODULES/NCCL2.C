@@ -1,16 +1,22 @@
 /* NCCL2.C -- NCC layer-2 task step, rx record dispatch, tx frame finalise, reset.
  * 5 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_ncc_l2_reset
+	.public	_ncc_l2_task_step_main
+#endasm
+
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
 struct ncc_rec_hdr;
 extern void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint16_t c, uint32_t d);
-extern void ncc_diag_inc();
+extern void ncc_diag_inc(void *counter);
 extern void line_event_notify(uint8_t);
-extern uint8_t ncc_tx_record_build();
-extern uint8_t ncc_link_event_alt(uint16_t ev, uint8_t code, uint8_t sub);
+extern uint8_t ncc_tx_record_build(void);
+extern uint8_t ncc_link_event(uint16_t ev, uint8_t code, uint8_t sub);
 
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -18,34 +24,31 @@ extern uint8_t ncc_link_event_alt(uint16_t ev, uint8_t code, uint8_t sub);
 #include "NCCRECS.H"
 #include "NCCFRAME.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "NCC.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "ERRCTR.H"
 #include "HWBOOT.H"
 #include "NCCL2.H"
-#include "NCCSESS.H"
-#include "PERTXQ.H"
 
 #include <STRING.H>
 
-/* prototypes from KIPC.H, LINEND.H, SIONCC1.H, which this module does not include (it declares one of
+/* prototypes from KIPC.H, LINEND.H, NCCSESS.H, SIONCC1.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void asci1_tx_int_enable(void);
+extern uint8_t crc16_table_calc(uint16_t len, const uint8_t *data, uint8_t *out2);   /* hand asm, ASM/SIONCC_8.ASI */
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_clear_flags_lo4_all(uint16_t task);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_evt_clear_locked(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flag40(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 
 /* ---- functions this module calls ---- */
 
-extern void asci1_set_rate_cfg_alt2(uint16_t a);
-extern void asci1_set_rate_cfg(uint8_t);
-extern uint8_t crc16_table_calc(uint16_t len, const uint8_t *data, uint8_t *out2);
-extern void task_clear_flags_lo4_all(uint8_t);
+extern void asci1_set_rate_cfg(uint16_t a);
 extern void task_set_flags_cur();
 
 /* ---- functions defined in this module ---- */
@@ -66,10 +69,10 @@ uint16_t ncc_l2_task_step_main(void)
         ncc_conn_seen = 1;
         line_event_notify(7);
     }
-    if (event_grp0.b.ctl_events & 0x20) { ncc_link_event_alt(0x80, 0, 0); return 0; }
-    if (event_grp0.b.ctl_events & 0x10) { ncc_link_event_alt(0x100, 0, 0); return 0; }
+    if (event_grp0.b.ctl_events & 0x20) { ncc_link_event(0x80, 0, 0); return 0; }
+    if (event_grp0.b.ctl_events & 0x10) { ncc_link_event(0x100, 0, 0); return 0; }
     if (ncc_l2_flags.b.ncc_l2_status & 0x40) {
-        if (ncc_l2_flags.b.lo & 4) { ncc_link_event_alt(1, 0, 0); return 0; }
+        if (ncc_l2_flags.b.lo & 4) { ncc_link_event(1, 0, 0); return 0; }
         return 0;
     }
     if (ncc_l2_flags.b.lo & 0x20) {
@@ -86,7 +89,7 @@ uint16_t ncc_l2_task_step_main(void)
         }
     }
     if (ncc_l2_flags.b.lo & 1) {
-        if (ncc_l2_flags.b.lo & 8) { ncc_link_event_alt(0x8000, 0, 0); return 0; }
+        if (ncc_l2_flags.b.lo & 8) { ncc_link_event(0x8000, 0, 0); return 0; }
         ncc_l2_flags.b.lo &= 0xee;
     }
     if (ncc_l2_flags.b.lo & 8)
@@ -108,7 +111,7 @@ uint16_t ncc_l2_task_step_main(void)
                 ncc_l2_flags.b.ncc_l2_status |= 2;
                 ncc_rx_error_code = 8;
             } else if (++ncc_rx_retry_count > 3) {
-                r = ncc_link_event_alt(0x20, 0, ncc_rx_retry_count);
+                r = ncc_link_event(0x20, 0, ncc_rx_retry_count);
                 if (r == 0x10) return 0;
                 if (r == 4) ncc_l2_flags.b.ncc_l2_status |= 4;
                 else        ncc_l2_flags.b.ncc_l2_status |= 1;
@@ -133,12 +136,12 @@ uint16_t ncc_l2_task_step_main(void)
             task_clear_flags(TASK_NCC_L2, 2);
             ncc_l2_flags.b.lo &= 0xfd;
         }
-        if (ncc_rx_ack_flags & 0x20) { ncc_link_event_alt(0x10, 0, 0); return 0; }
+        if (ncc_rx_ack_flags & 0x20) { ncc_link_event(0x10, 0, 0); return 0; }
     }
     if (ncc_l2_flags.b.lo & 0x43) {
         ncc_l2_flags.b.lo &= 0xac;
         if (++line_event_notify_enable >= 3) {
-            r = ncc_link_event_alt(0x200, 0, line_event_notify_enable);
+            r = ncc_link_event(0x200, 0, line_event_notify_enable);
             if (r == 0x10) return 0;
             if (r == 4) ncc_l2_flags.b.ncc_l2_status |= 4;
         }
@@ -153,7 +156,7 @@ uint16_t ncc_l2_task_step_main(void)
         if (ncc_l2_flags.b.ncc_l2_status & 2) {
             ncc_ctl_frame_buf.ncc_tx_flags = ncc_rx_seq_cur | 0x10;
             if (!((uint16_t)ncc_l2_flags.b.ncc_l2_status & 0x80)) {
-                r = ncc_link_event_alt(2, ncc_rx_error_code, ++ncc_nack_count);
+                r = ncc_link_event(2, ncc_rx_error_code, ++ncc_nack_count);
                 if (r == 0x10) return 0;
                 if (r == 4) ncc_l2_flags.b.ncc_l2_status |= 4;
             }
@@ -221,7 +224,7 @@ void ncc_l2_rx_dispatch_recs(void)
             if (ncc_rx_record_len == 0) {
                 if (*ncc_rx_data_ptr > 0x9b ||
                     (ncc_rx_record_desc_ptr = tbl_entry_find_by_key(*ncc_rx_data_ptr)) == 0) {
-                    ncc_link_event_alt(2, 9, 0);
+                    ncc_link_event(2, 9, 0);
                     ncc_l2_flags.b.ncc_l2_status = (uint16_t)ncc_l2_flags.b.ncc_l2_status | 0x84;
                     if (!(ncc_l2_flags.b.lo & 0x10))
                         task_set_flag40(TASK_NCC_L2);
@@ -235,7 +238,7 @@ void ncc_l2_rx_dispatch_recs(void)
                 n = ncc_rx_record_len;
             ncc_rx_record_len -= n;
             if (ncc_rx_record_len != 0 && !(ncc_rx_record_desc_ptr[1] & 0x40)) {
-                ncc_link_event_alt(2, 0x0a, 0);
+                ncc_link_event(2, 0x0a, 0);
                 ncc_l2_flags.b.ncc_l2_status = (uint16_t)ncc_l2_flags.b.ncc_l2_status | 0x84;
                 if (!(ncc_l2_flags.b.lo & 0x10))
                     task_set_flag40(TASK_NCC_L2);
@@ -299,7 +302,7 @@ void ncc_conn_update(void)
     }
     ncc_conn_cfg_copy = ncc_cfg_param;
     asci1_b03_tx_param = ncc_cfg_asci1_tx_param;
-    asci1_set_rate_cfg_alt2(1);
+    asci1_set_rate_cfg(1);
     dla_handoff_pending_b.b.lo = 1;
 }
 

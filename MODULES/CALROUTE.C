@@ -10,6 +10,9 @@
 #include "APDUFN.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALCLTBL.H"
 #include "CALDIAL.H"
 #include "CALDIGCP.H"
@@ -19,18 +22,16 @@
 #include "DIANUM.H"
 #include "DIAPARSE.H"
 
-#include <STRING.H>   /* memcpy, memset_alt: library calls */
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
-extern void *memset_alt(void *d, uint8_t v, uint16_t n);
-extern void packed_digits_append_bcd(void *dst, const void *src, uint16_t n);
-extern uint8_t route_select_by_rate_mode_alt(uint8_t t);
+extern void packed_digits_append_bcd(uint8_t *d, uint8_t *s, uint16_t n);
 
 /* ---- functions defined in this module ---- */
 void call_route_translate(void);
 void call_route_translate_tail(void);
 uint8_t call_route_select_byte(uint8_t k, uint8_t a, uint8_t b, uint8_t c);
-void route_select_by_rate_mode(uint8_t v);
+uint8_t route_select_by_rate_mode(uint8_t v);
 uint8_t call_route_select_index(uint8_t k);
 void call_build_dial_string(void);
 void call_route_finalize(void);
@@ -56,7 +57,7 @@ void call_route_translate(void)
             call_build_dial_string();
         }
     }
-    memset_alt(cdr_field_946e, 0xee, 2);
+    memset(cdr_field_946e, 0xee, 2);
     if (dial_class_entry_buf[0] == 1 && dial_class_entry_buf[1] == 0x0a) {
         if (dial_class_entry_buf[2] == 1)
             memcpy(buf, &dial_class_entry_buf[3], 4);
@@ -72,11 +73,22 @@ void call_route_translate_tail(void)
 {
     if ((call_class_a.type & 0x0f) == 7 && dial_class_entry_buf[0] == 0x0a && dial_class_entry_buf[1] == 0x0a)
         call_mode_sel_code = rate_triple_0.raw[0];
-    else if ((call_flags_a & 8) && (call_flags_9466 & 4))
+    else if ((call_class_a.type & 0x0f) == 7 && (call_flags_a & 8))
         call_mode_sel_code = call_route_copy_digits();
+    else if (call_flags_a & 4) {
+        if (call_flags_a & 8)
+            call_mode_sel_code = call_route_copy_digits();
+        else if (line_records.rows[ui_call_screen_tab_index][0] & 0x80)
+            call_mode_sel_code = 0xff;
+        else
+            call_mode_sel_code = 0;
+    } else if ((call_class_a.type & 0x0f) == 3)
+        call_mode_sel_code = rate_triple_2[1];
     else
         call_mode_sel_code = 0;
     carrier_code_nibbles.w = call_class_table_lookup(call_mode_sel_code);
+    if (call_mode_sel_code != 0xff && call_mode_sel_code != 0)
+        call_build_dial_string();
 }
 
 uint8_t call_route_select_byte(uint8_t k, uint8_t a, uint8_t b, uint8_t c)
@@ -96,7 +108,7 @@ uint8_t call_route_select_byte(uint8_t k, uint8_t a, uint8_t b, uint8_t c)
 
 /* route_select_by_rate_mode: a route routine between call routines -- the ROM places it here (link order kept) */
 
-void route_select_by_rate_mode(uint8_t v)
+uint8_t route_select_by_rate_mode(uint8_t v)
 {
     uint8_t v1;
     uint8_t v2;
@@ -120,7 +132,7 @@ void route_select_by_rate_mode(uint8_t v)
         v2 = rate_triple_2[1];
         v3 = rate_triple_2[2];
     }
-    call_route_select_byte(v, v1, v2, v3);
+    return call_route_select_byte(v, v1, v2, v3);
 }
 
 uint8_t call_route_select_index(uint8_t k)
@@ -137,7 +149,7 @@ uint8_t call_route_select_index(uint8_t k)
                 (call_route_index_sel != 0xff && call_alloc_route_code_gate())))
         r = call_route_index_sel;
     else
-        r = route_select_by_rate_mode_alt(k);
+        r = route_select_by_rate_mode(k);
     return r;
 }
 
@@ -150,7 +162,7 @@ void call_build_dial_string(void)
     dst = buf;
     src = dial_class_entry_buf;
     carrier_code_nibbles.w = call_class_table_lookup(call_mode_sel_code);
-    memset_alt(buf, 0, 0x34);
+    memset(buf, 0, 0x34);
     if (call_mode_sel_code != 0xff) {
         if (call_mode_sel_code) {
             if (call_dial_marker_build(dst) == 0)
@@ -204,7 +216,7 @@ void call_route_rebuild_string(uint8_t sel)
 
     if (sel == 0xff)
         return;
-    memset_alt(buf, 0, 0x34);
+    memset(buf, 0, 0x34);
     if (call_dial_record_type_flag == 1)
         idx = 7;
     else

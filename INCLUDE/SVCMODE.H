@@ -7,8 +7,6 @@
 #include "TYPES.H"
 #include "BUFPOOL.H"
 
-void all_clear_event_post(void);
-void all_clear_pending_clear(void);
 void eeprom_wr_done_stat_refresh(void);
 void service_msg_display(uint16_t a);
 void service_msg_language_cycle(void);

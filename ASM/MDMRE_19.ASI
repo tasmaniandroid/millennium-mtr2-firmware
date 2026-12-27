@@ -1,4 +1,4 @@
-; MDMRE_19.ASI: b03_gap_64af @ 03:64af (16 B) -- hand-written routine
+; MDMRE_19.ASI: b03_gap_64af @ 03:59cf (16 B) -- hand-written routine
 _B03_GAP_64AF::
 	push	ix
 	ld	ix,0h

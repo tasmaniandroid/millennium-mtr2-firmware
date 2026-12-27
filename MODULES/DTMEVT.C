@@ -6,23 +6,20 @@
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BUFRING.H"
+#include "DTMEVT.H"
+#include "ERRCTR.H"
+#include "KIPC.H"
 #include "KTIME.H"
-#include "PERTXQ.H"
-/* prototypes from DTMEVT.H, KIPC.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void task_clear_flags_lo4_all(uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
 /* ---- functions this module calls ---- */
 extern void __ei_keep(void);
-extern void task_evt_clear_locked(uint16_t a);
 
 /* ---- functions defined in this module ---- */
 void dtmf_event_flags_update(uint8_t arg);

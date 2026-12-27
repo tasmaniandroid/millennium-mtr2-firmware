@@ -1,5 +1,5 @@
 /* PRVTAB.C -- Provisioning table load/audit/verify and VFD bring-up step.
- * 7 C function(s).
+ * 8 C function(s).
  */
 #include "TYPES.H"
 
@@ -10,23 +10,23 @@ struct ncc_queue_desc;
 struct opc_rec;
 struct ring;
 extern uint8_t coin_enable_table_send_next();
-extern void periph_rx_frame_handle();
+extern void  periph_rx_frame_handle();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void stats_alarm_leds_update(void);
 extern void stats_record_clear_and_seal(void);
 extern void ncc_queue_rebuild_pointers(struct ncc_queue_desc *q);
 extern void ring_reset_desc_state(struct ring *r);
 extern void  stats_report_block_rebuild();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void ncc_queue_reset(struct NccQueue *q);
-extern uint16_t cdr_summary_slot_crc_alt(uint8_t i);
+extern uint16_t cdr_summary_slot_crc(uint8_t i);
 extern uint16_t opcode_buf_read_dispatch();
 extern uint16_t opcode_len_by_class();
 extern void opcode_buf_load_dispatch(struct opc_rec *p);
 extern uint8_t opcode_data_ptr_by_class();
 extern void opcode_flag_byte_set();
-extern uint8_t ring_flush_all_entries(struct ring *r, uint8_t type);
+extern uint8_t ring_audit_slot_range(struct ring *r, uint8_t type, int16_t start, int16_t count);
 extern void ring_rec_addr_calc_copy(struct ring *r);
 extern uint8_t ring_header_init();
-extern void ret_stub_b12_6a09();
+extern void ui_noop_stub();
 extern void cmd_table_scan_from_start();
 
 #include "TCB.H"
@@ -42,9 +42,7 @@ extern void cmd_table_scan_from_start();
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
-#include "NCC.H"
 #include "CARD.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
@@ -52,6 +50,7 @@ extern void cmd_table_scan_from_start();
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BUFRING.H"
 #include "CMDTAB.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
 #include "HWBOOT.H"
 #include "KIPC.H"
@@ -60,11 +59,9 @@ extern void cmd_table_scan_from_start();
 #include "KUTIL.H"
 #include "OPCBUF.H"
 #include "PERLINK.H"
-#include "PERTXQ.H"
 #include "PRVTAB.H"
 #include "RNGREC.H"
-#include "SIONCC1.H"
-#include "UITASK.H"
+#include "UISTATE.H"
 #include "VFDDRV.H"
 
 #include <STRING.H>
@@ -75,7 +72,10 @@ struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
 /* ---- functions this module calls ---- */
 
+extern uint8_t crc16_table_calc(uint16_t len, uint8_t *data, uint16_t *crc);
+
 /* ---- functions defined in this module ---- */
+void ring_audit_chunk_advance(uint8_t ring, uint16_t n);
 int16_t ram_table_audit_step(void);
 void ncc_slot_table_reinit_mismatch(uint8_t mode);
 uint8_t verify_sum8_record(struct sum8_rec *rec, uint16_t len);
@@ -83,6 +83,15 @@ uint8_t provision_table_load(struct ptab *rec, uint8_t mode);
 void provision_tables_load_all(void);
 void error_report_gated(uint16_t code);
 void vfd_bringup_step(uint8_t arg);
+
+void ring_audit_chunk_advance(uint8_t ring, uint16_t n)
+{
+    ring_audit_chunk_pos += n;
+    if (ring_audit_chunk_pos >= ((struct ring *)(cdr_list_ring.raw + (uint16_t)ring * 0x18))->capacity.s)
+        ring_audit_chunk_pos = 0;
+    else
+        craft_error_count_clear--;
+}
 
 int16_t ram_table_audit_step(void)
 {
@@ -139,6 +148,7 @@ int16_t ram_table_audit_step(void)
     }
     switch (craft_error_count_clear) {
     case 0:
+        ring_audit_chunk_pos = 0;
         ncc_rec_tab_a_cursor = 0;
         ncc_rec_tab_b_cursor = 0;
         if (X)
@@ -148,7 +158,7 @@ int16_t ram_table_audit_step(void)
             break;
         q = (uint8_t *)(cdr_list_ring.raw + (uint16_t)craft_error_count_clear * 0x18);
         if (q == cdr_list_ring.raw || q == ring_rec_pending_class38 || q == ring_rec_pending_class25 ||
-            q == ring_big_buf || q == ring_rec_index_image)
+            q == (uint8_t *)&ring_big_buf.ring_desc_last || q == ring_rec_index_image)
             ring_reset_desc_state(q);
         else
             ncc_queue_rebuild_pointers(q);
@@ -175,10 +185,11 @@ int16_t ram_table_audit_step(void)
         }
         break;
     case 8:
-        if (ring_flush_all_entries(cdr_list_ring.raw, 1) == 1)
+        if (ring_audit_slot_range((struct ring *)cdr_list_ring.raw, 1, ring_audit_chunk_pos, 0x0a) == 1)
             X = 1;
         else
             X = 0;
+        ring_audit_chunk_advance(0, 0x0a);
         break;
     case 11:
     case 12:
@@ -196,7 +207,7 @@ int16_t ram_table_audit_step(void)
                 b2 = 1;
                 if (ring_flags.b.lo & 0x20) {
                     b1 = 1;
-                    error_report_gated(((uint16_t *)0x193e)[(uint8_t)(craft_error_count_clear - 7)]);
+                    error_report_gated(audit_ring_err_codes[(uint8_t)(craft_error_count_clear - 7)]);
                 }
             } else {
                 if (!(ring_flags.b.lo & 0x20))
@@ -223,28 +234,27 @@ int16_t ram_table_audit_step(void)
             break;
         return X;
     case 9:
-        if (ring_flush_all_entries(ring_rec_pending_class38, 1) == 1)
+        if (ring_audit_slot_range((struct ring *)ring_rec_pending_class38, 1, ring_audit_chunk_pos, 2) == 1)
             X = 1;
         else
             X = 0;
+        ring_audit_chunk_advance(1, 2);
         break;
     case 10:
-        if (ring_flush_all_entries(ring_rec_pending_class25, 2) == 1)
+        if (ring_audit_slot_range((struct ring *)ring_rec_pending_class25, 2, ring_audit_chunk_pos, 2) == 1)
             X = 1;
         else
             X = 0;
+        ring_audit_chunk_advance(2, 2);
         break;
     case 13:
-        if (ring_flush_all_entries(ring_rec_index_image, 5) == 1)
+        if (ring_audit_slot_range((struct ring *)ring_rec_index_image, 5, ring_audit_chunk_pos, 2) == 1)
             X = 1;
         else
             X = 0;
+        ring_audit_chunk_advance(5, 2);
         break;
     case 14:
-        if (ring_flush_all_entries(ring_big_buf, 7) == 1)
-            X = 1;
-        else
-            X = 0;
         break;
     case 15:
     case 16:
@@ -279,7 +289,7 @@ int16_t ram_table_audit_step(void)
         }
         break;
     case 18:
-        if (!(ring_flags.b.lo & 0x20) && !(ui_cardslot_flags.b.ncc_call_req_flags & 0x10))
+        if (!(ring_flags.b.lo & 0x20) && !(ui_cardslot_flags.w & 0x1000))
             break;
         s = (uint8_t *)((uint16_t)(ncc_rec_tab_a_cursor++) * 10 + NCC_REC_TAB_A_BYTES);
         if (s == (const uint8_t *)ncc_rec_tab_a_end_w) {
@@ -306,7 +316,7 @@ int16_t ram_table_audit_step(void)
     case 19:
         if (ncc_status_flags_b4d9 & 0x10) {
             if (cdr_list_ring.f.stored.s < cdr_list_ring.f.capacity.s) {   /* keep-cast: signed int16 compare; naming to uint16 ring_index_9aaa/wr flips signedness + mixes with the 1309 use -> drops bank_06 */
-                event_flag_clear(0x94, 0);
+                event_flag_clear(0x294, 0);
                 break;
             }
         }
@@ -314,12 +324,16 @@ int16_t ram_table_audit_step(void)
             break;
         if (cdr_list_ring.f.stored.u != cdr_list_ring.f.capacity.u)   /* keep-cast: ring_index_9aaa/wr, paired with the signed compare above */
             break;
-        error_report(0x94);
+        error_report(0x294);
         break;
     case 20:
         if (!verify_sum8_record((struct sum8_rec *)(uint8_t *)&provision_table_checksum, 0x3b))
             break;
         stats_report_block_rebuild((stats_block_dirty_flags & 2) ? (void *)&stats_block_tail_7b[3] : (void *)0);
+        break;
+    case 22:
+        if (verify_sum8_record((struct sum8_rec *)rec_b2d8_hdr.p, 0x3a))
+            error_report(0x1c3e);
         break;
     case 21:
         if (verify_sum8_record((struct sum8_rec *)stats_record_block.raw, 0x47))
@@ -335,10 +349,6 @@ int16_t ram_table_audit_step(void)
             ring_flags.b.craft_error_flags &= 0xef;
         }
         return 0;
-    case 22:
-        if (verify_sum8_record((struct sum8_rec *)rec_b2d8_hdr.p, 0x3a))
-            error_report(0x1c3e);
-        break;
     case 23:
         if (verify_sum8_record((struct sum8_rec *)call_stats_record_ptr.p, 0x51))
             call_stats_record_ptr.w = 0;
@@ -354,7 +364,8 @@ int16_t ram_table_audit_step(void)
     case 25:
         if (ui_cardslot_flags.b.lo & 1)
             boot_nvram_restore_q_init(0);
-        if ((term_fault_word_b.b.lo & 3) || (ncc_status_flags_b4d9 & 4)) {
+        if ((term_fault_word_b.b.lo & 3) || (ncc_status_flags_b4d9 & 4) ||
+            (term_fault_word_a.b.lo & 0x11) || (term_fault_word_a.b.craft_oos_flags & 1)) {
             if (!(ncc_call_req_pend & 0x1000) && !(ncc_dla_state_flags.b.lo & 0x10)) {
                 task_signal(TASK_DLA, 0x1000);
                 craft_status_flags_9845 |= 4;
@@ -364,7 +375,7 @@ int16_t ram_table_audit_step(void)
         break;
     case 26:
         ncc_slot_table_reinit_mismatch(1);
-        ret_stub_b12_6a09();
+        ui_noop_stub();
         break;
     case 27:
         cmd_table_scan_from_start();
@@ -381,7 +392,7 @@ void ncc_slot_table_reinit_mismatch(uint8_t mode)
 {
     uint8_t i;
     for (i = 0; i < 0x18; i++) {
-        if (cdr_summary_slot_crc_alt(i) != *(uint16_t *)(0x9920 + (uint16_t)i * 16)) {
+        if (cdr_summary_slot_crc(i) != *(uint16_t *)(RA_ncc_slot_table + (uint16_t)i * 16)) {
             memset((void *)(ncc_slot_table + (uint16_t)i * 16), 0, 16);
             if (mode == 1)
                 error_report(0x8213);
@@ -454,8 +465,10 @@ uint8_t provision_table_load(struct ptab *rec, uint8_t mode)
         }
         provision_param_9879 = ledger_aaca.b.lo;
         tone_param_9878 = ledger_aaca.b.hi;
-    case 0x37:
     case 0x5c:
+        periph_rx_frame_handle(1);
+        break;
+    case 0x37:
         periph_rx_frame_handle(1);
         break;
     case 0x1f:
@@ -465,13 +478,13 @@ uint8_t provision_table_load(struct ptab *rec, uint8_t mode)
             memcpy(dial_prefix_c_packed, config_image.prov_dial_prefix_c, 6);
         }
         break;
-    case 0x21:
-        if (mode)
-            ncc_speed_flag = config_image.prov_ncc_speed_flag;
-        break;
     case 0x54:
         if (mode)
             memcpy(msg_record_bytes_a0c6, config_image.prov_msg_record_bytes, 5);
+        break;
+    case 0x21:
+        if (mode)
+            ncc_speed_flag = config_image.prov_ncc_speed_flag;
         break;
     case 0x22:
         route_entry_pool.f.provision_cleared_a82f = 0;

@@ -1,4 +1,4 @@
-; DMASTO_2.ASI: dma1_stop_post @ 03:6944 (22 B) -- hand-written routine
+; DMASTO_2.ASI: dma1_stop_post @ 03:5e64 (22 B) -- hand-written routine
 	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _DMA1_STOP_POST::
 	call	_isr_enter_save_regs

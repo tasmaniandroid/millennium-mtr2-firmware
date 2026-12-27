@@ -2,13 +2,6 @@
  * 4 C function(s).
  */
 #include "TYPES.H"
-
-/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void  ring_reset_desc_state();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void index_image_rebuild_seal(void);
-extern uint16_t  ring_poll_pending_flush();   /* K&R: this module's ROM code passes default-promoted arguments */
-
 #include "BUFPOOL.H"
 #include "NCCRING.H"
 #include "CARDSLOT.H"
@@ -17,17 +10,26 @@ extern uint16_t  ring_poll_pending_flush();   /* K&R: this module's ROM code pas
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
+#include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "CDRSUM.H"
-#include "CFGPOLL.H"
-#include "KUTIL.H"
 
-#include <STRING.H>   /* memcpy, memset: library calls */
+#include "CDRSUM.H"
+
+#include <STRING.H>
+
+/* prototypes from CFGPOLL.H, KUTIL.H, RNGREC.H, TMRSLOT.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern void index_image_rebuild_seal(void);
 
 /* ---- functions this module calls ---- */
+extern uint16_t  ring_poll_pending_flush();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  ring_reset_desc_state();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint8_t sum8_buf(uint8_t *p, uint16_t n);
+extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e, uint32_t *f);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint8_t cdr_list_pending_poll(void);
@@ -71,7 +73,7 @@ void config_blk_b340_init_cksum(void)
     call_stats_record_buf.raw[1] = 0x38;
     memcpy((call_stats_record_buf.raw + 2), rtc_date_time_bytes.raw, 6);
     call_stats_record_buf.raw[0] = sum8_buf((call_stats_record_buf.raw + 1), 0x51);
-    call_stats_record_ptr.w = 0xb33f;
+    call_stats_record_ptr.w = RA_call_stats_record_buf;
     index_image_valid = 0;
     index_image_rebuild_seal();
     ui_cardslot_flags.b.lo &= 0xfd;
@@ -84,6 +86,6 @@ void config_blk_b2dc_init_cksum(void)
     startup_rec_b2db_buf[1] = 0x25;
     memcpy(&startup_rec_b2db_buf[2], rtc_date_time_bytes.raw, 6);
     startup_rec_b2db_buf[0] = sum8_buf(&startup_rec_b2db_buf[1], 0x63);
-    rec_b2d2_hdr.w = 0xb2db;
+    rec_b2d2_hdr.w = RA_startup_rec_b2db_buf;
     ui_cardslot_flags.b.lo &= 0xfb;
 }

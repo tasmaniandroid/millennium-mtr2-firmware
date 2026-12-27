@@ -1,0 +1,10 @@
+; SIOISR_8.ASI: uart1_install_active_handlers @ 00:6f50 (17 B) -- hand-written routine
+_UART1_INSTALL_ACTIVE_HANDLERS::
+	di
+	ld	hl,_ASCI1_TX_ACTIVE_HANDLER
+	ld	(_asci1_tx_vec_c054),hl
+	ld	hl,_ASCI1_RX_ACTIVE_HANDLER
+	ld	(_asci1_rx_vec_c052),hl
+	call	_crit_exit_keep_ix
+	ret
+	.extern	_crit_exit_keep_ix

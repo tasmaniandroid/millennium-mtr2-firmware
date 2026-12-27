@@ -19,18 +19,16 @@ void p40_clear_bit3(void);
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "AUXDEV.H"
+#include "AUXSTAGE.H"
 #include "CALCLTBL.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
 #include "KIPC.H"
 #include "KSCHED.H"
 #include "NCCSESS.H"
-#include "PERTXQ.H"
 #include "TMRSLOT.H"
 
-#include <STRING.H>   /* memcpy: library calls */
+#include <STRING.H>
 
 #undef diag_inc_thunk
 
@@ -125,7 +123,7 @@ void periph_task14_clear_notify(void)
     } else if ((ui_msg_flags & 1) && ui_msg_state != 1) {
         p40_clear_bit3();
         if (ui_msg_flags & 4) {
-            msg_table_select_and_expand(0xa0);
+            msg_table_select_and_expand(0xfa);
             task_set_flags(TASK_PERIPH_UI, 1, 10);
             ui_msg_state = 1;
         } else {
@@ -175,7 +173,7 @@ int periph_ui_event_handler_task14(uint16_t unused)
         break;
     case 2:
         if (event_grp0.b.ctl_events & 1) {
-            msg_table_select_and_expand(0xa2);
+            msg_table_select_and_expand(0xfc);
             speech_phrase_strobe();
         }
         if (event_grp23.w & 0x800) {
@@ -203,7 +201,7 @@ int periph_ui_event_handler_task14(uint16_t unused)
         if (event_grp23.w & 0x800) {
             evt_bcast_pending_set(8);
             if (ui_msg_flags & 4) {
-                msg_table_select_and_expand(0xa0);
+                msg_table_select_and_expand(0xfa);
                 task_set_flags(TASK_PERIPH_UI, 1, 10);
                 ui_msg_state = 1;
             } else {

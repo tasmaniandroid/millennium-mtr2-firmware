@@ -1,12 +1,12 @@
-; TRCRIN_2.ASI: card_route_check_pair_state @ 3f:5a26 (412 B) -- hand-written routine: bank 3f, logical 5a26-5bc1, 412 B)
+; TRCRIN_2.ASI: card_route_check_pair_state @ 3f:64f1 (412 B) -- hand-written routine: bank 3f, logical 5a26-5bc1, 412 B)
+	.extern	_trace_ring_far_recs
 ; card_route_check_pair_state  (bank 3f, logical 5a26-5bc1, 412 B)
 ; hand-asm transcribed by the build tools (ROM = decode source only); stack-ABI IX-frame code,
 ; args at (ix+4h).., locals at (ix-1h)..; label L_xxxx = row-frame address of the target.
 	.extern	__ladd
-	.extern	_event_log_post_alt
+	.extern	_event_log_post
 	.extern	_trace_idx
 	.extern	_trace_mark
-	.extern	_card_slot_a
 ; (entry label _card_route_check_pair_state:: and the final ret come from the C wrapper)
 	push	ix
 	ld	ix,0h
@@ -21,7 +21,7 @@
 	ld	de,_route_pair
 	add	hl,de
 	ld	a,(hl)
-	cp	0fh
+	cp	10h
 	jr	nz,L_5ab2
 	ld	l,(ix+4h)
 	ld	h,(ix+5h)
@@ -34,17 +34,17 @@
 	add	hl,de
 	inc	hl
 	ld	a,(hl)
-	cp	0fh
+	cp	10h
 	jr	nz,L_5ab2
 	ld	a,(_route_cur)
-	cp	0fh
+	cp	10h
 	jr	nz,L_5a92
 	ld	hl,(_trace_idx)
 	add	hl,hl
 	add	hl,hl
 	add	hl,hl
 	add	hl,hl
-	ld	de,_card_slot_a+569
+	ld	de,_trace_ring_far_recs
 	add	hl,de
 	ex	de,hl
 	ld	bc,0h
@@ -71,7 +71,7 @@ L_5a92:
 	push	hl
 	ld	hl,1h
 	push	hl
-	call	_event_log_post_alt
+	call	_event_log_post
 	pop	hl
 	pop	hl
 	pop	hl
@@ -126,7 +126,7 @@ L_5ab2:
 	push	hl
 	ld	hl,1h
 	push	hl
-	call	_event_log_post_alt
+	call	_event_log_post
 	pop	hl
 	pop	hl
 	pop	hl
@@ -143,7 +143,7 @@ L_5b14:
 	push	hl
 	ld	hl,1h
 	push	hl
-	call	_event_log_post_alt
+	call	_event_log_post
 	pop	hl
 	pop	hl
 	pop	hl
@@ -160,7 +160,7 @@ L_5b34:
 	ld	de,_route_pair
 	add	hl,de
 	ld	a,(hl)
-	cp	0fh
+	cp	10h
 	jr	nz,L_5b62
 	ld	l,(ix+4h)
 	ld	h,(ix+5h)
@@ -172,7 +172,7 @@ L_5b34:
 	add	hl,de
 	inc	hl
 	ld	a,(hl)
-	cp	0fh
+	cp	10h
 	jr	nz,L_5b62
 	ld	hl,0ff04h
 	jr	L_5bbf
@@ -205,7 +205,7 @@ L_5b83:
 	push	hl
 	ld	hl,1h
 	push	hl
-	call	_event_log_post_alt
+	call	_event_log_post
 	pop	hl
 	pop	hl
 	pop	hl
@@ -222,7 +222,7 @@ L_5ba2:
 	push	hl
 	ld	hl,1h
 	push	hl
-	call	_event_log_post_alt
+	call	_event_log_post
 	pop	hl
 	pop	hl
 	pop	hl

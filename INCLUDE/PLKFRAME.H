@@ -5,7 +5,7 @@
 #define PLKFRAME_H
 
 #include "TYPES.H"
-#include "HW.H"
+#include "CALL.H"
 
 uint8_t pchan_b_sess_event_disp(b4e_evt2_t *evt);
 

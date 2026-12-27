@@ -7,8 +7,8 @@
 #include "TYPES.H"
 #include "NCC.H"
 
-uint16_t dla_handoff_try_complete(uint8_t code);
 uint16_t dla_handoff_try_idle_check(uint8_t mode);
+uint16_t dla_handoff_try_complete(uint8_t code);
 uint8_t ncc_pending_mask(uint8_t mask);
 uint8_t ncc_tx_select(void);
 void line_call_state_update(uint16_t arg, uint8_t arg2);

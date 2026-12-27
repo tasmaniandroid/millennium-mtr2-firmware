@@ -1,4 +1,4 @@
-; PCHOPTHK.ASI: pchan_mgr_rd_chain_cmd_hdlr @ 42:7652 (694 B) -- hand-written routine: _PCHAN_MGR_RD_CHAIN_CMD_HDLR -- bank 42 logical 7652-7907 (694 B)
+; PCHOPTHK.ASI: pchan_mgr_rd_chain_cmd_hdlr @ 42:7658 (694 B) -- hand-written routine: _PCHAN_MGR_RD_CHAIN_CMD_HDLR -- bank 42 logical 7652-7907 (694 B)
 ;==============================================================================
 ; _PCHAN_MGR_RD_CHAIN_CMD_HDLR -- bank 42 logical 7652-7907 (694 B)
 ; Not data: ONE SC180-compiled C function (frame setup `ld hl,-0Fh / call __fent`), the b42 command
@@ -9,7 +9,6 @@
 	.extern	__fent
 	.extern	_bufchain_read_farmem
 	.extern	_event_log_post
-	.extern	_desc_pool_release
 _PCHAN_MGR_RD_CHAIN_CMD_HDLR::
 
 ;----------------------------------------------------------------------

@@ -1,7 +1,13 @@
 /* CALTONE.C -- Call tone-state select, flag bit test, dial buffer assemble and dial marker build; call dial record flags assemble. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * 9 C function(s).
+ * 11 C function(s).
  */
 #include "TYPES.H"
+
+/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
+   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
+extern void ctrl_code_translate_copy(uint8_t *d, uint8_t *s, uint16_t n);
+void call_slot_busy_check(void);
+extern void call_record_build();
 
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
@@ -12,28 +18,40 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "DIGPACK.H"
-#include "CALREC.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "AUXSTAGE.H"
+#include "CALCLTBL.H"
+#include "CALPHNRM.H"
+#include "CALSTATE.H"
 #include "CALTONE.H"
 #include "DIAVALID.H"
+#include "KIPC.H"
 #include "KSCHED.H"
 #include "MSGQ.H"
+#include "PERTXQ.H"
+
+#include <STRING.H>
+
+/* prototypes from DIGPACK.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint8_t nibble_unpack(const uint8_t *src, uint8_t *dst, uint8_t n);
 
 /* ---- functions this module calls ---- */
-
-extern void *memset_alt(void *d, uint8_t v, uint16_t n);
-extern void periph_txq_put_char(uint8_t code);
 
 /* ---- functions defined in this module ---- */
 void call_tone_state_select(void);
 void call_dial_buffer_assemble(void);
 uint8_t call_flag_bit_test(void);
 uint8_t call_dial_marker_build(uint8_t *p);
+uint8_t route_list_find_type(uint8_t *digits, uint8_t hi, uint8_t lo, uint8_t *pos, uint8_t *idx);
 void call_dial_rec_flags_build(void);
 void event_need_more(void);
 uint8_t call_line_rec_plain_test(uint8_t v);
 void call_slot_start_or_busy_context(uint8_t slot);
 void call_line_slot_select_start(uint16_t flags, uint8_t slot);
+void call_state_key_noop(uint16_t key);
 
 void call_tone_state_select(void)
 {
@@ -57,7 +75,7 @@ void call_dial_buffer_assemble(void)
     uint8_t *dst;
     uint8_t n;
     dial_digit_cursor = dial_digit_buf;
-    memset_alt(dial_class_entry_buf, 0, 0x34);
+    memset(dial_class_entry_buf, 0, 0x34);
     dst = dial_class_entry_buf;
     call_route_hdr.call_state_9445 = 0x2f;
     if (call_mode_flags_9464 & 0x10) {
@@ -155,26 +173,66 @@ uint8_t call_dial_marker_build(uint8_t *p)
     return (carrier_code_nibbles.b.call_dial_marker_byte & 0x0f) != 0x0e ? 1 : 0;
 }
 
+/* route_list_find_type: a route routine between call routines -- the ROM places it here (link order kept) */
+
+uint8_t route_list_find_type(uint8_t *digits, uint8_t hi, uint8_t lo, uint8_t *pos, uint8_t *idx)
+{
+    uint8_t off;
+    uint8_t start;
+    uint8_t i;
+    uint8_t found;
+
+    off = *pos;
+    start = *idx;
+    found = 0;
+    for (i = start; i < route_list_count; i++) {
+        if (!(route_list.a0[i][1] & 1)) {
+            line_rec_cur_ptr.p = route_entry_pool.raw + route_list.a0[i][0];
+            if ((line_rec_cur_ptr.p[3] & 0xf0) == hi
+                && ((line_rec_cur_ptr.p[3] & 0x0f) == lo || (line_rec_cur_ptr.p[3] & 0x0f) == 0x0f)) {
+                *idx = i;
+                *pos = off;
+                found = 1;
+            } else {
+                off += line_rec_cur_ptr.p[5];
+            }
+        }
+    }
+    return found;
+}
+
 void call_dial_rec_flags_build(void)
 {
     uint8_t i;
     uint8_t j;
     uint8_t *dst;
-    memset_alt(route_scratch_a.raw, 0, 0x34);
-    dst = route_scratch_a.raw;
+    uint8_t buf[0x34];
+
+    ram_u8_c11e = 0;
+    call_msg_digit_buf.line_flags_93cc = 0;
+    call_msg_flags = 0x20;
+    call_mode_flags_9464 = 0;
+    call_flags_a = 0;
+    call_dial_record_type_flag = 0;
+    memset(buf, 0, 0x34);
+    dst = buf;
     dial_digit_cursor = dial_digit_buf;
     for (i = 0; i < route_list_count; i++) {
         if (!(route_list.a0[i][1] & 1)) {
             line_rec_cur_ptr.p = route_entry_pool.raw + route_list.a0[i][0];
-            if ((line_rec_cur_ptr.p[3] & 0xf0) == 0x10)
+            if ((line_rec_cur_ptr.p[3] & 0xf0) == 0x10) {
                 call_msg_digit_buf.line_flags_93cc |= 4;
-            if ((line_rec_cur_ptr.p[3] & 0xf0) != 0x30) {
-                if ((line_rec_cur_ptr.p[3] & 0xf0) == 0x20 && call_class_a.status == 1 && (call_class_a.flags & 1)) {
-                    while (*dial_digit_cursor)
-                        *dst++ = *dial_digit_cursor++;
+                ram_u8_c11e = line_rec_cur_ptr.p[5];
+                if (line_rec_cur_ptr.p[2] & 0x20) {
+                    call_msg_flags |= 8;
+                    if (call_class_a.type != 0x0b)
+                        call_class_a.type = (call_class_a.type & 0xf0) | 8;
                 } else {
-                    dial_digit_cursor += line_rec_cur_ptr.p[5];
+                    call_msg_flags |= 0x10;
                 }
+            }
+            if ((line_rec_cur_ptr.p[3] & 0xf0) != 0x30) {
+                dial_digit_cursor += line_rec_cur_ptr.p[5];
             } else {
                 if ((line_rec_cur_ptr.p[3] & 0xf0) == 0x30) {
                     if ((line_rec_cur_ptr.p[3] & 0x0f) == 1) {
@@ -215,16 +273,15 @@ void call_dial_rec_flags_build(void)
         call_msg_flags |= 1;
     switch (call_class_a.type & 0x0f) {
     case 4:
-        call_msg_flags |= 0x10;
         if (!(call_mode_flags_9464 & 2))
             call_class_a.type = (call_class_a.type & 0xf0) | 3;
         break;
     case 8:
-        call_msg_flags |= 8;
         break;
     }
     while (*dial_digit_cursor)
         *dst++ = *dial_digit_cursor++;
+    call_record_build(buf);
 }
 
 /* event_need_more: a event routine between call routines -- the ROM places it here (link order kept) */
@@ -283,6 +340,27 @@ void call_line_slot_select_start(uint16_t flags, uint8_t slot)
             context_push(TASK_UI_CALL_SCREEN, 2, 0);
         }
     }
-    if (flags & 4)
-        dialstr_stack_top_check(0x210, dial_digit_cursor);
+    if (flags & 4) {
+        if (line_records.rows[ui_call_screen_tab_index][0x37] & 8) {
+            if (craft_session_active == 1) {
+                aux_dev_reset_list(0);
+                aux_dev_capture_active_flag = 0;
+            } else {
+                ram_u8_9804 = 0;
+                task_clear_flags(TASK_CALL_STATE_EVENT, 3);
+                ram_u8_bf2a = 0;
+                ram_u8_bf29 = 0;
+                craft_session_active = 1;
+                call_reset_to_idle();
+                context_push(TASK_CALL_STATE, 1, 0x0c);
+                context_push(TASK_CALL_STATE, 1, 0x0c);
+                call_line_rec_in_use = 1;
+                call_flags_9466 |= 4;
+            }
+        } else {
+            dialstr_stack_top_check(0x210, dial_digit_cursor);
+        }
+    }
 }
+
+void call_state_key_noop(uint16_t key) { (void)key; }

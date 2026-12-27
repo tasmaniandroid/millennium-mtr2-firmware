@@ -1,32 +1,34 @@
 /* CRDCMD.C -- Card command precheck, slot ready, context word, swipe sensors wrapper, reply status. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
  * 6 C function(s).
  */
+
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#include "CRDCMD.H"
+#include "KIPC.H"
+#include "SWPSTATE.H"
+/* prototypes from EVLOGPST.H, PERMSG.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint16_t swap_byte_pair(uint16_t v);
 
 #define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
 
 #define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
 
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "CRDCMD.H"
-#include "KIPC.H"
-#include "SWPSTATE.H"
-/* prototypes from EVTLOG.H, PERMSG.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern uint16_t periph_msg_transmit(void **msgp);
-
 struct card_slot;
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
-extern uint16_t swap_byte_pair(uint16_t v);
+extern uint16_t periph_msg_transmit(uint8_t **bufp);
 
 /* ---- functions defined in this module ---- */
 uint8_t card_flags_bit3_test(uint8_t *p);
@@ -75,7 +77,7 @@ void card_reply_status(uint16_t sw)
     if (card_op_reply_buf) {
         *(uint16_t *)(card_op_reply_buf + 5 + *(uint16_t *)(card_op_reply_buf + 1 + 1 + 1)) = swap_byte_pair(sw);
         *(uint16_t *)(card_op_reply_buf + 1 + 1 + 1) += 2;
-        periph_msg_transmit(&card_op_reply_buf);                 /* periph_msg_transmit via stub 397c */
+        periph_msg_transmit(&card_op_reply_buf);   /* via stub 397c */
     } else {
         event_log_post(2, 0, 0, 0);                              /* event_log_post via stub 46fc */
     }

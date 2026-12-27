@@ -7,13 +7,13 @@
 #include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "CALL.H"
-
-#define W5_U8(a)   (*(volatile uint8_t *)(a))
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#define W5_U8(a)   (*(volatile uint8_t *)(a))
 
 #include "CDRSUM.H"
 #include "CFGPOLL.H"
@@ -21,13 +21,11 @@
 #include "RNGREC.H"
 #include "STACLOSE.H"
 #include "TMRSLOT.H"
-/* prototypes from RTCCAL.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void rtc_field_to_epoch_2(const uint8_t *f, uint32_t *out);
-extern void rtc_field_to_epoch_3(const uint8_t *f, uint32_t *out);
 
 /* ---- functions this module calls ---- */
 extern uint8_t cdr_pending_bank_busy(uint8_t bank);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern void rtc_field_to_epoch_2(uint8_t *p, uint32_t *out);
+extern void rtc_field_to_epoch_3(uint8_t *p, uint32_t *out);
 extern void rtc_round_down_to_unit_u32(uint32_t *dst, const uint32_t *src);
 
 /* ---- functions defined in this module ---- */
@@ -77,14 +75,14 @@ void stats_close_time_calc(uint16_t a, uint16_t b, uint16_t c, uint16_t d, uint1
 
 void call_stats_close_time_calc(uint16_t x, uint8_t y)
 {
-    stats_close_time_calc((uint16_t)W5_U8(0xa81f), 0xa81d, 0xa821, x, 0xa82f, (uint16_t)y);
+    stats_close_time_calc((uint16_t)W5_U8((RA_route_entry_pool + 620)), (RA_route_entry_pool + 618), (RA_route_entry_pool + 622), x, (RA_route_entry_pool + 636), (uint16_t)y);
 }
 
 /* stats_close_time_fixed_args: a stats routine between call routines -- the ROM places it here (link order kept) */
 
 void stats_close_time_fixed_args(uint16_t x, uint8_t y)
 {
-    stats_close_time_calc((uint16_t)W5_U8(0xa84e), 0xa84c, 0xa84f, x, 0xa857, (uint16_t)y);
+    stats_close_time_calc((uint16_t)W5_U8((RA_route_entry_pool + 667)), (RA_route_entry_pool + 665), (RA_route_entry_pool + 668), x, (RA_route_entry_pool + 676), (uint16_t)y);
 }
 
 void call_stats_sched_refresh(void)

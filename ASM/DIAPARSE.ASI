@@ -1,4 +1,4 @@
-; DIAPARSE.ASI: dialstr_push_node_state @ 51:6222 (181 B) -- hand-written routine: bank 51, logical 6222-62d6, 181 B)
+; DIAPARSE.ASI: dialstr_push_node_state @ 51:5234 (181 B) -- hand-written routine: bank 51, logical 6222-62d6, 181 B)
 ; dialstr_push_node_state  (bank 51, logical 6222-62d6, 181 B)
 ; hand-asm transcribed by the build tools (ROM = decode source only); stack-ABI IX-frame code,
 ; args at (ix+4h).., locals at (ix-1h)..; label L_xxxx = row-frame address of the target.

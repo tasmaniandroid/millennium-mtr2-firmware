@@ -29,6 +29,7 @@ L080ee:
 	ld	(_ncc_rx_error_code),a
 	ld	b,81h
 L080f4:
+_NCC_RX_STATE_STORE::
 	ld	a,b
 	ld	(_ncc_rx_state),a
 L080f8:
@@ -143,7 +144,7 @@ L081d0:
 	jp	L080f4
 L081d8:
 	cp	a,6h
-	jp	nz,X5284
+	jp	nz,_NCC_RX_ERR_POST_CODE7
 	ld	a,e
 	ld	e,3h
 	cp	a,3h
@@ -192,10 +193,10 @@ L081d8:
 	pop	hl
 	ld	de,107h
 	add	hl,de
-	ld	a,(X5544)
+	ld	a,(_b03_pad_5544)
 	cp	a,l
 	jr	nz,L0825d
-	ld	a,(X5545)
+	ld	a,(_b03_pad_5544+1)
 	cp	a,h
 	jr	nz,L0825d
 	ld	hl,_ncc_slots_8124
@@ -227,11 +228,8 @@ L08278:
 	.extern	_dl_schedule_timer_arg
 	.extern	_ncc_rx_data_ptr
 	.extern	_ncc_rx_remaining
-	.extern	X5284
 	.extern	_ncc_terminal_id
 	.extern	_ncc_rx_frame_ptr
-	.extern	X5544
-	.extern	X5545
 	.extern	_ncc_rx_ack_flags
 	.extern	_task_post_evt_nodata
 	.extern	_ncc_slots_8124

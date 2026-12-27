@@ -1,4 +1,4 @@
-; CRDT1_2.ASI: card_t0_rx_ack_byte @ 5d:5796 (177 B) -- hand-written routine: ROM: 5d:5796 (was b5d_gap_5796)
+; CRDT1_2.ASI: card_t0_rx_ack_byte @ 60:5796 (177 B) -- hand-written routine: ROM: 5d:5796 (was b5d_gap_5796)
 ; ROM: 5d:5796 (was b5d_gap_5796)
 ; (entry label _card_t0_rx_ack_byte:: and the final ret come from the C wrapper)
 	push	ix
@@ -87,7 +87,7 @@
 	ld	hl,(_card_t0_ctx)
 	ld	de,14h
 	add	hl,de
-	ld	de,592ch
+	ld	de,_card_t0_rx_procedure_byte
 	ld	(hl),e
 	inc	hl
 	ld	(hl),d

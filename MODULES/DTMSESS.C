@@ -10,39 +10,28 @@
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
-#include "AUXDEV.H"
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "AUXIO.H"
+#include "AUXSTAGE.H"
 #include "DIGPACK.H"
 #include "DTMSESS.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
 #include "HEAPTONE.H"
+#include "KIPC.H"
 #include "LINCTL.H"
 
 #include <STRING.H>
 
-/* prototypes from KIPC.H, PERTXQ.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void error_report(uint16_t err);   /* hand asm, ASM/PERTXQ.ASI */
-extern uint8_t periph_txq_put_char(uint8_t ch);
-extern void task_clear_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_flags_reset_clr_slots(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_or_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_set_flags_cur(uint8_t timer, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
-
 /* ---- functions this module calls ---- */
-extern void line_timeout_200tick_check_alt2(uint16_t a);
-extern uint8_t line_timeout_200tick_check(uint8_t flags);
-extern uint8_t *memset_alt2(uint8_t *d, uint8_t c, uint16_t n);
-extern void periph_txq_put_byte_flag10(uint8_t ch);
-extern void task_signal(uint16_t a, uint16_t b);
+extern uint8_t *memset_alt(uint8_t *d, uint8_t c, uint16_t n);
+extern void periph_txq_put_char(uint8_t ch);
 
 /* ---- functions defined in this module ---- */
 uint8_t dtmf_sess_entry_init(uint8_t arg);
@@ -76,7 +65,7 @@ void dtmf_sess_teardown_if_st3(void)
         slot_disarm(0xff);
         tone_seq_stop();              /* 0bef, 0-arg in ROM (readable arg 0xff was wrong) */
         port40_clear_bits_0_2();
-        line_timeout_200tick_check_alt2(0x80);               /* 3ece(0x80) -- readable mislabeled this as line_timeout */
+        line_timeout_200tick_check(0x80);   /* re-arm the 200-tick line timeout; result unused */
         dla_handoff_status = 0;
         sess_state      = 0;
     }
@@ -144,7 +133,7 @@ uint16_t dtmf_sess_poll(uint8_t unused)
         if (event_grp0.b.line_call_status_flags & 4) {
             if (event_grp0.b.ctl_events & 8) call_dial_stage_flags |= 1;
             periph_txq_put_char(0x3e);
-            call_tone_state_b_set_flag(dial_class_entry_buf);
+            tone_dial_post_mode_clear(dial_class_entry_buf);
             task_or_byte6(TASK_DTMF_SESS, 4);
             slot_disarm(0xff);
             sess_state = 3;
@@ -181,12 +170,12 @@ void dtmf_sess_start_capture_a(void)
 {
     uint8_t loaded = 0;
 
-    memset_alt2(dial_session_string_buf, 0, 0x15);
+    memset_alt(dial_session_string_buf, 0, 0x15);
     if (dial_select_flags & 0x40) {
         if (ui_dial_flag0_test() || (!(ncc_dla_state_flags.w & 0x2000) && craft_test_mode == 2)) {
             nibble_unpack(dial_prefix_c_packed, dial_session_string_buf, 0x0c);
             if ((dial_session_string_buf[0] & 0xff) != 0) {
-                call_tone_state_b_set_flag(dial_session_string_buf);
+                tone_dial_post_mode_clear(dial_session_string_buf);
                 sess_state = 5;
                 loaded = 1;
             }
@@ -200,12 +189,11 @@ void dtmf_sess_start_capture_a(void)
 
 void dtmf_sess_start_capture_b(void)
 {
-    uint8_t i;
     uint8_t tmp[10];
     uint8_t loaded = 0;
 
-    memset_alt2(tmp, 0, 10);
-    memset_alt2(dial_session_string_buf, 0, 0x15);
+    memset_alt(tmp, 0, 10);
+    memset_alt(dial_session_string_buf, 0, 0x15);
 
     if (!(ncc_dla_state_flags.w & 0x2000) && craft_test_mode == 2) {
         if (ncc_busy_flag_970b != 0 && (dial_select_flags & 0x20))
@@ -213,7 +201,7 @@ void dtmf_sess_start_capture_b(void)
         else if (ncc_busy_flag_970b == 0 && (dial_select_flags & 0x10))
             nibble_unpack(dial_prefix_a_packed, dial_session_string_buf, 8);
         if ((dial_session_string_buf[0] & 0xff) != 0) {
-            call_tone_state_b_set_flag(dial_session_string_buf);
+            tone_dial_post_mode_set(dial_session_string_buf);
             sess_state = 4;
             loaded = 1;
         }
@@ -223,7 +211,7 @@ void dtmf_sess_start_capture_b(void)
         else
             nibble_unpack(dial_prefix_a_packed, dial_session_string_buf, 8);
         if ((dial_session_string_buf[0] & 0xff) != 0) {
-            call_tone_state_b_set_flag(dial_session_string_buf);
+            tone_dial_post_mode_set(dial_session_string_buf);
             sess_state = 4;
             loaded = 1;
         }
@@ -233,20 +221,17 @@ void dtmf_sess_start_capture_b(void)
         if (config_image.sig2 != CONFIG_SIG2_OK) {
             memcpy(tmp, call_dial_number_buf, 10);
             nibble_unpack(tmp, dial_session_string_buf, 0x14);
-            call_tone_state_b_set_flag(dial_session_string_buf);
+            tone_dial_post_mode_set(dial_session_string_buf);
         } else {
-            call_tone_state_b_set_flag(dial_class_entry_buf);
+            tone_dial_post_mode_set(dial_class_entry_buf);
         }
         sess_state = 3;
     }
 
     periph_txq_put_char(0x3e);                       /* start-of-dial marker */
     task_or_byte6(TASK_DTMF_SESS, 4);
-    if (!ui_dial_flag0_test()) {                         /* normal path: emit every queued key code */
-        for (i = 0; dial_class_entry_buf[i] != 0; i++)
-            periph_txq_put_byte_flag10(dial_class_entry_buf[i]);
-    }
-    slot_disarm(0xff);
+    if (!ui_dial_flag0_test())                           /* 2.12: no key-code echo; dial flag0 keeps the slots */
+        slot_disarm(0xff);
     task_signal_grp(sess_reply_task, 0x10);
 }
 
@@ -256,7 +241,7 @@ uint8_t dtmf_sess_entry_state_check(void)
     if (config_image.sig2 != 0x1f2e) goto done;
     if (call_class_a.status == 1) return (call_class_a.w4 & 0x10) ? 1 : 0;
     if (call_flags_9466 & 4)
-        return (*(uint8_t *)(line_records.raw + (uint16_t)ui_call_screen_tab_index * 0x39 + 0x33 + 4) & 4) ? 1 : 0;
+        return (*(uint8_t *)(line_records.raw + (uint16_t)ui_call_screen_tab_index * 0x39 + 0x37) & 4) ? 1 : 0;   /* 2.12: one +0x37 */
     if (dial_select_flags & 8) { if (call_flags_a & 1) goto done; r = 1; goto done; }
     if (dial_select_flags & 1) { if ((call_route_hdr.call_state_9445 & 0xf) == 3) goto done; r = 1; goto done; }
     if ((call_route_hdr.call_state_9445 & 0xf) == 7) goto done;

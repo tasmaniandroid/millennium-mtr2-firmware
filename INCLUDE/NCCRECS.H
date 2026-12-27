@@ -59,7 +59,8 @@ struct boot_state_tab_master_s {            /* 0xb bytes */
     struct ev_latched_s ev_latched;  /* +06  [inferred] set-counted latch bits */
 };
 struct lrec_current_record_s {            /* 0x10 bytes */
-    uint8_t raw_0[12];  /* +00 */
+    uint8_t raw_0[2];  /* +00  byte 0 nonzero = the record (copy) is valid */
+    uint8_t number_field[10];  /* +02  number digits (75 lrec_current_equals_prev / lrec_number_differs_from_prev compare these 10 bytes) */
     uint32_t cardslot_time_ref_u32;  /* +0c */
 };
 union lrec_current_record_u { struct lrec_current_record_s f; uint8_t raw[0x10]; };   /* .f = typed members, .raw = byte view of the same cell */

@@ -5,9 +5,11 @@
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #include "RTCCAL.H"
 

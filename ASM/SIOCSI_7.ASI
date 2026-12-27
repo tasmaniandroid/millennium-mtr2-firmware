@@ -1,4 +1,4 @@
-; SIOCSI_7.ASI: csio_p40_bit7_pulse_step @ 03:66f1 (56 B) -- hand-written routine
+; SIOCSI_7.ASI: csio_p40_bit7_pulse_step @ 03:5c11 (56 B) -- hand-written routine
 _CSIO_P40_BIT7_PULSE_STEP::
 	ld	hl,_ram_u8_936f
 	ld	a,(hl)

@@ -1,5 +1,5 @@
 /* RNGREC.C -- Ring record write/read/validate/commit/flush.
- * 19 C function(s).
+ * 20 C function(s), 1 assembly routine(s).
  */
 
 #include "TYPES.H"
@@ -13,31 +13,39 @@
 #include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "NVSTORE.H"
 #include "GLOBALS.H"
-#include "HW.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#include "ERRCTR.H"
 #include "KIPC.H"
 #include "KTIME.H"
 #include "NCCSESS.H"
 #include "OPCBUF.H"
 #include "PERLINK.H"
-#include "PERTXQ.H"
+#include "PERMSG.H"
 #include "PRVTAB.H"
 #include "RNGREC.H"
 
 #include <STRING.H>
 
-/* prototypes from HWBOOT.H, TBLCOPY.H, which this module does not include (it declares one of
+/* prototypes from HWBOOT.H, PERTXQ.H, TBLCOPY.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
+extern void dma_block_copy_farmem(uint32_t dst, uint32_t src, uint32_t len);
 extern void table_far_copy_dma_setup(uint32_t dst, uint32_t len);
 extern uint8_t *tbl_entry_find_by_key(uint8_t k);
 
+#define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
+
+#define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
+
 /* ---- functions this module calls ---- */
-extern void dma_block_copy_farmem(uint32_t, uint32_t, uint32_t);
 extern uint8_t get_install_mode(void);
+extern void periph_txq_put_char(uint16_t ch);
+extern uint16_t swap_byte_pair(uint16_t v);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint16_t ring_poll_pending_flush(struct ring *r);
@@ -47,7 +55,7 @@ uint8_t ring_rec_write_with_header(struct ring *r);
 void ring_record_header_write(const void *hdr_, uint16_t rec);
 uint8_t ring_record_validate_read(struct ring *r);
 uint8_t ring_record_read(uint16_t slot, uint8_t type);
-uint8_t ring_flush_all_entries(struct ring *r, uint8_t type);
+uint8_t ring_audit_slot_range(struct ring *r, uint8_t type, int16_t start, int16_t count);
 void ring_rec_addr_calc_copy(struct ring *r);
 void ring_index_table_update(uint16_t rec);
 void ring_entry_rec_tail_write(uint8_t *p, uint8_t idx, uint8_t wr);
@@ -59,9 +67,11 @@ void ring_post_pending_class25(uint8_t x);
 uint8_t ring_header_init(uint8_t mode);
 void index_image_rebuild_seal(void);
 void ring_rec_commit_and_notify(uint16_t entry, const uint8_t *rec, uint8_t flag);
+void periph_empty_stub_e(void);
 
 uint16_t ring_poll_pending_flush(struct ring *r)
 {
+    extern void dma_block_copy_farmem(uint32_t, uint32_t, uint32_t);
     uint16_t pos, found = 0;
     uint8_t  m;
 
@@ -222,7 +232,7 @@ void ring_record_header_write(const void *hdr_, uint16_t rec)   /* 591d */
 #define rhw_hdr ((const struct w72_hdr *)hdr_)
     uint8_t len;
     uint8_t type;
-    len = rhw_hdr->w;
+    len = rhw_hdr->len;
     if (rhw_hdr->tag != 0x35) {
         type = rhw_hdr->tag;
         dma_block_copy_farmem((uint32_t)rec + phys_ring_base, (uint32_t)(uintptr_t)&type + phys_ram_base, 1L);
@@ -295,60 +305,46 @@ uint8_t ring_record_read(uint16_t slot, uint8_t type)   /* 5c20 */
     return ret;
 }
 
-uint8_t ring_flush_all_entries(struct ring *r, uint8_t type)   /* 5daf */
+uint8_t ring_audit_slot_range(struct ring *r, uint8_t type, int16_t start, int16_t count)
 {
     uint16_t pos;
     uint8_t rc;
-    uint8_t dirty;
     uint8_t ret;
     uint8_t marker;
-    uint16_t w8;
-    uint16_t w10;
-    dirty = 0;
+    uint16_t crc_calc;
+    uint16_t crc_stored;
+    int16_t n;
+
     ret = 1;
-    pos = r->base;
-    while (pos < r->end) {
+    if (start >= r->capacity.s)
+        return 0;
+    if (count < 0)
+        count = r->capacity.s;
+    pos = r->base + start * r->stride;
+    n = 0;
+    while (pos < r->end && n++ < count) {
         dma_block_copy_farmem((uint32_t)(uintptr_t)&marker + phys_ram_base, (uint32_t)pos + phys_ring_base, 1L);
-        rc = crc16_region_dma_chunked(r->stride - 3, pos + 1 + 1 + 1, (uint16_t)(uintptr_t)&w8, 0, 3);
-        dma_block_copy_farmem((uint32_t)(uintptr_t)&w10 + phys_ram_base, (uint32_t)(pos + 1) + phys_ring_base, 2L);
-        if (!(marker & 0x80)) {
-            dirty = 1;
-        } else {
-            if (rc) {
-                error_report_gated(0x0d97);
-                ret = 0;
-                break;
-            }
-            if (w8 != w10 || tbl_entry_find_by_key(*(uint8_t *)r->hdr) == 0) {
-                dirty = 1;
-                if (ring_flags.b.lo & 0x20) {
-                    r->err = 1;
-                    ring_reset_desc_state(r);
-                    error_report_gated(audit_ring_err_codes[type]);
-                }
-            } else if (!(ring_flags.b.lo & 0x20)) {
-                marker = 0x80;
-                dma_block_copy_farmem((uint32_t)pos + phys_ring_base, (uint32_t)(uintptr_t)&marker + phys_ram_base, 1L);
-            }
+        rc = crc16_region_dma_chunked(r->stride - 3, pos + 3, (uint16_t)(uintptr_t)&crc_calc, 0, 3);
+        dma_block_copy_farmem((uint32_t)(uintptr_t)&crc_stored + phys_ram_base, (uint32_t)(pos + 1) + phys_ring_base, 2L);
+        if (rc) {
+            error_report_gated(0x0d97);
+            ret = 0;
+            break;
         }
-        if (dirty) {
-            dirty = 0;
-            marker = 0;
-            dma_block_copy_farmem((uint32_t)pos + phys_ring_base, (uint32_t)(uintptr_t)&marker + phys_ram_base, 1L);
-            w10 = 0;
-            dma_block_copy_farmem((uint32_t)(pos + 1) + phys_ring_base, (uint32_t)(uintptr_t)&w10 + phys_ram_base, 2L);
-            dma_block_copy_farmem((uint32_t)(uintptr_t)&marker + phys_ram_base, (uint32_t)pos + phys_ring_base, 1L);
-            dma_block_copy_farmem((uint32_t)(uintptr_t)&w10 + phys_ram_base, (uint32_t)(pos + 1) + phys_ring_base, 2L);
-            if (marker || w10) {
-                error_report_gated(0x0d97);
-                ret = 0;
-                break;
+        if (crc_calc != crc_stored || tbl_entry_find_by_key(*(uint8_t *)r->hdr) == 0) {
+            table_far_copy_dma_setup((uint32_t)pos + phys_ring_base, (uint32_t)r->stride);
+            if (ring_flags.b.lo & 0x20) {
+                r->err = 1;
+                ring_reset_desc_state(r);
+                error_report_gated(audit_ring_err_codes[type]);
             }
         }
         pos = r->stride + pos;
     }
-    r->err = 1;
-    ring_reset_desc_state(r);
+    if (pos >= r->end) {
+        r->err = 1;
+        ring_reset_desc_state(r);
+    }
     return ret;
 }
 
@@ -402,25 +398,25 @@ void ring_index_table_update(uint16_t rec)   /* 6138 */
 void ring_entry_rec_tail_write(uint8_t *p, uint8_t idx, uint8_t wr)   /* 6318 */
 {
     if (wr)
-        dma_block_copy_farmem((uint32_t)((uint16_t)idx * 0x73 + 0xa649 + 0x69) + phys_ring_base, (uint32_t)(uintptr_t)p + phys_ram_base, 4L);
+        dma_block_copy_farmem((uint32_t)((uint16_t)idx * 0x73 + (RA_ring_index_image_far + 15) + 0x69) + phys_ring_base, (uint32_t)(uintptr_t)p + phys_ram_base, 4L);
     else
-        dma_block_copy_farmem((uint32_t)(uintptr_t)p + phys_ram_base, (uint32_t)((uint16_t)idx * 0x73 + 0xa649 + 0x69) + phys_ring_base, 4L);
+        dma_block_copy_farmem((uint32_t)(uintptr_t)p + phys_ram_base, (uint32_t)((uint16_t)idx * 0x73 + (RA_ring_index_image_far + 15) + 0x69) + phys_ring_base, 4L);
 }
 
 void ring_entry_guard_write(uint8_t *p, uint8_t wr)   /* 63c9 */
 {
     if (wr)
-        dma_block_copy_farmem((uint32_t)0xa63a + phys_ring_base, (uint32_t)(uintptr_t)p + phys_ram_base, 1L);
+        dma_block_copy_farmem((uint32_t)RA_ring_index_image_far + phys_ring_base, (uint32_t)(uintptr_t)p + phys_ram_base, 1L);
     else
-        dma_block_copy_farmem((uint32_t)(uintptr_t)p + phys_ram_base, (uint32_t)0xa63a + phys_ring_base, 1L);
+        dma_block_copy_farmem((uint32_t)(uintptr_t)p + phys_ram_base, (uint32_t)RA_ring_index_image_far + phys_ring_base, 1L);
 }
 
 void ring_entry_rec_tbl_write(uint8_t *p, uint8_t idx, uint8_t wr)
 {
     if (wr)
-        dma_block_copy_farmem((uint32_t)((uint16_t)idx * 0x73 + 0xa649) + phys_ring_base, (uint32_t)(uintptr_t)p + phys_ram_base, 0x73L);
+        dma_block_copy_farmem((uint32_t)((uint16_t)idx * 0x73 + (RA_ring_index_image_far + 15)) + phys_ring_base, (uint32_t)(uintptr_t)p + phys_ram_base, 0x73L);
     else
-        dma_block_copy_farmem((uint32_t)(uintptr_t)p + phys_ram_base, (uint32_t)((uint16_t)idx * 0x73 + 0xa649) + phys_ring_base, 0x73L);
+        dma_block_copy_farmem((uint32_t)(uintptr_t)p + phys_ram_base, (uint32_t)((uint16_t)idx * 0x73 + (RA_ring_index_image_far + 15)) + phys_ring_base, 0x73L);
 }
 
 uint8_t ring_append_record(uint8_t x, void *ring, uint16_t src, uint16_t len)   /* 64ff */
@@ -437,11 +433,11 @@ uint8_t ring_append_record(uint8_t x, void *ring, uint16_t src, uint16_t len)   
                 task_signal(TASK_DLA, 0x10);
                 ret = 1;
             }
-            error_report(0x9ab8 == (uint16_t)ring ? 0x3038 : 0x3039);
+            error_report(RA_ring_rec_pending_class38 == (uint16_t)ring ? 0x3038 : 0x3039);
         } else {
             sched_lock();
-            if (0x9b18 == (uint16_t)ring) {
-                dma_block_copy_farmem((uint32_t)(p + 1 + 7) + phys_ring_base, phys_ram_base + 0xbffbUL, 6L);
+            if (RA_ring_rec_index_image == (uint16_t)ring) {
+                dma_block_copy_farmem((uint32_t)(p + 1 + 7) + phys_ring_base, phys_ram_base + ((unsigned long)RA_rtc_date_time_bytes), 6L);
                 dma_block_copy_farmem((uint32_t)(slot + 1 + 1 + 1) + phys_ring_base, (uint32_t)(p + 1) + phys_ring_base, (int32_t)(int16_t)len);
             } else {
                 memcpy((void *)(p + 1 + 7), rtc_date_time_bytes.raw, 6);
@@ -461,7 +457,7 @@ void ring_post_pend_c38_idx_img(uint8_t x)
     if (r == 0)
         call_stats_record_ptr.w = 0;
     if (index_image_valid) {
-        r = ring_append_record(x, ring_rec_index_image, 0xa63a, 0x572);
+        r = ring_append_record(x, ring_rec_index_image, RA_ring_index_image_far, 0x572);
         if (r == 0)
             index_image_valid = 0;
     }
@@ -480,9 +476,9 @@ uint8_t ring_header_init(uint8_t mode)
 {
     uint8_t buf[3];                                /* IX-3..IX-1 */
 
-    region_chunk_scan(0x572, 0xa63b, buf, 3);
-    dma_block_copy_farmem((uint32_t)(uint16_t)&buf[2] + phys_ram_base, phys_ring_base + 0xa63bL, 1L);
-    dma_block_copy_farmem((uint32_t)(uint16_t)&buf[1] + phys_ram_base, phys_ring_base + 0xa63aL, 1L);
+    region_chunk_scan(0x572, (RA_ring_index_image_far + 1), buf, 3);
+    dma_block_copy_farmem((uint32_t)(uint16_t)&buf[2] + phys_ram_base, phys_ring_base + ((long)(RA_ring_index_image_far + 1)), 1L);
+    dma_block_copy_farmem((uint32_t)(uint16_t)&buf[1] + phys_ram_base, phys_ring_base + ((long)RA_ring_index_image_far), 1L);
 
     if (mode != 0) {
         if (!(index_image_valid == 1 && buf[2] == 'G' && buf[1] == buf[0]))
@@ -490,12 +486,12 @@ uint8_t ring_header_init(uint8_t mode)
     } else if (buf[1] != buf[0]) {
         if ((ring_flags.b.lo & 0x20) != 0) {
             buf[1] = 0;                            /* clear the stamp */
-            dma_block_copy_farmem(phys_ring_base + 0xa63aL, (uint32_t)(uint16_t)&buf[1] + phys_ram_base, 1L);
-            dma_block_copy_farmem((uint32_t)(uint16_t)&buf[1] + phys_ram_base, phys_ring_base + 0xa63aL, 1L);  /* verify */
+            dma_block_copy_farmem(phys_ring_base + ((long)RA_ring_index_image_far), (uint32_t)(uint16_t)&buf[1] + phys_ram_base, 1L);
+            dma_block_copy_farmem((uint32_t)(uint16_t)&buf[1] + phys_ram_base, phys_ring_base + ((long)RA_ring_index_image_far), 1L);  /* verify */
             if (buf[1] != 0)
                 error_report_gated(0x0d97);
             else
-                error_report_gated(0x8213);
+                error_report_gated((RA_ncc_slots_8124 + 239));
         }
         return 1;
     }
@@ -511,32 +507,32 @@ void index_image_rebuild_seal(void)   /* 68a2 */
     uint8_t b;
     if (!(ring_flags_a829 & 2))
         return;
-    table_far_copy_dma_setup(phys_ring_base + 0xa63aUL, 0x573L);
-    dma_block_copy_farmem(phys_ring_base + 0xa63cUL, phys_ram_base + 0xbffbUL, 6L);
+    table_far_copy_dma_setup(phys_ring_base + ((unsigned long)RA_ring_index_image_far), 0x573L);
+    dma_block_copy_farmem(phys_ring_base + ((unsigned long)(RA_ring_index_image_far + 2)), phys_ram_base + ((unsigned long)RA_rtc_date_time_bytes), 6L);
     v = 0x47;
-    dma_block_copy_farmem(phys_ring_base + 0xa63bUL, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
+    dma_block_copy_farmem(phys_ring_base + ((unsigned long)(RA_ring_index_image_far + 1)), (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
     v = 2;
-    dma_block_copy_farmem(phys_ring_base + 0xa648UL, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
+    dma_block_copy_farmem(phys_ring_base + ((unsigned long)(RA_ring_index_image_far + 14)), (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
     for (i = 1; i < 12; i++) {
         if (ring_flags_a829 & 0x20) {
             v = 0xfe;
-            dma_block_copy_farmem((uint32_t)((uint16_t)i * 0x73 + 0xa649) + phys_ring_base, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
+            dma_block_copy_farmem((uint32_t)((uint16_t)i * 0x73 + (RA_ring_index_image_far + 15)) + phys_ring_base, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
         } else if (rec33_table.raw[(uint16_t)i * 0x21] != 0) {
             v = rec33_table.raw[(uint16_t)i * 0x21];
-            dma_block_copy_farmem((uint32_t)((uint16_t)i * 0x73 + 0xa649) + phys_ring_base, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
+            dma_block_copy_farmem((uint32_t)((uint16_t)i * 0x73 + (RA_ring_index_image_far + 15)) + phys_ring_base, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
         } else {
             v = 0xfe;
-            dma_block_copy_farmem((uint32_t)((uint16_t)i * 0x73 + 0xa649) + phys_ring_base, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
+            dma_block_copy_farmem((uint32_t)((uint16_t)i * 0x73 + (RA_ring_index_image_far + 15)) + phys_ring_base, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
         }
     }
     if (ring_flags_a829 & 0x20) {
         v = 0xfd;
-        dma_block_copy_farmem(phys_ring_base + 0xa649UL, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
+        dma_block_copy_farmem(phys_ring_base + ((unsigned long)(RA_ring_index_image_far + 15)), (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
     } else {
         v = 0xff;
-        dma_block_copy_farmem(phys_ring_base + 0xab3aUL, (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
+        dma_block_copy_farmem(phys_ring_base + (RA_ring_index_image_far + 1280UL), (uint32_t)(uintptr_t)&v + phys_ram_base, 1L);
     }
-    region_chunk_scan(0x572, 0xa63b, &b, 3);
+    region_chunk_scan(0x572, (RA_ring_index_image_far + 1), &b, 3);
     ring_entry_guard_write(&b, 1);
     index_image_valid = 1;
 }
@@ -550,9 +546,17 @@ void ring_rec_commit_and_notify(uint16_t entry, const uint8_t *rec, uint8_t flag
 
     if (flag == 0 && (ncc_dla_state_flags.b.lo & 2) != 0) {
         ncc_dla_state_flags.b.lo &= (uint8_t)~2;
-        sched_timer_snapshot_setup(call_stats_record_buf.f.sched_snapshot_record_buf, pm_902f.w);   /* 440e: error_report_gated symbol mis-binds to 0x699e */
+        sched_timer_snapshot_setup(call_stats_record_buf.f.sched_snapshot_record_buf, pm_902f.w);   /* 440e: sched_snapshot_setup symbol mis-binds to 0x699e */
         periph_txq_put_char(0x35);
     }
     if (cdr_list_ring.f.stored.u == cdr_list_ring.f.capacity.u)
-        error_report(0x94);                         /* ring full: assert-style, does not return */
+        error_report(0x294);                        /* ring full: assert-style, does not return (2.11 event 0x94) */
 }
+
+/* dla_warm_jump (72:7a14) -- hand assembly, ASM\RNGREC.ASI */
+#asm
+	.cseg
+	.include	"ASM\RNGREC.ASI"
+#endasm
+
+void periph_empty_stub_e(void) { }

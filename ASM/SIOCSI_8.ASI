@@ -1,4 +1,5 @@
-; SIOCSI_8.ASI: csio_peer_link_fsm @ 03:6729 (221 B) -- hand-written routine
+; SIOCSI_8.ASI: csio_peer_link_fsm @ 03:5c49 (221 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _CSIO_PEER_LINK_FSM::
 	ld	HL,_ram_u8_9370
 	ld	A,(HL)
@@ -39,7 +40,7 @@ L6765:
 	or	a,50h
 	out0	(0ah),A
 	ld	A,L
-	ld	HL,936eh
+	ld	HL,_ram_u8_926f
 	ld	(HL),A
 	out0	(0bh),A
 	ld	HL,_ram_u8_9370
@@ -61,7 +62,7 @@ L6796:
 	ld	HL,_ram_u8_9370
 	ld	(HL),2h
 	ld	A,5h
-	ld	(9367h),A
+	ld	(_ram_u8_9268),A
 	jr	L6805
 L67b3:
 	ld	(HL),0h
@@ -70,7 +71,7 @@ L67b6:
 	in0	A,(41h)
 	bit	6h,A
 	jr	NZ,L67e0
-	ld	HL,9367h
+	ld	HL,_ram_u8_9268
 	dec	(HL)
 	jr	NZ,L6805
 	in0	A,(0ah)
@@ -103,7 +104,10 @@ L67f6:
 	ld	HL,4042h
 	push	HL
 	call	_error_report
-	db	0e1h,2eh,0bh,1eh,80h,0cdh,85h,66h
+	pop	HL
+	ld	L,TASK_PERIPH_MAIN
+	ld	E,80h
+	call	_SYSFLAG_929D_SET_MASK_BIT3
 L6805:
 	ret
 	.extern	_ringbuf_pop_byte
@@ -116,3 +120,5 @@ L6805:
 	.extern	_ram_u8_936f
 	.extern	_call_input_ringbuf
 	.extern	_ram_u8_936c
+	.extern	_ram_u8_9268
+	.extern	_ram_u8_926f

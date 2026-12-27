@@ -1,5 +1,5 @@
 /* DIAVALID.C -- Dial-string char validate, nibble decode/copy, node init/clear.
- * 14 C function(s), 2 assembly routine(s).
+ * 17 C function(s), 2 assembly routine(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
@@ -7,6 +7,7 @@
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "DIALTYPE.H"
+#include "CDRRECT.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
@@ -29,28 +30,28 @@ struct sm_rec {                     /* *sm_cba5 */
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALACT.H"
-#include "CALTONE.H"
 #include "DIAPARSE.H"
+#include "DIAVALID.H"
 #include "DIGPACK.H"
+#include "ERRCTR.H"
+#include "FARFETCH.H"
 #include "KIPC.H"
 #include "MSGQ.H"
-#include "PERTXQ.H"
 #include "RATMSG.H"
+#include "RATTARIF.H"
 #include "VFDDRV.H"
-/* prototypes from DIAVALID.H, FARFETCH.H, UIDISP.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern uint8_t dialstr_check_and_flag(uint16_t fl, const uint8_t *str);
-extern uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str);
-extern uint8_t dialstr_input_event_encode(uint16_t fl, const uint8_t *str);
-extern uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg);
 
-#include <STRING.H>   /* strlen: library calls */
+#include <STRING.H>
+
+/* prototypes from CALTONE.H, TMRSLOT.H, UIDISP.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint8_t call_line_rec_plain_test(uint8_t v);
 
 /* ---- functions this module calls ---- */
-extern void dial_class_match_route(const uint8_t *digits, match_result_t *res);
-extern void display_text_line_ab08_tbl(uint8_t half);
-extern void entry_fetch();
+extern void display_text_line_ab08_tbl(uint8_t x);
+extern uint8_t event_need_more(void);
 extern void *memset_alt(void *dst, uint8_t val, uint16_t len);
+extern uint8_t timer_slot_start(uint8_t, uint16_t, uint16_t, uint16_t, uint16_t, uint32_t *);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 void dialstr_validate_chars(uint16_t fl, const uint8_t *str);
@@ -66,15 +67,18 @@ uint8_t dialstr_input_event_encode(uint16_t fl, const uint8_t *str);
 uint8_t dialstr_ctx_reset(void);
 uint8_t dialstr_parse_from_buf(void);
 uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str);
+uint8_t npa_key_in_table(uint8_t *d);
+uint8_t route_last_type2_check(void);
+uint8_t dial_npa_tariff_probe(void);
 uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg);
 void dialstr_build_terminated(const uint8_t *s, match_result_t *res, uint8_t *flags_out);
 
 void dialstr_validate_chars(uint16_t fl, const uint8_t *str)
 {
-    uint8_t n, saved, i;
+    uint8_t n, saved, next, i;
 
     if (fl & 0x150) {
-        if (fl & 0x100) n = 1; else n = strlen(str);
+        if (fl & 0x100) n = 1; else n = strlen((const char *)str);
         for (i = 0; i < n; str++, i++) {
             if (dial_parse_result != 1) {
                 if (*str == dial_send_key_code &&
@@ -87,12 +91,17 @@ void dialstr_validate_chars(uint16_t fl, const uint8_t *str)
                 }
                 dial_match_flags &= 0xFB;
                 *dial_digit_cursor = *str;
+                if (fl & 0x50) next = str[1];
                 saved = dial_digit_cursor[1];
                 dial_digit_cursor[1] = 0;
                 dial_parse_result = dialstr_parse_prefix(dial_digit_cursor);
                 *++dial_digit_cursor = saved;
                 call_digits_fed_count++;
                 if (dial_parse_result == 1) dialstr_parse_done_flag = 1;
+                else if (dial_parse_result == 3 && (fl & 0x50) && next) {
+                    dial_parse_result = 1;
+                    dialstr_parse_done_flag = 1;
+                }
             } else {
                 *dial_digit_cursor++ = *str;
                 call_digits_fed_count++;
@@ -157,7 +166,7 @@ void dialstr_node_init(match_result_t *r, uint8_t pass)
     r->mode = pass;
 }
 
-/* dial_class_match_route (51:67e9): _dial_class_match_route -- bank 51 logical 67e9-6a66 (638 B) -- hand assembly, ASM\DIAVALID.ASI */
+/* dial_class_match_route (51:5840): _dial_class_match_route -- bank 51 logical 67e9-6a66 (638 B) -- hand assembly, ASM\DIAVALID.ASI */
 #asm
 	.cseg
 	.include	"ASM\DIAVALID.ASI"
@@ -203,7 +212,7 @@ uint8_t dialstr_pattern_tbl_scan(const uint8_t *keys)
     return flags;
 }
 
-/* dialstr_build_terminated (51:6c51): hand-written routine in ASM\DIAVAL_2.ASI, given a C definition here so the
+/* dialstr_build_terminated (51:5ca8): hand-written routine in ASM\DIAVAL_2.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void dialstr_build_terminated()
 {
@@ -221,7 +230,7 @@ uint8_t dialstr_check_and_flag(uint16_t fl, const uint8_t *str)
             if (call_digits_fed_count == 1) {
                 res = 2;
             } else {
-                msgq_init_buf_set_cursor(0);        /* msgq_init_buf_set_cursor(0) = resident 414a */
+                msgq_init_buf_set_cursor(0);   /* resident 414a */
                 res = 3;
             }
         } else {
@@ -399,8 +408,10 @@ uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str)
     }
     task_clear_flags(TASK_CALL_STATE, 1);
     if (fl & 0x1D0) {
-        if ((fl & 0x80) || call_digits_fed_count == 0)
+        if ((fl & 0x80) || call_digits_fed_count == 0) {
             dialstr_node_init(&call_class_a, 1);
+            dialstr_node_init(&dial_alt_match, 0);
+        }
         dialstr_validate_chars(fl, str);
         if (dial_parse_result == 3 || dial_parse_result == 4) {
             if (dial_parse_result == 4) {
@@ -435,17 +446,105 @@ uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str)
             }
         } else {
             result = dial_parse_result;
+            if (dial_parse_result == 2) {
+                dial_class_match_route(dial_digit_buf, &dial_alt_match);
+                if (dial_alt_match.status == 1) {
+                    if (dial_alt_match.flags & 0x20) {
+                        task_set_flags(TASK_CALL_STATE, 1, dialstr_task_timeout);
+                        result = 4;
+                    } else {
+                        memcpy(&call_class_a, &dial_alt_match, 8);
+                        memset(&dial_alt_match, 0, 8);
+                        result = 5;
+                    }
+                }
+            }
         }
     } else {
         if (fl & 1) {
             if (call_class_a.status == 1) result = dialstr_parse_from_buf();
-            else {
-                dial_parse_result = 3;
-                result = 1;
-            }
+            else if (dial_parse_result == 2) {
+                memcpy(&call_class_a, &dial_alt_match, 8);
+                memset(&dial_alt_match, 0, 8);
+                result = 5;
+            } else result = dial_parse_result;
         }
     }
     return result;
+}
+
+uint8_t npa_key_in_table(uint8_t *d)
+{
+    uint8_t i;
+    uint16_t key;
+    uint16_t want;
+
+    want = (d[2] << 4) | 0x0e;
+    want = want << 8;
+    want = ((d[0] << 4) | d[1]) | want;
+    for (i = 0; i < 0x10; i++) {
+        far_npa_key_fetch((uint8_t *)&key, i);
+        if (key && key == want) return 1;
+    }
+    return 0;
+}
+
+uint8_t route_last_type2_check(void)
+{
+    uint8_t r;
+    uint8_t *e;
+
+    r = 0;
+    e = route_entry_pool.raw + route_list.a0[route_list_count - 1][0];
+    if ((e[3] & 0x0f) == 2) {
+        if (route_list_count == 1)
+            r = 1;
+        else if (route_list_count == 2) {
+            e = route_entry_pool.raw + route_list.a0[0][0];
+            if (e[2] & 1) r = 1;
+        }
+    }
+    return r;
+}
+
+uint8_t dial_npa_tariff_probe(void)
+{
+    uint8_t r;
+    uint8_t cmd[6];
+    uint8_t sv_load, sv_code, sv_mode, sv_flag;
+    uint8_t sv_rdd[2], sv_dd[2];
+    struct rec9 sv_rec;
+
+    r = 0;
+    cmd[0] = 0;
+    cmd[1] = 0;
+    cmd[2] = 0;
+    if (route_last_type2_check()) {
+        sv_flag = call_dial_buf_saved_flag;
+        sv_mode = tariff_mode;
+        sv_load = tariff_load_state;
+        sv_code = tariff_code_word;
+        sv_rec = tariff_rec_cur;
+        sv_rdd[0] = call_rec_dial_digits.raw[0];
+        sv_rdd[1] = call_rec_dial_digits.raw[1];
+        sv_dd[0] = dial_digits.raw[0];
+        sv_dd[1] = dial_digits.raw[1];
+        ctrl_code_translate_copy(&cmd[3], dial_digit_buf, 3);
+        if (!npa_key_in_table(&cmd[3]) && !tariff_load_by_mode(1, (uint16_t)cmd) &&
+            (tariff_mode == 1 || tariff_mode == 2))
+            r = 1;
+        call_dial_buf_saved_flag = sv_flag;
+        call_dial_buf_saved_flag = sv_flag;
+        tariff_mode = sv_mode;
+        tariff_load_state = sv_load;
+        tariff_code_word = sv_code;
+        tariff_rec_cur = sv_rec;
+        call_rec_dial_digits.raw[0] = sv_rdd[0];
+        call_rec_dial_digits.raw[1] = sv_rdd[1];
+        dial_digits.raw[0] = sv_dd[0];
+        dial_digits.raw[1] = sv_dd[1];
+    }
+    return r;
 }
 
 uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
@@ -460,7 +559,6 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
     }
     if ((flags & 0x1d0) != 0) {
         task_clear_flags(TASK_CALL_STATE, 1);
-        flags &= 0xfffe;
         if ((flags & 0x80) != 0 || call_digits_fed_count == 0)
             dialstr_node_init((uint8_t *)&call_class_a, 0);
         dialstr_validate_chars(flags, arg);
@@ -470,10 +568,12 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
             event_need_more();
             return 1;
         }
+        flags &= 0xfffe;
         if ((dial_match_flags & 0x10) != 0) {
             if ((flags & 0x80) != 0)
                 dial_class_match_route(dial_digit_buf, (uint8_t *)&call_class_a);
             call_mode_flags_9464 |= 1;
+            if (call_class_a.status != 1) dialstr_node_init((uint8_t *)&call_class_a, 0);
             call_release();
             return 3;
         }
@@ -491,9 +591,13 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
                     event_need_more();
                     ret = 1;
                 } else if (call_class_a.status == 1) {
-                    dial_matched_entry_idx = call_class_a.idx;
-                    call_release();
-                    ret = 3;
+                    if ((call_class_a.flags & 0x20) != 0) {
+                        task_set_flags(TASK_CALL_STATE, 1, dialstr_task_timeout);
+                        ret = 4;
+                    } else {
+                        call_release();
+                        ret = 3;
+                    }
                 }
             } else {
                 call_release();
@@ -509,7 +613,7 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
                     call_release();
                     ret = 3;
                 }
-            } else if ((flags & 0x200) != 0) {
+            } else if ((flags & 0x200) != 0 && (call_flags_9466 & 4) == 0) {
                 event_need_more();
             } else if (call_line_rec_in_use != 0) {
                 if ((line_records.raw[(uint16_t)ui_call_screen_tab_index * 0x39] & 1) != 0) {
@@ -520,8 +624,11 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
             break;
         case 3:
             if (dialstr_parse_done_flag == 0) {
-                call_release();
-                ret = 3;
+                if (call_class_a.status != 1) dialstr_node_init((uint8_t *)&call_class_a, 0);
+                if (call_class_a.status == 1 || call_class_a.status == 0) {
+                    call_release();
+                    ret = 3;
+                }
             }
             break;
         case 4:
@@ -529,15 +636,19 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
                 if ((call_class_a.flags & 0x20) != 0 && (call_flags_9466 & 4) == 0) {
                     task_set_flags(TASK_CALL_STATE, 1, dialstr_task_timeout);
                     ret = 4;
+                    dial_match_flags |= 4;
                 } else {
                     call_release();
                     ret = 3;
-                    break;
                 }
+            } else if ((call_mode_flags_aabe & 0x20) != 0 && dial_npa_tariff_probe() != 0) {
+                if (call_class_a.status != 1) dialstr_node_init((uint8_t *)&call_class_a, 0);
+                call_release();
+                ret = 3;
             } else {
                 task_set_flags(TASK_CALL_STATE, 1, dial_length_limit_a598);
+                dial_match_flags |= 4;
             }
-            dial_match_flags |= 4;
             break;
         default:
             error_report(0x53);
@@ -548,6 +659,7 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
         }
     } else if ((flags & 1) != 0) {
         if (dial_parse_result != 1) {
+            if (call_class_a.status != 1) dialstr_node_init((uint8_t *)&call_class_a, 0);
             call_release();
             ret = 3;
         } else {
@@ -562,15 +674,15 @@ uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg)
 #pragma SEG(DATA,CONST)
 #pragma SEG(CONST,CONST)
 /* ==================================================================================================================
- * @section TAIL 51  3208-3211  tail table(s) of the module holding dialstr_pattern_tbl_scan (window 51); 2.12 owner 51
+ * @section TAIL 51  2ec5-2ece  tail table(s) of the module holding dialstr_pattern_tbl_scan (window 51); 2.11 owner DIAVALID
  * ================================================================================================================== */
-/* 3208-3210 (9 B) 3 x 3-byte special dial patterns (51 dialstr_pattern_tbl_scan); 2.12 2ec5 */
+/* 2ec5-2ecd (9 B) 3 x 3-byte special dial patterns (51 dialstr_pattern_tbl_scan); 2.11 3208 */
 const uint8_t dial_special_tbl[9] = {
-    0x0b, 0x11, 0x00,   /* 3208 ... */
-    0x0b, 0x11, 0x11,   /* 320b ... */
-    0x00, 0x00, 0x00    /* 320e ... */
+    0x0b, 0x11, 0x00,   /* 2ec5 ... */
+    0x0b, 0x11, 0x11,   /* 2ec8 ... */
+    0x00, 0x00, 0x00    /* 2ecb ... */
 };
 
-/* 3211-3211 (1 B) entry count of dial_special_tbl (51 dialstr_pattern_tbl_scan); 2.12 2ece */
+/* 2ece-2ece (1 B) entry count of dial_special_tbl (51 dialstr_pattern_tbl_scan); 2.11 3211 */
 const uint8_t dial_special_count = 3;
 #pragma SEG(DATA,DATA)

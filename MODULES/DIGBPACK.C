@@ -5,6 +5,7 @@
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 

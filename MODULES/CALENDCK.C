@@ -1,5 +1,5 @@
 /* CALENDCK.C -- Call end far-b03 check.
- * 1 C function(s).
+ * 2 C function(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
@@ -7,17 +7,22 @@
 #include "APDUFN.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "CALCDRPF.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALDIGCP.H"
 #include "CALENDCK.H"
+#include "CALEV44.H"
+#include "HWP40B3.H"
 #include "PERLINK.H"
 #include "UITASK.H"
 
 /* ---- functions this module calls ---- */
-extern uint8_t  get_install_mode();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint8_t get_install_mode(void);
 
 /* ---- functions defined in this module ---- */
 void call_end_periph_ph_teardown(uint8_t unused);
+void ui_msg_request_4_a0_wrapper(void);
 
 void call_end_periph_ph_teardown(uint8_t unused)
 
@@ -38,3 +43,5 @@ void call_end_periph_ph_teardown(uint8_t unused)
     call_teardown_clr_tsk_slots();
     ui_cancel_timer_1a();
 }
+
+void ui_msg_request_4_a0_wrapper(void) { ui_msg_request_4_a0(); }

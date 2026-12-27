@@ -1,13 +1,20 @@
 /* CRDSLOT.C -- Card slot scan/register/acquire/release/state query and buffer clear.
  * 6 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_card_slot_start_scan_pend
+	.public	_card_slot_register
+	.public	_card_slot_acquire
+	.public	_card_slot_release
+	.public	_card_slot_state_query
+#endasm
 
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"

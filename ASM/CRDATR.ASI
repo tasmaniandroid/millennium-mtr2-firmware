@@ -1,4 +1,4 @@
-; CRDATR.ASI: slot_activate @ 5d:6cf9 (961 B) -- hand-written routine
+; CRDATR.ASI: slot_activate @ 60:6cf3 (961 B) -- hand-written routine
 _SLOT_ACTIVATE::
 	ld	hl,0ffffh
 	call	__fent

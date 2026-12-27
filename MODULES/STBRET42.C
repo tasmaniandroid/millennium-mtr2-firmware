@@ -6,6 +6,7 @@
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "BLKQUEUE.H"
@@ -27,7 +28,6 @@ uint16_t pchan_mgr_stub_ret0(uint16_t param_1);
 
 void pchan_mgr_noop_stub(void)
 {
-    uint8_t a;
 }
 
 uint16_t pchan_mgr_stub_ret0(uint16_t param_1)

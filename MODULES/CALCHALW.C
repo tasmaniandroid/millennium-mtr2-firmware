@@ -7,8 +7,22 @@
 #include "DIALTYPE.H"
 #include "CDRRECT.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+
+struct sm_rec {                     /* *sm_cba5 */
+    uint8_t  reply_task;    /* +0 */
+    uint16_t reply_mask;    /* +1 */
+    uint8_t  unk_03[3];
+    uint8_t  mode;          /* +6 */
+    uint8_t  unk_07;
+    uint8_t  asci_cfg;      /* +8 */
+    struct sm_cfg *prof;    /* +9 */
+    uint16_t pause_ticks;   /* +0xb */
+    uint8_t  seq_0d[3];     /* +0d  [1],[2] -> 926a/926b */
+    uint8_t  tx_10[3];      /* +10  [1],[2] -> 9262/9263 */
+};
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALCHALW.H"
@@ -21,7 +35,7 @@
 
 /* ---- functions this module calls ---- */
 extern uint8_t sum8_buf(uint8_t *p, uint16_t n);
-extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e, uint32_t *f);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern uint8_t timer_slot_start(uint8_t, uint16_t, uint16_t, uint16_t, uint16_t, uint32_t *);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint8_t call_state_charge_allowed_check(void);
@@ -42,7 +56,7 @@ uint8_t call_state_charge_allowed_check(void)
 
 uint8_t call_charge_tmr_key_fsm(uint8_t key)
 {
-    if (call_state == 0x0d && (call_mode_flags_aabe & 4) && call_state_charge_allowed_check()) {
+    if (call_state == 0x64 && (call_mode_flags_aabe & 4) && call_state_charge_allowed_check()) {   /* 2.11: 0x0d */
     switch (call_charge_timer_state) {
     case 0:
         if (key == 0x0c) {

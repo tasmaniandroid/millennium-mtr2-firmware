@@ -4,9 +4,11 @@
 
 #include "TYPES.H"
 
+/* 2.12 layout (92a9): the display state byte leads the buffer and the message text follows it; 2.11 kept the state
+ * in a separate cell just below the buffer, the text at +00 and call_hook_return_flag at +19 (no 2.12 access). */
 struct call_msg_digit_buf_s {            /* 0x34 bytes */
-    uint8_t raw_0[25];  /* +00 */
-    uint8_t call_hook_return_flag;  /* +19 */
+    uint8_t call_msg_display_state;  /* +00  display state machine 0..5 */
+    uint8_t digits[25];  /* +01  message text: collected digit string, NUL-terminated (at most 0x18 digits) */
     uint8_t call_display_msg_4b_shown_flag;  /* +1a */
     uint8_t rate_msg_mode_state;  /* +1b */
     uint16_t call_route_step_idx;  /* +1c */

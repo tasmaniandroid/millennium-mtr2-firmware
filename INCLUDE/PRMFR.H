@@ -7,6 +7,6 @@
 #include "TYPES.H"
 #include "PROMPT.H"
 
-void table_entry_copy_20x20(uint8_t *dst, uint16_t idx);
+void prompt_fr_record_copy(uint8_t *dst, uint16_t idx);
 
 #endif

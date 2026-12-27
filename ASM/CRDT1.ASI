@@ -1,10 +1,9 @@
-; CRDT1.ASI: card_atr_rx_ts_byte @ 5d:5469 (212 B) -- hand-written routine: bank 5d, logical 5469-553c, 212 B)
+; CRDT1.ASI: card_atr_rx_ts_byte @ 60:5469 (212 B) -- hand-written routine: bank 5d, logical 5469-553c, 212 B)
 ; card_atr_rx_ts_byte  (bank 5d, logical 5469-553c, 212 B)
 ; hand-asm transcribed by the build tools (ROM = decode source only); stack-ABI IX-frame code,
 ; args at (ix+4h).., locals at (ix-1h)..; label L_xxxx = row-frame address of the target.
 	; the original declared this same-bank function extern; SLINK emits a veneer entry for it (ROM veneer present) -- the call itself is direct
-	.extern	_card_asci0_set_errmask_0x20_far
-	.extern	_card_task_event_dispatch_alt
+	.extern	_card_asci0_set_errmask_0x20
 ; (entry label _card_atr_rx_ts_byte:: and the final ret come from the C wrapper)
 	push	ix
 	ld	ix,0h
@@ -47,7 +46,7 @@
 	push	hl
 	ld	hl,(_card_atr_ctx)
 	push	hl
-	call	_card_task_event_dispatch_alt
+	call	_card_task_event_dispatch
 	pop	hl
 	pop	hl
 	jp	L_553a
@@ -78,10 +77,10 @@ L_54bb:
 	push	hl
 	ld	hl,(_card_atr_ctx)
 	push	hl
-	call	_card_task_event_dispatch_alt
+	call	_card_task_event_dispatch
 	pop	hl
 	pop	hl
-	call	_card_asci0_set_errmask_0x20_far
+	call	_card_asci0_set_errmask_0x20
 	jr	L_553a
 L_54f1:
 	ld	hl,(_card_atr_ctx)
@@ -123,7 +122,7 @@ L_54f1:
 	push	hl
 	ld	hl,(_card_atr_ctx)
 	push	hl
-	call	_card_task_event_dispatch_alt
+	call	_card_task_event_dispatch
 	pop	hl
 	pop	hl
 L_553a:

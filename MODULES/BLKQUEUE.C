@@ -7,6 +7,7 @@
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "BLKQUEUE.H"
@@ -38,7 +39,7 @@ void svc6_handle_reset(uint8_t cls, uint16_t *handle);
 /* svc6_entry_template @ 42:64b1-64b5: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint8_t svc6_entry_template[4] = { 0x0f, 0x00, 0x64, 0x64 };
+const uint8_t svc6_entry_template[4] = { SVC_FREE, 0x00, 0x64, 0x64 };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 

@@ -1,13 +1,9 @@
-; DIAVAL_2.ASI: dialstr_build_terminated @ 51:6c51 (709 B) -- hand-written routine: bank 51, logical 6c51-6f15, 709 B)
+; DIAVAL_2.ASI: dialstr_build_terminated @ 51:5ca8 (709 B) -- hand-written routine: bank 51, logical 6c51-6f15, 709 B)
 ; dialstr_build_terminated  (bank 51, logical 6c51-6f15, 709 B)
 ; hand-asm transcribed by the build tools (ROM = decode source only); stack-ABI IX-frame code,
 ; args at (ix+4h).., locals at (ix-1h)..; label L_xxxx = row-frame address of the target.
 	.extern	__fent
 	.extern	_packed_digit_code_convert
-	.extern	_entry_fetch
-	.extern	_memcpy
-	.extern	_memset
-	.extern	_strlen
 ; (entry label _dialstr_build_terminated:: and the final ret come from the C wrapper)
 	ld	hl,0ffdfh
 	call	__fent

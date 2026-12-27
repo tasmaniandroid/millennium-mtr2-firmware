@@ -1,4 +1,4 @@
-MTR2 FW 2.11 (NKA1X02) -- source tree
+MTR2 FW 2.12 (NLA1X05) -- source tree
 =====================================
 
 FIRMWARE OVERVIEW
@@ -21,24 +21,23 @@ Build (DOS / dosemu / DOSBox-X, Softools 1.60d kit):
   copy the kit's INCLUDE\*.H into SYSINC\, then run BUILD.BAT. No other step.
   Output: FW.BIN = the complete 512 KB flash image (524,288 bytes, written by SLINK; the erased-flash 0FFh tail
           comes from RESIDENT\ROMFILL.ASM), FW.MAP (banked map), BUILD.LOG, LINK.LOG.
-  Reference ROM (FW 2.11 NKA1X02, U2 ST M29F040B, 524,288 B) sha256:
-      a0b88b3efcd46c9aa7455a11d4a38686800a7ae1a0b539ecd8981ea44c4e87e6
+  Reference ROM (FW 2.12 NLA1X05, FLASH0 (application chip), 524,288 B) sha256:
+      4e05f977940f64de917f3921f6e8c2451558a3e2e7a6cda413e7add3205805fb
   Expected FW.BIN sha256 = the same value (the build target is a byte-identical image).
 
 Where edits go: this tree is the source. Edit the modules/headers here and rebuild; keep FW.BIN identical unless a
 change is intended (a different declaration order or object grouping moves the veneer table, see NOTES.TXT).
 
 Layout
-  RESIDENT\*.ASM      resident code 0x0000-0x0E8E: CRT0, KSCHED, KISR, KIPC, KTIME, KUTIL, HEAPTONE, SLE4406, INT1BODY (hand assembly)
-  RESIDENT\ABSSYMS.ASM 53 absolute equates: 53 ROM addresses with no defining object (RESIDENT\*.INC, one per subsystem)
+  RESIDENT\*.ASM      resident code 0x0000-0x0F10: CRT0, KSCHED, KISR, KIPC, KTIME, KUTIL, HEAPTONE, SLE4406, INT1BODY, RESC (hand assembly)
+  RESIDENT\ABSSYMS.ASM 15 absolute equates: 14 ROM addresses with no defining object (RESIDENT\*.INC, one per subsystem) and 1 RAM cell without a C definition (sys_stack_top)
                       (all but the few in NAMES.TXT carry their GLOBALS.H / role name)
-  RESIDENT\LIBREFS.ASM reference-only segment pulling the SC180.LIB members the ROM carries ('omit': no bytes)
   RESIDENT\ROMFILL.ASM 0FFh fill after the last window's content (linked last)
-  SC180.LIB           runtime library: 0x0E8F-0x192F (helpers, mem/str, heap, strtol) + MMU180 (BANK_CODE 0x324E)
-  CONST pool          0x1930-0x324D: CPHEAD + CPMID (const-only objects linked among the banked modules) + tail tables defined at the end of their owner modules (CPT24 closes the pool)
-  MODULES\<ROLE>.C     198 C modules: 196 banked modules named by role (glossary below) + RAM8000.C, RAMCELLS.C (not banked); MAP.TXT gives window,
-                      range, purpose and functions of each (1657 C functions in ROM order)
-  ASM\<ROLE>n.ASI      124 hand-assembly routines, included by their module at their ROM position
+  SC180.LIB           runtime library: 0x0F11-0x19E0 (helpers, mem/str, heap, strtol) + MMU180 (BANK_CODE 0x30F3)
+  CONST pool          0x19E1-0x30F2: CPHEAD + CPMID (const-only objects linked among the banked modules) + tail tables defined at the end of their owner modules (CPT21 closes the pool)
+  MODULES\<ROLE>.C     194 C modules: 191 banked modules named by role (glossary below) + RAM8000.C, RAMCELLS.C, RESC.C (not banked); MAP.TXT gives window,
+                      range, purpose and functions of each (1758 C functions in ROM order)
+  ASM\<ROLE>n.ASI      114 hand-assembly routines, included by their module at their ROM position
   INCLUDE\<MOD>.H     one header per module: the prototypes of the functions <MOD>.C defines, as defined
   INCLUDE\<SUBSYS>.H  one header per subsystem: types, macros and global data (no function prototypes)
   FW.LNK              link order: resident objects, SC180.LIB, banked modules in ROM order, ROMFILL; -R lines

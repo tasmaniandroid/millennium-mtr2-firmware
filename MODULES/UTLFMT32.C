@@ -1,30 +1,26 @@
 /* UTLFMT32.C -- Small bank-00 helpers: gap block and u32 decimal formatter.
- * 1 C function(s), 1 assembly routine(s).
+ * 1 C function(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #include "RTCCAL.H"
 
 /* ---- functions this module calls ---- */
 extern uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern ldiv_t2 ldiv(int32_t a, int32_t b);
 extern void * memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void * memset();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint8_t fmt_u32_to_decimal_buf(uint8_t *dst, uint8_t outlen, int32_t val, uint8_t flags, uint8_t minw, uint8_t prec);
-
-/* delay_loop_hl (00:6403): ROM: 00:6403 (was b00_gap_6403) -- hand assembly, ASM\UTLFMT32.ASI */
-#asm
-	.cseg
-	.include	"ASM\UTLFMT32.ASI"
-#endasm
 
 uint8_t fmt_u32_to_decimal_buf(uint8_t *dst, uint8_t outlen, int32_t val, uint8_t flags, uint8_t minw, uint8_t prec)
 {
@@ -47,7 +43,7 @@ uint8_t fmt_u32_to_decimal_buf(uint8_t *dst, uint8_t outlen, int32_t val, uint8_
     if (T != 0)
         buf[--pos] = fill + (uint8_t)(T % 10);
     val = T / 10;
-    while (0 < val && 0 < pos) {
+    while (val > 0 && pos > 0) {
         r = ldiv(val, 10);
         val = r.quot;
         buf[--pos] = (uint8_t)r.rem + fill;

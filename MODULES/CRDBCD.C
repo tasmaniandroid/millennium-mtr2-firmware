@@ -1,27 +1,33 @@
 /* CRDBCD.C -- Card BCD pack/decode, record build.
- * 15 C function(s).
+ * 14 C function(s).
  */
+
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "CARDSEC.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#include "CRDBCD.H"
+#include "PERMSG.H"
+#include "SLE4406.H"
+
+#include <STRING.H>
 
 #define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
 
 #define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
 
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "CRDBCD.H"
-#include "CRDTYPE.H"
-#include "SLE4406.H"
-
-#include <STRING.H>
+struct card_slot;    /* incomplete here on purpose: full layout in card/card_types.h; state bit3 is tested inside card_flags_bit3_test */
 
 /* ---- functions this module calls ---- */
-extern uint16_t  swap_byte_pair();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint8_t card_type_match_lookup(const uint8_t *ctx, uint8_t *rec);
+extern uint16_t swap_byte_pair(uint16_t v);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 void bcd_u32_to_packed(uint32_t v, uint8_t *out);
@@ -31,7 +37,6 @@ uint32_t card_bcd_u32_pack_accum(uint32_t v);
 int16_t card_value_decode_4b_table(const uint8_t *cells);
 int32_t card_value_decode_times(const uint8_t *ctx);
 void card_record_build_bcd_9x(const uint8_t *ctx, uint8_t *out);
-void card_record_copy_pair_0_7(uint8_t *src, uint8_t *dst);
 uint8_t card_rec_build_match_type(const uint8_t *ctx);
 uint8_t card_sec_bitmap_build(const uint8_t *ctx);
 uint8_t card_sec_bm_even_inv_out(uint8_t *out);
@@ -133,19 +138,12 @@ void card_record_build_bcd_9x(const uint8_t *ctx, uint8_t *out)
     out[9] = (b[4] << 4) | 0x0e;
 }
 
-void card_record_copy_pair_0_7(uint8_t *src, uint8_t *dst)
-{
-    uint8_t *q = src + 3;
-    uint8_t *p = src;
-    *dst = *p;
-    *(dst + 1) = *(q + 4);
-}
-
 uint8_t card_rec_build_match_type(const uint8_t *ctx)
 {
     uint8_t r;
-    card_record_build_bcd_9x(ctx, card_status_record_buf);
-    r = card_type_match_lookup(ctx, card_status_record_buf);
+    uint8_t rec[10];
+    card_record_build_bcd_9x(ctx, rec);
+    r = card_type_match_lookup(ctx, rec);
     return r;
 }
 
@@ -226,7 +224,7 @@ void card_sec_verify_cmp_large(const uint8_t *ctx, long units)
                 t >>= 1;
             if (b[i] != 0) {
                 if (t <= units) {
-                    k = (card_unit_weight[i] - t + units) / card_unit_weight[i];
+                    k = (card_unit_weight[i] + units - t) / card_unit_weight[i];
                     if (!i)
                         avail = popcount8(b[i] & 0x78) >> 1;
                     else

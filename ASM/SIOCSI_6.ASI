@@ -1,4 +1,4 @@
-; SIOCSI_6.ASI: csio_release_bus @ 03:66ca (32 B) -- hand-written routine: (entry label _csio_release_bus:: and the final ret come from the C wrapper)
+; SIOCSI_6.ASI: csio_release_bus @ 03:5bea (32 B) -- hand-written routine: (entry label _csio_release_bus:: and the final ret come from the C wrapper)
 ; (entry label _csio_release_bus:: and the final ret come from the C wrapper)
 	ld	hl,_ram_u8_936f
 	ld	(hl),0h

@@ -7,7 +7,8 @@
 #include "TYPES.H"
 #include "KERNEL.H"
 
-void call_tone_state_b_set_flag(const uint8_t *buf);   /* hand asm, RESIDENT/HEAPTONE.ASM */
+void tone_dial_post_mode_clear(const uint8_t *buf);   /* hand asm, RESIDENT/HEAPTONE.ASM */
+void tone_dial_post_mode_set(const uint8_t *buf);   /* hand asm, RESIDENT/HEAPTONE.ASM */
 void tone_seq_stop(void);   /* hand asm, RESIDENT/HEAPTONE.ASM */
 
 #endif

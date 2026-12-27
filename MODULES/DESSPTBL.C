@@ -29,10 +29,10 @@ void des_rounds_decrypt(uint8_t *key, uint8_t *blk);
 void des_encrypt_block(uint8_t *key, uint8_t *in, uint8_t *out);
 void des_decrypt_block(uint8_t *key, uint8_t *in, uint8_t *out);
 
-/* des_sp_5000 @ 36:5000-5100: typed data at its ROM position (bank CODE) */
+/* des_sp1 @ 36:5000-5100: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint32_t des_sp_5000[64] = {
+const uint32_t des_sp1[64] = {
     0x00808200UL, 0x00000000UL, 0x00008000UL, 0x00808202UL,
     0x00808002UL, 0x00008202UL, 0x00000002UL, 0x00008000UL,
     0x00000200UL, 0x00808200UL, 0x00808202UL, 0x00000200UL,
@@ -53,10 +53,10 @@ const uint32_t des_sp_5000[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_sp_5100 @ 36:5100-5200: typed data at its ROM position (bank CODE) */
+/* des_sp2 @ 36:5100-5200: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint32_t des_sp_5100[64] = {
+const uint32_t des_sp2[64] = {
     0x40084010UL, 0x40004000UL, 0x00004000UL, 0x00084010UL,
     0x00080000UL, 0x00000010UL, 0x40080010UL, 0x40004010UL,
     0x40000010UL, 0x40084010UL, 0x40084000UL, 0x40000000UL,
@@ -77,10 +77,10 @@ const uint32_t des_sp_5100[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_sp_5200 @ 36:5200-5300: typed data at its ROM position (bank CODE) */
+/* des_sp3 @ 36:5200-5300: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint32_t des_sp_5200[64] = {
+const uint32_t des_sp3[64] = {
     0x00000104UL, 0x04010100UL, 0x00000000UL, 0x04010004UL,
     0x04000100UL, 0x00000000UL, 0x00010104UL, 0x04000100UL,
     0x00010004UL, 0x04000004UL, 0x04000004UL, 0x00010000UL,
@@ -101,10 +101,10 @@ const uint32_t des_sp_5200[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_sp_5300 @ 36:5300-5400: typed data at its ROM position (bank CODE) */
+/* des_sp4 @ 36:5300-5400: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint32_t des_sp_5300[64] = {
+const uint32_t des_sp4[64] = {
     0x80401000UL, 0x80001040UL, 0x80001040UL, 0x00000040UL,
     0x00401040UL, 0x80400040UL, 0x80400000UL, 0x80001000UL,
     0x00000000UL, 0x00401000UL, 0x00401000UL, 0x80401040UL,
@@ -125,10 +125,10 @@ const uint32_t des_sp_5300[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_sp_5400 @ 36:5400-5500: typed data at its ROM position (bank CODE) */
+/* des_sp5 @ 36:5400-5500: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint32_t des_sp_5400[64] = {
+const uint32_t des_sp5[64] = {
     0x00000080UL, 0x01040080UL, 0x01040000UL, 0x21000080UL,
     0x00040000UL, 0x00000080UL, 0x20000000UL, 0x01040000UL,
     0x20040080UL, 0x00040000UL, 0x01000080UL, 0x20040080UL,
@@ -149,10 +149,10 @@ const uint32_t des_sp_5400[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_sp_5500 @ 36:5500-5600: typed data at its ROM position (bank CODE) */
+/* des_sp6 @ 36:5500-5600: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint32_t des_sp_5500[64] = {
+const uint32_t des_sp6[64] = {
     0x10000008UL, 0x10200000UL, 0x00002000UL, 0x10202008UL,
     0x10200000UL, 0x00000008UL, 0x10202008UL, 0x00200000UL,
     0x10002000UL, 0x00202008UL, 0x00200000UL, 0x10000008UL,
@@ -173,10 +173,10 @@ const uint32_t des_sp_5500[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_sp_5600 @ 36:5600-5700: typed data at its ROM position (bank CODE) */
+/* des_sp7 @ 36:5600-5700: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint32_t des_sp_5600[64] = {
+const uint32_t des_sp7[64] = {
     0x00100000UL, 0x02100001UL, 0x02000401UL, 0x00000000UL,
     0x00000400UL, 0x02000401UL, 0x00100401UL, 0x02100400UL,
     0x02100401UL, 0x00100000UL, 0x00000000UL, 0x02000001UL,
@@ -197,10 +197,10 @@ const uint32_t des_sp_5600[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_sp_5700 @ 36:5700-5800: typed data at its ROM position (bank CODE) */
+/* des_sp8 @ 36:5700-5800: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint32_t des_sp_5700[64] = {
+const uint32_t des_sp8[64] = {
     0x08000820UL, 0x00000800UL, 0x00020000UL, 0x08020820UL,
     0x08000000UL, 0x08000820UL, 0x00000020UL, 0x08000000UL,
     0x00020020UL, 0x08020000UL, 0x08020820UL, 0x00020800UL,
@@ -221,10 +221,10 @@ const uint32_t des_sp_5700[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_pc1_tab_5800 @ 36:5800-5880: typed data at its ROM position (bank CODE) */
+/* des_pc1_tab @ 36:5800-5880: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint16_t des_pc1_tab_5800[64] = {
+const uint16_t des_pc1_tab[64] = {
     56, 48, 40, 32, 24, 16, 8, 0, 57, 49, 41, 33, 25, 17, 9, 1,
     58, 50, 42, 34, 26, 18, 10, 2, 59, 51, 43, 35, 255, 255, 255, 255,
     62, 54, 46, 38, 30, 22, 14, 6, 61, 53, 45, 37, 29, 21, 13, 5,
@@ -233,10 +233,10 @@ const uint16_t des_pc1_tab_5800[64] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* des_pc2_tab_5880 @ 36:5880-5900: typed data at its ROM position (bank CODE) */
+/* des_pc2_tab @ 36:5880-5900: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const uint16_t des_pc2_tab_5880[64] = {
+const uint16_t des_pc2_tab[64] = {
     13, 16, 10, 23, 0, 4, 255, 255, 2, 27, 14, 5, 20, 9, 255, 255,
     22, 18, 11, 3, 25, 7, 255, 255, 15, 6, 26, 19, 12, 1, 255, 255,
     44, 55, 34, 40, 50, 58, 255, 255, 33, 43, 54, 48, 36, 51, 255, 255,
@@ -253,7 +253,7 @@ void des_key_permute_pc1(uint8_t *in, uint8_t *out)
     uint8_t *sp;
     memset(out, 0, 8);
     for (i = 0; i < 64; i++) {
-        idx = des_pc1_tab_5800[i];
+        idx = des_pc1_tab[i];
         if (idx != 0xff) {
             sp = in + (idx >> 3);
             dp = out + (i >> 3);
@@ -270,7 +270,7 @@ void des_key_permute_pc2(uint8_t *in, uint8_t *out)
     uint8_t *sp;
     memset(out, 0, 8);
     for (i = 0; i < 64; i++) {
-        idx = des_pc2_tab_5880[i];
+        idx = des_pc2_tab[i];
         if (idx != 0xff) {
             sp = in + (idx >> 3);
             dp = out + (i >> 3);
@@ -420,40 +420,40 @@ void des_rounds_encrypt(uint8_t *key, uint8_t *blk)
         K0 = ((struct des_ks *)key)[i].a;
         K1 = ((struct des_ks *)key)[i++].b;
         w = (R << 3) | (R >> 29);
-        f = SPX(des_sp_5700, w ^ K1);
+        f = SPX(des_sp8, w ^ K1);
         w = (w >> 4) | (w << 28);
-        f |= SPX(des_sp_5600, (K1 >> 8) ^ w);
+        f |= SPX(des_sp7, (K1 >> 8) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5500, (K1 >> 16) ^ w);
+        f |= SPX(des_sp6, (K1 >> 16) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5400, (K1 >> 24) ^ w);
+        f |= SPX(des_sp5, (K1 >> 24) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5300, w ^ K0);
+        f |= SPX(des_sp4, w ^ K0);
         w >>= 4;
-        f |= SPX(des_sp_5200, (K0 >> 8) ^ w);
+        f |= SPX(des_sp3, (K0 >> 8) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5100, (K0 >> 16) ^ w);
+        f |= SPX(des_sp2, (K0 >> 16) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5000, (K0 >> 24) ^ w);
+        f |= SPX(des_sp1, (K0 >> 24) ^ w);
         L ^= f;
         K0 = ((struct des_ks *)key)[i].a;
         K1 = ((struct des_ks *)key)[i++].b;
         w = (L << 3) | (L >> 29);
-        f = SPX(des_sp_5700, w ^ K1);
+        f = SPX(des_sp8, w ^ K1);
         w = (w >> 4) | (w << 28);
-        f |= SPX(des_sp_5600, (K1 >> 8) ^ w);
+        f |= SPX(des_sp7, (K1 >> 8) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5500, (K1 >> 16) ^ w);
+        f |= SPX(des_sp6, (K1 >> 16) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5400, (K1 >> 24) ^ w);
+        f |= SPX(des_sp5, (K1 >> 24) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5300, w ^ K0);
+        f |= SPX(des_sp4, w ^ K0);
         w >>= 4;
-        f |= SPX(des_sp_5200, (K0 >> 8) ^ w);
+        f |= SPX(des_sp3, (K0 >> 8) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5100, (K0 >> 16) ^ w);
+        f |= SPX(des_sp2, (K0 >> 16) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5000, (K0 >> 24) ^ w);
+        f |= SPX(des_sp1, (K0 >> 24) ^ w);
         R ^= f;
     } while (i < 16);
     *(uint32_t *)blk = R;
@@ -472,40 +472,40 @@ void des_rounds_decrypt(uint8_t *key, uint8_t *blk)
         K0 = ((struct des_ks *)key)[i].a;
         K1 = ((struct des_ks *)key)[i--].b;
         w = (R << 3) | (R >> 29);
-        f = SPX(des_sp_5700, w ^ K1);
+        f = SPX(des_sp8, w ^ K1);
         w = (w >> 4) | (w << 28);
-        f |= SPX(des_sp_5600, (K1 >> 8) ^ w);
+        f |= SPX(des_sp7, (K1 >> 8) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5500, (K1 >> 16) ^ w);
+        f |= SPX(des_sp6, (K1 >> 16) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5400, (K1 >> 24) ^ w);
+        f |= SPX(des_sp5, (K1 >> 24) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5300, w ^ K0);
+        f |= SPX(des_sp4, w ^ K0);
         w >>= 4;
-        f |= SPX(des_sp_5200, (K0 >> 8) ^ w);
+        f |= SPX(des_sp3, (K0 >> 8) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5100, (K0 >> 16) ^ w);
+        f |= SPX(des_sp2, (K0 >> 16) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5000, (K0 >> 24) ^ w);
+        f |= SPX(des_sp1, (K0 >> 24) ^ w);
         L ^= f;
         K0 = ((struct des_ks *)key)[i].a;
         K1 = ((struct des_ks *)key)[i--].b;
         w = (L << 3) | (L >> 29);
-        f = SPX(des_sp_5700, w ^ K1);
+        f = SPX(des_sp8, w ^ K1);
         w = (w >> 4) | (w << 28);
-        f |= SPX(des_sp_5600, (K1 >> 8) ^ w);
+        f |= SPX(des_sp7, (K1 >> 8) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5500, (K1 >> 16) ^ w);
+        f |= SPX(des_sp6, (K1 >> 16) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5400, (K1 >> 24) ^ w);
+        f |= SPX(des_sp5, (K1 >> 24) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5300, w ^ K0);
+        f |= SPX(des_sp4, w ^ K0);
         w >>= 4;
-        f |= SPX(des_sp_5200, (K0 >> 8) ^ w);
+        f |= SPX(des_sp3, (K0 >> 8) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5100, (K0 >> 16) ^ w);
+        f |= SPX(des_sp2, (K0 >> 16) ^ w);
         w >>= 4;
-        f |= SPX(des_sp_5000, (K0 >> 24) ^ w);
+        f |= SPX(des_sp1, (K0 >> 24) ^ w);
         R ^= f;
     } while (i > 0);
     *(uint32_t *)blk = R;

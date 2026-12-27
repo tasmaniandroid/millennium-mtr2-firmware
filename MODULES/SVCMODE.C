@@ -1,14 +1,10 @@
-/* SVCMODE.C -- Service/limited-service mode UI entry/leave, terminal status, service messages, all-clear.
- * 20 C function(s).
+/* SVCMODE.C -- Service/limited-service mode UI entry/leave, terminal status, service messages.
+ * 16 C function(s).
  */
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void lrec_noop_stub();
-extern void modreg_init_all();
-extern void cmd_cursor_rescan_hdlr_0e();
-extern uint8_t bitmap_b4c1_test_bit(uint16_t code);
 extern void dtmf_sess_event_flags_hdlr();
 extern void call_end_disp_by_flag_arg();
 extern void call_end_periph_ph_teardown();
@@ -17,9 +13,13 @@ extern void ui_state_set(uint16_t a);
 extern void swipe_disable();
 extern void swipe_state_clear();
 extern void rate_msg_stop();
+extern void cmd_cursor_rescan_hdlr_0e();
 extern void ui_state_set_clear_aux(uint8_t arg);
+extern void modreg_init_all();
+extern void lrec_noop_stub();
 extern void config_sel_cycle_next_b();
 extern uint8_t config_sel_pick_first_b();
+extern void idle_notice_stop();
 
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -30,10 +30,11 @@ extern uint8_t config_sel_pick_first_b();
 #include "APDUFN.H"
 #include "KERNEL.H"
 #include "CARD.H"
+#include "EEPROM.H"
 #include "GLOBALS.H"
-#include "HW.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "ALMLOG.H"
 #include "CALENDCK.H"
 #include "CALEVDSP.H"
 #include "CFGSEL.H"
@@ -47,41 +48,44 @@ extern uint8_t config_sel_pick_first_b();
 #include "SWPCTL.H"
 #include "SWPSTATE.H"
 #include "VFDDRV.H"
+/* prototypes from KIPC.H, KSCHED.H, UIDISP.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
+
+struct ptab;
+
+struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
 /* ---- functions this module calls ---- */
 
 extern void context_push(uint16_t a, uint16_t b, uint16_t c);
-extern void task_clear_flags(uint16_t task, uint16_t flags);
 extern void task_or_byte6(uint16_t a, uint16_t b);
-extern void task_set_flags(uint16_t task, uint16_t grp, uint16_t delay);
-extern void task_signal(uint16_t task, uint16_t ev);
 extern void task_signal_grp(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
 int terminal_status_commit(void);
 void service_limited_enter(void);
 void service_limited_ui_suspend(void);
-void service_limited_ui_resume(void);
+void service_limited_ui_resume(uint8_t m);
 void service_msg_by_mode(uint8_t m);
 void service_msg_display(uint16_t a);
 void service_msg_language_cycle(void);
 void service_mem_bad_enter(void);
 void service_noop_stub(void);
 void service_oos_enter(void);
-void service_oos_leave(void);
-void service_ui_enable_apply(void);
+void service_oos_leave(uint8_t m);
+void service_ui_enable_apply(uint8_t m);
 void service_degrade_enter(void);
 void service_degrade_leave(uint8_t m);
 void service_op_mode_recalc(void);
 void eeprom_wr_done_stat_refresh(void);
-void term_all_clear_pending_set(void);
-void all_clear_pending_clear(void);
-void all_clear_event_post(void);
-uint8_t try_func_4300_codes_82_85(void);
 
 int terminal_status_commit(void)
 {
     uint8_t prev;
+    uint16_t dla_ev;
 
     if (event_grp23.b.queue_events & 0x10) {
         terminal_status_phase = 2;
@@ -93,7 +97,7 @@ int terminal_status_commit(void)
         service_limited_flag = 0;
     if (terminal_status_phase == 0)
         return 0;
-    ncc_dla_state_flags.b.craft_call_mode_flags &= 0xe7;
+    ncc_dla_state_flags.b.craft_call_mode_flags &= 0xe5;   /* 2.11: 0xe7 */
     terminal_status_shadow &= 0xef;
     if (ui_cardslot_flags.b.lo & 8) {
         if (!(event_grp23.b.queue_events & 0xf7))
@@ -119,10 +123,19 @@ int terminal_status_commit(void)
             service_oos_enter();
             call_mode_flags_985c &= 0xfe;
         } else
-            service_oos_leave();
+            service_oos_leave(prev);
         terminal_status_phase = 3;
         service_msg_by_mode(8);
         return 0;
+    }
+    if (!(ncc_dla_state_flags.b.lo & 0x20) && (ui_cardslot_flags.b.ncc_call_req_flags & 1) && !(ui_cardslot_flags.b.lo & 8) &&
+        !(dla_handoff_flags & 1) && (ncc_status_flags_b4d9 & 0x10)) {
+        dla_ev = 0x800;
+        if (input_status_b4c3 & 0x10) {
+            dla_ev |= 0x1000;
+            craft_status_bytes.f.craft_status_flags_9843 |= 4;
+        }
+        task_signal(TASK_DLA, dla_ev);
     }
     if (terminal_status == 0)
         ui_mode_phase_request = config_image.install_mode;
@@ -160,7 +173,7 @@ int terminal_status_commit(void)
     }
     if (!(terminal_status & 4) && ((event_grp23.b.queue_events & 0x20) || (prev & 4))) {
         call_mode_flags_985c &= 0xfe;
-        service_limited_ui_resume();
+        service_limited_ui_resume(prev);
     } else if (!(terminal_status & 0x50) && ((event_grp23.b.queue_events & 0x20) || (prev & 0x50))) {
         if (terminal_status & 4) {
             call_mode_flags_985c |= 1;
@@ -168,7 +181,7 @@ int terminal_status_commit(void)
             service_msg_by_mode(8);
             return 0;
         } else
-            service_oos_leave();
+            service_oos_leave(prev);
     } else if (!(terminal_status & 0xf0)) {
         if ((terminal_status & 3) && ((event_grp23.b.queue_events & 0x40) || !(prev & 3)))
             service_degrade_enter();
@@ -187,6 +200,10 @@ int terminal_status_commit(void)
                 swipe_disable();
             }
         }
+    }
+    if ((prev & 0x5b) && !(terminal_status & 0x5b) && (call_mode_flags_985c & 4)) {
+        call_mode_flags_985c &= 0xfb;
+        event_flag_update(0x63, 1, 0);
     }
     event_grp23.b.queue_events |= event_grp0.b.ctl_events & 3;
     if (event_grp23.b.queue_events & 7)
@@ -225,13 +242,13 @@ void service_limited_ui_suspend(void)
         svc_fault_clear_due = 1;
 }
 
-void service_limited_ui_resume(void)
+void service_limited_ui_resume(uint8_t m)
 {
     if (!(ui_cardslot_flags.b.lo & 8) || (ncc_dla_state_flags.b.craft_call_mode_flags & 1)) {
         service_op_mode_recalc();
         if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x20))
             ncc_dla_state_flags.b.craft_call_mode_flags |= 0x20;
-        service_ui_enable_apply();
+        service_ui_enable_apply(m);
     }
 }
 
@@ -251,7 +268,7 @@ void service_msg_by_mode(uint8_t m)
 L2:
     if (call_mode_flags_985c & 1) {
         service_msg_prev_code = 6;
-        if (service_limited_flag && call_state == 0x0d)
+        if (service_limited_flag && call_state == 0x64)   /* 2.11: 0x0d */
             return;
     } else {
         service_msg_prev_code = 0;
@@ -305,6 +322,7 @@ L3:
 void service_msg_display(uint16_t a)
 {
     service_msg_code = a;
+    idle_notice_stop();
     if (service_msg_code != 0xff) {
         if (a == 0x46) {
             if (call_input_mode == 0) {
@@ -369,6 +387,8 @@ void service_oos_enter(void)
 {
     ncc_dla_state_flags.b.craft_call_mode_flags &= 0xfb;
     swipe_state_clear();
+    if (ram_u8_9804 == 0x10 || ram_u8_9804 == 0x20)
+        ram_u8_9804 = 0;
     if ((ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) || service_limited_flag) {
         call_end_periph_ph_teardown(service_limited_flag);
         dtmf_event_flags_update(4);
@@ -383,7 +403,7 @@ void service_oos_enter(void)
     }
 }
 
-void service_oos_leave(void)
+void service_oos_leave(uint8_t m)
 {
     if (!(ui_cardslot_flags.b.lo & 8) || (ncc_dla_state_flags.b.craft_call_mode_flags & 1)) {
         if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x20)) {
@@ -391,12 +411,12 @@ void service_oos_leave(void)
             service_op_mode_recalc();
             if ((call_mode_flags_985c & 1) && (terminal_status & 3) == 3 && svc_fault_clear_due == 1)
                 ui_mode_phase_request = 3;
-            service_ui_enable_apply();
+            service_ui_enable_apply(m);
         }
     }
 }
 
-void service_ui_enable_apply(void)
+void service_ui_enable_apply(uint8_t m)
 {
     if (ui_mode_phase_request != 3) {
         ncc_dla_state_flags.b.craft_call_mode_flags |= 4;
@@ -405,10 +425,8 @@ void service_ui_enable_apply(void)
     if (service_limited_flag == 0 || (ui_cardslot_flags.b.ncc_call_req_flags & 0x40))
         swipe_state_clear();
     if (service_limited_flag == 0 && svc_fault_clear_due == 1) {
-        if ((terminal_status & 3) == 0 && !(boot_state_tab_master.ev_latched.svc_ui_status_flags & 1)) {
-            term_all_clear_pending_set();
-            svc_fault_clear_due = 0;
-        }
+        if ((terminal_status & 3) == 0 && !(boot_state_tab_master.ev_latched.svc_ui_status_flags & 1))
+            svc_fault_clear_due = 0;   /* 2.11 also armed the all-clear report (term_all_clear_pending_set) */
         if (line_call_step_counter >= line_call_step_retry_limit) {
             line_call_step_counter = 0;
             event_flag_update(0x22, 0, 0);
@@ -439,14 +457,8 @@ void service_degrade_leave(uint8_t m)
             task_or_byte6(TASK_UI_CALL_SCREEN, 0x40);
         }
         task_signal_grp(TASK_UI_CALL_SCREEN, 0x4000);
-        if (svc_fault_clear_due == 1) {
-            term_all_clear_pending_set();
-            if ((m & 2) && !(terminal_status & 2) && !(terminal_status & 0x40)) {
-                if (!(m & 1) || (terminal_status & 1) || (terminal_status & 0x40))
-                    all_clear_event_post();
-            }
-            svc_fault_clear_due = 0;
-        }
+        if (svc_fault_clear_due == 1)
+            svc_fault_clear_due = 0;   /* 2.11 also posted the all-clear event (term_all_clear_pending_set / all_clear_event_post by m) */
     }
 }
 
@@ -465,31 +477,4 @@ void eeprom_wr_done_stat_refresh(void)
     else
         term_fault_word_b.b.craft_change_flags |= 4;
     stat_flags_update_by_op(0, 0);
-}
-
-void term_all_clear_pending_set(void)
-{
-    if ((terminal_status & 3) == 0 && try_func_4300_codes_82_85())
-        all_clear_pending = 1;
-}
-
-void all_clear_pending_clear(void)
-{
-    all_clear_pending = 0;
-}
-
-void all_clear_event_post(void)
-{
-    if (all_clear_pending) {
-        event_flag_update(0x63, 1, 0);
-        all_clear_pending = 0;
-    }
-}
-
-uint8_t try_func_4300_codes_82_85(void)
-{
-    uint8_t r = 1;
-    if (bitmap_b4c1_test_bit(0x82) || bitmap_b4c1_test_bit(0x83) || bitmap_b4c1_test_bit(0x84) || bitmap_b4c1_test_bit(0x85))
-        r = 0;
-    return r;
 }

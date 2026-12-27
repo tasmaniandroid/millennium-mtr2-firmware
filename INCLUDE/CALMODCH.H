@@ -8,6 +8,7 @@
 #include "CALL.H"
 
 void call_mode_chg_by_new_mode(uint8_t x);
+void call_mode_clear_bit2_revert(void);
 void call_mode_set_bit2_dispatch(void);
 
 #endif

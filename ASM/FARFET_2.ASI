@@ -1,4 +1,4 @@
-; FARFET_2.ASI: dma0_start_mem_xfer @ 60:6833 (115 B) -- hand-written routine: bank 60 6833-68a5, 115 B)  hand-asm (was C with an inline-asm body)
+; FARFET_2.ASI: dma0_start_mem_xfer @ 63:683a (115 B) -- hand-written routine: bank 60 6833-68a5, 115 B)  hand-asm (was C with an inline-asm body)
 ;------------------------------------------------------------------------------
 ; dma0_start_mem_xfer  (bank 60 6833-68a5, 115 B)  hand-asm (was C with an inline-asm body)
 ;   int16_t dma0_start_mem_xfer(uint16_t nv_addr, uint16_t ram_dst, uint16_t len);
@@ -36,7 +36,7 @@ _DMA0_START_MEM_XFER_TAIL::
 	add	hl,de
 	out0	(23h),l
 	out0	(24h),h
-	ld	a,(X1ab)
+	ld	a,(_phys_ram_base+2)
 	adc	a,0h
 	out0	(25h),a
 	in0	a,(30h)
@@ -64,5 +64,4 @@ L_dma0_lt:
 L_dma0_done:
 	pop	ix
 	ret
-	.extern	X1ab
 	.extern	_nv_store_size

@@ -8,6 +8,9 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALCLTBL.H"
 #include "CALDIGCP.H"
 #include "CALSTATE.H"
@@ -15,9 +18,10 @@
 #include "UISLOT.H"
 #include "UISTATE.H"
 
+#include <STRING.H>
+
 /* ---- functions this module calls ---- */
-extern void *memset_alt(void *d, uint8_t v, uint16_t n);
-extern void packed_digits_append_bcd(void *dst, const void *src, uint16_t n);
+extern void packed_digits_append_bcd(uint8_t *d, uint8_t *s, uint16_t n);
 
 /* ---- functions defined in this module ---- */
 uint8_t call_route_copy_digits(void);
@@ -27,7 +31,7 @@ void call_teardown_idle_state(void);
 uint8_t call_route_copy_digits(void)
 {
     uint16_t v;
-    memset_alt(&v, 0xee, 2);
+    memset(&v, 0xee, 2);
     if (call_dial_record_type_flag == 1)
         packed_digits_append_bcd(&v, &dial_digit_buf[3], 4);
     else
@@ -48,14 +52,18 @@ void call_teardown_clr_tsk_slots(void)
     task_flags_reset_clr_slots(TASK_UI);
     task_evt_clear_locked(TASK_DTMF_EVENT);
     task_flags_reset_clr_slots(TASK_RATE_MSG);
+    task_flags_reset_clr_slots(TASK_CALL_STATE_EVENT);
     speech_prompt_state_reset();
     dtmf_event_code = 0;
     dtmf_event_flags = 0;
     call_charge_commit_state = 0;
-    dla_handoff_flags &= 0xfe;
+    dla_handoff_flags &= 0xfa;
+    if (swipe_sensor_any)
+        dla_handoff_flags |= 0x10;
     ui_screen_id = 0;
     sess_state = 0;
     call_sub_state = 0;
+    call_state = 0;
 }
 
 void call_teardown_idle_state(void)

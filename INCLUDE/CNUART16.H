@@ -8,6 +8,5 @@
 #include "PERIPH.H"
 
 void coin_uart_init_16550(void);
-void coin_uart_state_init(void);
 
 #endif

@@ -1,23 +1,14 @@
-; CRDT1_7.ASI: card_t1_rx_prologue_byte @ 5d:5e5d (211 B) -- hand-written routine: (entry label _card_t1_rx_prologue_byte:: and the final ret come from the C wrapper)
-; (entry label _card_t1_rx_prologue_byte:: and the final ret come from the C wrapper)
-	push	ix
-	ld	ix,0h
-	add	ix,sp
+; CRDT1_7.ASI: card_t1_tx_inf_byte @ 60:6064 (90 B) -- hand-written routine: _CARD_T1_TX_INF_BYTE (2.12 60:6064, 90 B): T=1 tx state 2 -- INF bytes with checksum; after the last
+; _CARD_T1_TX_INF_BYTE (2.12 60:6064, 90 B): T=1 tx state 2 -- INF bytes with checksum; after the last
+; switch to card_t1_tx_epilogue_byte (2.11 5d:6067, inside the 2.11 card_t1_tx_byte row)
+_CARD_T1_TX_INF_BYTE::
 	ld	hl,(_card_t1_ctx)
-	ld	de,10h
+	ld	de,25h
 	add	hl,de
-	push	hl
 	ld	e,(hl)
 	inc	hl
 	ld	d,(hl)
-	inc	de
-	pop	hl
-	ld	(hl),e
-	inc	hl
-	ld	(hl),d
-	dec	de
-	ld	a,(ix+4h)
-	ld	(de),a
+	ld	a,(de)
 	ld	l,a
 	ld	h,0h
 	push	hl
@@ -32,105 +23,41 @@
 	pop	hl
 	ld	(hl),a
 	or	a,a
-	jp	nz,L62f2d
+	jr	nz,L630ab
 	ld	hl,(_card_t1_ctx)
-	ld	de,1eh
+	ld	de,16h
 	add	hl,de
-	inc	hl
-	inc	hl
-	ld	a,(hl)
-	or	a,a
-	jr	nz,L62ec3
-	ld	hl,(_card_t1_ctx)
-	ld	de,18h
-	add	hl,de
-	ld	de,5f92h
+	ld	de,_CARD_T1_TX_EPILOGUE_BYTE
 	ld	(hl),e
 	inc	hl
 	ld	(hl),d
 	call	_card_t1_epilogue_is_crc
 	cp	a,1h
-	jr	nz,L62eb7
+	jr	nz,L630a1
 	ld	a,2h
-	jr	L62eb9
-L62eb7:
+	jr	L630a3
+L630a1:
 	ld	a,1h
-L62eb9:
+L630a3:
 	ld	hl,(_card_t1_ctx)
 	ld	de,12h
 	add	hl,de
 	ld	(hl),a
-	jr	L62f2d
-L62ec3:
+L630ab:
 	ld	hl,(_card_t1_ctx)
-	ld	de,9h
+	ld	de,25h
 	add	hl,de
+	push	hl
 	ld	e,(hl)
 	inc	hl
 	ld	d,(hl)
 	inc	de
-	inc	de
-	ld	hl,(_card_t1_ctx)
-	ld	c,e
-	ld	b,d
-	ld	de,1eh
-	add	hl,de
+	pop	hl
+	ld	(hl),e
 	inc	hl
-	inc	hl
-	ld	de,(_card_t1_ctx)
-	push	bc
-	ld	c,l
-	ld	b,h
-	ld	hl,12h
-	add	hl,de
-	ld	a,(bc)
-	ld	(hl),a
+	ld	(hl),d
+	dec	de
+	ld	a,(de)
 	ld	l,a
 	ld	h,0h
-	pop	de
-	ex	de,hl
-	ld	a,(hl)
-	inc	hl
-	ld	h,(hl)
-	ld	l,a
-	add	hl,de
-	ld	de,100h
-	or	a,a
-	sbc	hl,de
-	jr	c,L62f04
-	jr	z,L62f04
-	ld	hl,(_card_t1_ctx)
-	push	hl
-	ld	a,(hl)
-	or	a,4h
-	pop	hl
-	ld	(hl),a
-L62f04:
-	ld	hl,(_card_t1_ctx)
-	ld	de,18h
-	add	hl,de
-	ld	de,5f30h
-	ld	(hl),e
-	inc	hl
-	ld	(hl),d
-	ld	hl,(_card_t1_ctx)
-	ld	de,2bh
-	add	hl,de
-	ld	de,(_card_t1_ctx)
-	ld	c,l
-	ld	b,h
-	ld	hl,29h
-	add	hl,de
-	ex	de,hl
-	ld	l,c
-	ld	h,b
-	ld	a,(hl)
-	inc	hl
-	ld	h,(hl)
-	ld	l,a
-	ex	de,hl
-	ld	(hl),e
-	inc	hl
-	ld	(hl),d
-L62f2d:
-	pop	ix
+	ret

@@ -1,16 +1,7 @@
 /* RATTARIF.C -- Tariff table load/normalise/scan and amount-to-time accumulation.
- * 21 C function(s).
+ * 23 C function(s).
  */
 #include "TYPES.H"
-
-/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void far_npa_key_fetch();
-extern void far_npa_nxx_rate_fetch();
-extern void far_rate_elt_fetch();
-extern uint8_t rate_time_limit_gate(uint32_t v);
-extern void read_b2a3_b2a4_pair_delay(uint8_t *);
-extern uint32_t str_translate_strtoul();
 
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -20,31 +11,34 @@ extern uint32_t str_translate_strtoul();
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
+#include "APDU.H"
 #include "GLOBALS.H"
-#include "CALL.H"
+#include "CRAFT.H"
 #include "FARFETCH.H"
-#include "KTIME.H"
-#include "LRCSTATE.H"
-#include "PERTXQ.H"
-#include "RATTARIF.H"
+#include "NCCSESS.H"
 #include "UTLCONV.H"
+#include "CALTONE.H"
+#include "TARSTEP.H"
+#include "ERRCTR.H"
+#include "KTIME.H"
 
-#include <STRING.H>   /* memcpy, memset: library calls */
+#include <STRING.H>
 
 #define OUT (*(uint32_t *)out)
 
 /* ---- functions this module calls ---- */
 
 /* ---- functions defined in this module ---- */
+uint8_t rate_elt_cur_is_free(void);
 uint8_t tariff_table_fsm_step(uint8_t arg);
+void rate_elt_install(struct tar9_wtail *p);
 uint8_t tariff_load_by_mode(uint8_t mode, uint16_t arg);
 void tariff_table_normalize(struct tar_ctx *p);
 void tariff_amount_to_time_accum(uint32_t amt);
-uint16_t tariff_rate_table_scan(void);
-uint8_t tariff_rate_lookup(uint16_t *out);
+struct tar_rec *tariff_rec_find_type(uint8_t type);
+void rate_elt_install_type0c(void);
 uint8_t tariff_table_sum_zero_check(void);
 uint8_t tariff_interval_compute_div(uint8_t a, uint16_t res, uint8_t mode, void *out);
 void tariff_period_len_query(uint8_t a, uint8_t b, uint16_t c);
@@ -61,12 +55,33 @@ void tariff_table_commit_locked(uint8_t op, void *dst);
 void tariff_table_init(void);
 void tariff_mode_apply_by_type(uint8_t mode);
 
+uint8_t rate_elt_cur_is_free(void)
+{
+    uint8_t r;
+
+    r = 0;
+    switch (rate_elt_cur.w.kind) {
+    case 1:
+    case 2:
+    case 5:
+    case 6:
+        if (rate_elt_cur.w.init_charge == 0
+            && (rate_elt_cur.w.init_period == 0xffff || rate_elt_cur.w.addl_charge == 0))
+            r = 1;
+        break;
+    }
+    return r;
+}
+
+/* tariff_table_fsm_step: a tariff routine between rate routines -- the ROM places it here (link order kept) */
+
 uint8_t tariff_table_fsm_step(uint8_t arg)
 {
     switch (tariff_load_state) {
     case 1:
         tariff_table_init();
     case 2:
+        tariff_blk1_bands_normalize();
         memset(&rate_midcall_word_9822, 0, 0x0d);
         msg_w_982b = (uint16_t)((uint16_t)((struct tar_ent *)&tariff_blk1.f.tariff_entries) + 0xfffau);
         if (tariff_blk1.f.tariff_sentinel_word != 0xffff) {
@@ -88,6 +103,17 @@ uint8_t tariff_table_fsm_step(uint8_t arg)
         return 1;
     }
     return 0;
+}
+
+/* rate_elt_install: a rate routine between tariff routines -- the ROM places it here (link order kept) */
+
+void rate_elt_install(struct tar9_wtail *p)
+{
+    rate_elt_cur.tar9_wtail = *p;
+    tariff_blk2.tar9_wtail = rate_elt_cur.tar9_wtail;
+    rate_last_adj_a = 0;
+    rate_last_adj_b = 0;
+    rate_last_adj_mode = 0;
 }
 
 uint8_t tariff_load_by_mode(uint8_t mode, uint16_t arg)
@@ -112,33 +138,28 @@ uint8_t tariff_load_by_mode(uint8_t mode, uint16_t arg)
         r = tariff_load_rec_time_window(&p);
         break;
     }
-    if (p) {
-        rate_elt_cur.tar9_wtail = *p;
-        tariff_blk2.tar9_wtail = rate_elt_cur.tar9_wtail;
-        rate_last_adj_a = 0;
-        rate_last_adj_b = 0;
-        rate_last_adj_mode = 0;
-    }
+    if (p)
+        rate_elt_install(p);
     return r;
 }
 
 void tariff_table_normalize(struct tar_ctx *p)
 {
-    while (p->c < 0x3c && p->c != -1 && p->a != -1) {
+    while (p->c < 10 && p->c != -1 && p->a != -1) {
         if (p->ptr != (tariff_blk1.f.tariff_table_entry_end))
             p->ptr += 6;
         memcpy(&p->a, p->ptr, 6);
-        if (p->a >= 0x3c) break;
+        if (p->a >= 10) break;
         if (p->ptr == (tariff_blk1.f.tariff_table_entry_end)) break;
         if (p->ptr == (tariff_blk1.f.tariff_table_entry_head) && p->a == 0 && p->b == 0 && p->c == 0)
             continue;
-        if (p->a >= 0x3c) continue;
+        if (p->a >= 10) continue;
         error_report(0x3033);
         p->a = p->c = 0;
         break;
     }
     if (p->ptr == (tariff_blk1.f.tariff_table_entry_end)) {
-        if ((p->a < 0x3c || p->b == 0) && p->a != -1) {
+        if ((p->a < 10 || p->b == 0) && p->a != -1) {
             p->c = -1;
             p->a = -1;
             error_report(0x3033);
@@ -149,7 +170,7 @@ void tariff_table_normalize(struct tar_ctx *p)
         p->e = -1;
     } else {
         p->d = (uint8_t)(p->a / 60);
-        p->e = (int)p->d * 60;
+        p->e = p->a % 60;
     }
 }
 
@@ -164,7 +185,7 @@ void tariff_amount_to_time_accum(uint32_t amt)
         ui_prompt_mode_flags |= 0x20;
         return;
     }
-    ui_prompt_elapsed.l += (int16_t)tariff_ctx.e;
+    ui_prompt_elapsed.l += (int16_t)tariff_ctx.a;
     do {
         if (!(ui_prompt_mode_flags & 0x20)) {
             if (tariff_ctx.b != 0) {
@@ -173,24 +194,29 @@ void tariff_amount_to_time_accum(uint32_t amt)
                     r = tariff_ctx.c / tariff_ctx.a;
                     if (tariff_ctx.c != -1 && q >= r) {
                         call_charge_work -= (uint16_t)r * (uint16_t)tariff_ctx.b;
-                        ui_prompt_elapsed.l += (int32_t)tariff_ctx.e * (int32_t)r;
+                        ui_prompt_elapsed.l += (int32_t)tariff_ctx.a * (int32_t)r;
+                        rate_midcall_word_981f += r;
                         tariff_ctx.c = 0;
                     } else {
                         call_charge_work -= (uint16_t)q * (uint16_t)tariff_ctx.b;
-                        ui_prompt_elapsed.l += (int32_t)tariff_ctx.e * (int32_t)q;
+                        ui_prompt_elapsed.l += (int32_t)tariff_ctx.a * (int32_t)q;
+                        rate_midcall_word_981f += q;
                         return;
                     }
                 } else {
                     call_charge_work -= (uint32_t)(uint16_t)tariff_ctx.b;
                     if (tariff_ctx.c != -1)
                         tariff_ctx.c = 0;
+                    rate_midcall_word_981f++;
                 }
             } else {
-                if (tariff_ctx.a >= 0x3c && tariff_ctx.c != -1) {
+                if (tariff_ctx.a >= 10 && tariff_ctx.c != -1) {
                     r = tariff_ctx.c / tariff_ctx.a;
-                    ui_prompt_elapsed.l += (int32_t)tariff_ctx.e * (int32_t)r;
+                    ui_prompt_elapsed.l += (int32_t)tariff_ctx.a * (int32_t)r;
+                    rate_midcall_word_981f += r;
                 } else {
                     ui_prompt_mode_flags |= 0x20;
+                    rate_midcall_word_981f++;
                     return;
                 }
             }
@@ -201,36 +227,29 @@ void tariff_amount_to_time_accum(uint32_t amt)
     } while (call_charge_work >= (uint32_t)(uint16_t)tariff_ctx.b && !(ui_prompt_mode_flags & 0x20));
 }
 
-uint16_t tariff_rate_table_scan(void)
+struct tar_rec *tariff_rec_find_type(uint8_t type)
 {
     int i;
-    struct tar_rec *p;
-    p = 0;
+
     for (i = 0; i < 0x80; i++) {
         far_rate_elt_fetch(&tariff_rec_read.tar_rec, i);
-        p = &tariff_rec_read.tar_rec;
-        if (p == 0)
-            return 0;
-        if (p->type == 0x0a)
-            return p->val;
+        if (tariff_rec_read.tar_rec.type == type)
+            return &tariff_rec_read.tar_rec;
     }
     return 0;
 }
 
-uint8_t tariff_rate_lookup(uint16_t *out)
+/* rate_elt_install_type0c: a rate routine between tariff routines -- the ROM places it here (link order kept) */
+
+void rate_elt_install_type0c(void)
 {
-    uint32_t v;
-    if (lrec_cur_id_if_source_is_1()) {
-        *out = tariff_rate_table_scan();
-        if (*out == 0)
-            return 0;
-        v = cardslot_time_ref_get();
-        if (v > 0 && v <= *out)
-            return rate_time_limit_gate(v);
-        else
-            return 0;
+    struct tar_rec *p;
+
+    p = tariff_rec_find_type(0x0c);
+    if (p) {
+        p->type = 2;
+        rate_elt_install(p);
     }
-    return 0;
 }
 
 uint8_t tariff_table_sum_zero_check(void)
@@ -351,14 +370,18 @@ uint8_t tariff_lookup_time_window_retry(struct twr *p)
 {
     uint8_t done = 0, res, i, retry;
     uint32_t t;
+    uint8_t idx, pos;
 
+    idx = 0;
+    pos = 0;
     if (p == 0) {
         error_report(0x3032);
         return 0x81;
     }
+    route_list_find_type(dial_digit_buf, 0x30, 0, &pos, &idx);
     retry = 5;
     while (done == 0) {
-        t = str_translate_strtoul(route_scratch_a.raw, retry);
+        t = str_translate_strtoul(dial_digit_buf + pos, retry);
         i = 0;
         if (t == 0)
             i = 200;
@@ -424,6 +447,7 @@ uint8_t tariff_load_record_by_index(uint8_t **pp)
     case 2:
     case 5:
     case 6:
+    case 9:
         tariff_load_state = 1;
         res = 0;
         break;
@@ -440,6 +464,9 @@ uint8_t tariff_load_table_from_cmd(uint8_t *cmd, uint16_t *outp)
 {
     uint8_t st, first, rc, mode;
     uint8_t *ptr6, *ent;
+    int own_npa;
+    int npa;
+    uint8_t own[3];
     int idx;
     union { uint16_t w; uint8_t b[2]; } key;
     uint8_t cur[2];
@@ -459,6 +486,8 @@ uint8_t tariff_load_table_from_cmd(uint8_t *cmd, uint16_t *outp)
     }
     key.b[0] = (cmd[0] << 4) | cmd[1];
     key.b[1] = (cmd[2] << 4) | 0x0e;
+    read_b2a3_b2a4_pair_delay(own);
+    own_npa = (uint16_t)own[0] * 100 + (uint16_t)own[1] * 10 + own[2];
     idx = (((uint16_t)cmd[3] * (uint16_t)10 + cmd[4]) * (uint16_t)10 + cmd[5]) - 200;
     if (idx < 0)
         return 4;
@@ -497,6 +526,9 @@ body:
             memcpy(dial_digits.raw, call_rec_dial_digits.raw, 2);
             tariff_load_state = 1;
             *outp = (uint16_t)ent;
+            npa = (uint16_t)cmd[0] * 100 + (uint16_t)cmd[1] * 10 + cmd[2];
+            if ((tariff_mode == 1 || tariff_mode == 2) && own_npa != npa)
+                tariff_code_word = npa;
             return 0;
         }
     }
@@ -544,6 +576,8 @@ phase2:
                 } else if (tariff_mode == 4) {
                     st = 2;
                 } else {
+                    if ((tariff_mode == 1 || tariff_mode == 2) && j + 200 != own_npa)
+                        tariff_code_word = j + 200;
                     mode = tariff_mode;
                     tariff_load_state = 1;
                     st = 0;
@@ -606,7 +640,7 @@ uint8_t tariff_load_rec_time_window(uint8_t **pp)
 
     q = 0;
     tariff_load_state = 0;
-    p = (struct twr *)(ring_big_buf + 362) /* ring_big_buf+362 */;
+    p = (struct twr *)tariff_time_window_tbl;   /* 2.11: ring_big_buf+362 */
     r1 = tariff_lookup_time_window_retry(p);
     switch (r1) {
     case 0:
@@ -671,18 +705,18 @@ void tariff_step_fetch_normalize(void *src, uint8_t mode)   /* ROM caller pushes
         if ((uint16_t)(tariff_blk1.f.tariff_table_entry_end) != tariff_step_work_blk.tariff_record_ptr)
             tariff_step_work_blk.tariff_record_ptr += 6;
         memcpy(tariff_step_work_blk.tcur_97f8.raw, (void *)tariff_step_work_blk.tariff_record_ptr, 6);
-        if (tariff_step_work_blk.tcur_97f8.sw >= 0x3c) break;
+        if (tariff_step_work_blk.tcur_97f8.sw >= 10) break;
         if (tariff_step_work_blk.tcur_97f8.sw == -1) break;
         if ((uint16_t)(tariff_blk1.f.tariff_table_entry_end) == tariff_step_work_blk.tariff_record_ptr) break;
         if ((uint16_t)(tariff_blk1.f.tariff_table_entry_head) == tariff_step_work_blk.tariff_record_ptr && tariff_step_work_blk.tcur_97f8.sw == 0 && tariff_step_work_blk.tcur_97f8.m.tariff_rate_amount == 0 && tariff_step_work_blk.tcur_97f8.m.tariff_window_interval == 0)
             continue;
-        if (tariff_step_work_blk.tcur_97f8.sw >= 0x3c) continue;
+        if (tariff_step_work_blk.tcur_97f8.sw >= 10) continue;
         error_report(0x3033);
         tariff_step_work_blk.tcur_97f8.sw = tariff_step_work_blk.tcur_97f8.m.tariff_window_interval = 0;
         break;
     }
     if ((uint16_t)(tariff_blk1.f.tariff_table_entry_end) == tariff_step_work_blk.tariff_record_ptr) {
-        if ((tariff_step_work_blk.tcur_97f8.sw < 0x3c || tariff_step_work_blk.tcur_97f8.m.tariff_rate_amount == 0) && tariff_step_work_blk.tcur_97f8.sw != -1) {
+        if ((tariff_step_work_blk.tcur_97f8.sw < 10 || tariff_step_work_blk.tcur_97f8.m.tariff_rate_amount == 0) && tariff_step_work_blk.tcur_97f8.sw != -1) {
             tariff_step_work_blk.tcur_97f8.sw = -1;
             error_report(0x3033);
         }
@@ -692,7 +726,7 @@ void tariff_step_fetch_normalize(void *src, uint8_t mode)   /* ROM caller pushes
         tariff_step_work_blk.tariff_time_block_offset = -1;
     } else {
         tariff_step_work_blk.tariff_time_block_index = tariff_step_work_blk.tcur_97f8.sw / 60;
-        tariff_step_work_blk.tariff_time_block_offset = (int)tariff_step_work_blk.tariff_time_block_index * 60;
+        tariff_step_work_blk.tariff_time_block_offset = tariff_step_work_blk.tcur_97f8.sw % 60;
         if (tariff_step_work_blk.tcur_97f8.m.tariff_window_interval != -1)
             tariff_step_work_blk.tcur_97f8.m.tariff_window_interval -= tariff_step_work_blk.tcur_97f8.sw;
     }
@@ -703,26 +737,26 @@ void tariff_table_commit_locked(uint8_t op, void *dst)
 {
     sched_lock();
     if (op & 0x80) {
-        if ((op & 0x7f) == 3) {
+        if ((op & 0x0f) == 3) {
             call_credit_remaining -= (uint32_t)call_tariff_rate_amount;
             call_charge_accum_b += (uint32_t)call_tariff_rate_amount;
             if (tariff_step_work_blk.tariff_time_block_index != 0xff)
-                call_msg_remaining_i16 += tariff_step_work_blk.tariff_time_block_offset;
+                call_msg_remaining_i16 += tariff_step_work_blk.tcur_97f8.sw;
             else
                 ui_prompt_mode_flags |= 0x10;
-        } else if ((op & 0x7f) == 4) {
+        } else if ((op & 0x0f) == 4) {
             call_charge_work -= (uint32_t)(uint16_t)tariff_ctx.b;
             if (tariff_ctx.d == 0xff)
                 ui_prompt_mode_flags |= 0x20;
             else
-                ui_prompt_elapsed.l += (int16_t)(uint16_t)tariff_ctx.e;
+                ui_prompt_elapsed.l += (int16_t)(uint16_t)tariff_ctx.a;
             call_charge_step_acc.l += (uint32_t)tariff_step_work_blk.tcur_97f8.m.tariff_rate_amount;
-        } else if ((op & 0x7f) == 7) {
+        } else if ((op & 0x0f) == 7) {
             call_charge_pending += (uint32_t)tariff_step_work_blk.tcur_97f8.m.tariff_rate_amount;
             if (tariff_step_work_blk.tariff_time_block_index == 0xff)
                 ui_prompt_mode_flags |= 0x100;
             else
-                call_msg_pending_w += tariff_step_work_blk.tariff_time_block_offset;
+                call_msg_pending_w += tariff_step_work_blk.tcur_97f8.sw;
             ui_prompt_mode_flags |= 0x200;
         }
     }
@@ -733,12 +767,12 @@ void tariff_table_commit_locked(uint8_t op, void *dst)
 
 void tariff_table_init(void)
 {
-    memset(tariff_blk1.tar6.tbl, 0, 0x13);
-    tariff_blk1.tar6.tbl[0].a = rate_elt_cur.f.rate_init_period;
+    memset((void *)(RA_tariff_blk1 + 1), 0, 0x13);
+    *(volatile uint16_t *)(RA_tariff_blk1 + 1) = *(volatile uint16_t *)(RA_rate_elt_cur + 1);
     tariff_blk1.f.rate_adjust_word_a = rate_elt_cur.f.rate_init_charge;
     if (tariff_blk1.f.tariff_entry0_c != 0xffff)
-        tariff_blk1.tar6.tbl[0].c = rate_elt_cur.f.rate_init_period;
-    tariff_blk1.tar6.tbl[2].a = rate_elt_cur.f.rate_addl_period;
+        *(volatile uint16_t *)(RA_tariff_blk1 + 5) = *(volatile uint16_t *)(RA_rate_elt_cur + 1);
+    *(volatile uint16_t *)(RA_tariff_blk1 + 13) = *(volatile uint16_t *)(RA_rate_elt_cur + 5);
     tariff_blk1.f.rate_adjust_word_c = rate_elt_cur.f.rate_addl_charge;
     tariff_blk1.f.tariff_sentinel_word = 0xffff;
 }
@@ -746,13 +780,13 @@ void tariff_table_init(void)
 void tariff_mode_apply_by_type(uint8_t mode)
 {
     uint8_t *p;
-    if ((mode & 0x7f) == 3)
+    if ((mode & 0x0f) == 3)
         p = &tariff_mode;
-    else if ((mode & 0x7f) == 4) {
+    else if ((mode & 0x0f) == 4) {
         p = (uint8_t *)&tariff_ctx;
         if ((int16_t)rate_midcall_word_981f < (int16_t)rate_midcall_word_982d)
             memcpy(&tariff_ctx, &tariff_mode, 14);
-    } else if ((mode & 0x7f) == 7)
+    } else if ((mode & 0x0f) == 7)
         p = call_timing_block;
     tariff_step_fetch_normalize(p, mode);
     tariff_table_commit_locked(mode, p);

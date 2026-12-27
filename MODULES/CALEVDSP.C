@@ -9,35 +9,37 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "AUXDEV.H"
-#include "CALCDRPF.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "AUXIO.H"
 #include "CALDIGCP.H"
+#include "CALEV44.H"
 #include "CALEVDSP.H"
 #include "CALPHNRM.H"
-#include "CALPHVAL.H"
 #include "CALPOST.H"
-#include "CALREC.H"
 #include "CALSTATE.H"
 #include "CALWTMR.H"
-#include "CDRREC.H"
 #include "KTIME.H"
 #include "LRCSTATE.H"
 #include "PERLINK.H"
+#include "PERTXQ.H"
 #include "RATMSG.H"
 #include "RATTARIF.H"
 #include "SWPCTL.H"
 #include "SWPSTATE.H"
 #include "UISTATE.H"
-/* prototypes from DTMEVT.H, KIPC.H, PERTXQ.H, which this module does not include (it declares one of
+/* prototypes from CALPHVAL.H, CDRREC.H, DTMEVT.H, KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_clear_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_or_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
 /* ---- functions this module calls ---- */
+extern void call_phase_nibble_validate(uint16_t a, uint16_t b);
+extern void  cdr_close_record_commit();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void dtmf_event_flags_update(uint16_t a);
-extern void periph_txq_put_char(uint8_t code);
 extern void task_block(uint8_t t);
+extern void task_or_byte6();
 
 /* ---- functions defined in this module ---- */
 void call_charge_commit_seq(void);
@@ -46,18 +48,17 @@ void call_end_disp_by_flag_arg(uint8_t arg);
 
 void call_charge_commit_seq(void)
 {
-    aux_dev_shutdown_clear_bufs();
     if (call_charge_commit_state == 0) {
-        call_charge_commit_state = 1;
-        if (call_period_timer_armed == 1 && call_sub_state == 0x23) {
+        if (call_period_timer_armed == 1 && call_sub_state == 0x24) {
             while (call_msg_remaining_i16 <= 0 && !(ui_prompt_mode_flags & 0x10))
                 tariff_table_fsm_step(0x83);
-            call_charge_accum_a += call_charge_pending;
+            call_charge_accum_a = call_charge_accum_b;
         }
+        call_charge_commit_state = 1;
     }
     if (call_charge_commit_state == 1) {
         sched_lock();
-        if ((call_sub_state == 0x12 || call_sub_state == 0x23)
+        if ((call_sub_state == 0x13 || call_sub_state == 0x24)
             && (!(ui_prompt_mode_flags & 8) || (call_msg_remaining_i16 <= 0 && !(ui_prompt_mode_flags & 0x10)))) {
             call_credit_remaining -= call_tariff_rate_amount;
             call_charge_accum_b += call_tariff_rate_amount;
@@ -105,7 +106,7 @@ void call_state_event_dispatch(void)
         periph_txq_put_char(0x2d);
         break;
     case 2:
-        call_state = 0x0d;
+        call_state = 0x64;
         dtmf_event_flags_update(1);
         rate_msg_stop();
         if ((call_state_mode_flags & 0x0c) == 8) {
@@ -202,7 +203,7 @@ void call_end_disp_by_flag_arg(uint8_t arg)
         call_phase_epilogue();
         call_teardown_idle_state();
     } else if (arg) {
-        if (call_state == 0x0d) {
+        if (call_state == 0x64) {
             if ((startup_state_flags & 6) == 6)
                 ncc_dla_state_flags.b.lo |= 8;
             else

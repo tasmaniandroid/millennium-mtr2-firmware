@@ -1,0 +1,30 @@
+; ASCI1I_2.ASI: asci1_tx_next_byte @ 00:6fd7 (48 B) -- hand-written routine
+	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
+_ASCI1_TX_NEXT_BYTE::
+	ld	hl,(_tx_count)
+	ld	a,l
+	or	a,h
+	jr	z,L06f83
+	dec	hl
+	ld	(_tx_count),hl
+	ld	hl,(_tx_next)
+	ld	a,(hl)
+	out0	(7h),a
+	inc	hl
+	ld	(_tx_next),hl
+	ret
+L06f83:
+	in0	a,(5h)
+	and	a,0feh
+	and	a,0fbh
+	out0	(5h),a
+	ld	l,34h	; ROM keeps 0x34 here (2.12 too): not renumbered with the uart1 task (2.12 id 0x2c)
+	ld	de,2h
+	call	_task_post_evt_nodata
+	ld	hl,_ASCI1_HOOK_IDLE
+	ld	(_ram_word_c08e),hl
+	ret
+	.extern	_tx_count
+	.extern	_tx_next
+	.extern	_task_post_evt_nodata
+	.extern	_ram_word_c08e

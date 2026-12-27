@@ -3,13 +3,6 @@
  */
 #include "TYPES.H"
 
-/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void event_log_post_alt2();
-extern void craft_op_cleanup_task_11();
-extern void craft_op_task11_flag_set();
-extern uint16_t card_power_probe_clear_c2();
-
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
@@ -19,8 +12,8 @@ extern uint16_t card_power_probe_clear_c2();
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "CRDATR.H"
 #include "CRFCHK.H"
+#include "CRDATR.H"
 #include "CRFCMD.H"
 #include "CRFMENU.H"
 #include "CRFSCARD.H"
@@ -38,7 +31,7 @@ struct rs_rec {
 /* ---- functions this module calls ---- */
 
 extern void context_push();
-extern void event_log_post_alt(uint16_t a, uint16_t b, uint16_t c, uint16_t d);
+extern void event_log_post(uint16_t a, uint16_t b, uint16_t c, uint16_t d);
 extern void task_or_byte6();
 extern void task_signal_grp(uint16_t a, uint16_t b);
 
@@ -61,7 +54,7 @@ void craft_smartcard_result_sig(uint16_t code)
         v = 0x0100;
         break;
     default:
-        event_log_post_alt2(0x13, 2, 0, 0);
+        event_log_post(0x13, 2, 0, 0);
         /* FALL THROUGH: FAIL skips the log and shares the v=0x200 store (ROM 74d8) */
     case CRAFT_SC_RES_FAIL:
         v = 0x0200;
@@ -78,7 +71,7 @@ uint8_t craft_op_728_check_smartcard(uint8_t op, uint8_t arg, uint8_t *out)
     case 2: r = craft_smartcard_state_log(); break;
     case 1: r = craft_smartcard_state_validate(arg); *out = 1; break;
     case 3: r = craft_smartcard_poll_step(arg); break;
-    default: event_log_post_alt2(0x13, 3, 0, 0); r = 1; break;
+    default: event_log_post(0x13, 3, 0, 0); r = 1; break;
     }
     return r;
 }
@@ -110,7 +103,7 @@ uint8_t craft_smartcard_state_validate(uint8_t arg)
 {
     uint8_t ret = 0;
     switch (craft_op_step) {
-    default: event_log_post_alt2(0x13, 1, 0, 0); break;
+    default: event_log_post(0x13, 1, 0, 0); break;
     case 4: if (arg == 0x36) ret = 1; break;
     case 1:
     case 2:
@@ -146,7 +139,7 @@ void craft_smartcard_fail_report(uint16_t code)
     uint16_t v;
     switch (code) {
     case 0xA013: v = 0x140; break;
-    default: event_log_post_alt2(0x13, 2, 0, 0);
+    default: event_log_post(0x13, 2, 0, 0);
     case 0xA014: v = 0x141; break;
     }
     call_state_post(v);
@@ -161,7 +154,7 @@ void craft_smartcard_result_sig_b(uint16_t code)
         v = 0x0100;
         break;
     default:
-        event_log_post_alt(0x13, 2, 0, 0);
+        event_log_post(0x13, 2, 0, 0);
     case 0xA014:
         v = 0x0200;
         break;

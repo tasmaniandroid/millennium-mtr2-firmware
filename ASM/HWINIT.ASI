@@ -1,8 +1,11 @@
-; HWINIT.ASI: hw_init_clear_ram @ 00:5000 (131 B) -- hand-written routine
+; HWINIT.ASI: hw_init_clear_ram @ 00:5000 (182 B) -- hand-written routine: ROM: 00:5000-50b5 -- boot hardware init (2.12): the 2.11 body without the far hook-vector store and 
+; ROM: 00:5000-50b5 -- boot hardware init (2.12): the 2.11 body without the far hook-vector store and the
+; hook_noop call; one function with its tail (2.11 placeholder row b00_gap_5083 = the SRAM-not-intact path at
+; 507a and the common interrupt/PRT setup at 5082).
+	.extern	_boot_state_init
+	.extern	_clear_86e0_stub
 	.extern	_sram_integrity_check_flags
-	.extern	_hook_noop_stub
 	.extern	_asci_hook_table_init
-	.extern	_hook_noop_at_hw_init
 _HW_INIT_CLEAR_RAM::
 	ld	a,0h
 	out0	(1fh),a
@@ -21,10 +24,7 @@ _HW_INIT_CLEAR_RAM::
 	im	1
 	ld	a,c
 	ld	(_terminal_cond),a
-	ld	hl,_hook_noop_stub
-	ld	(_hook_vec_ptr_1),hl
 	call	_asci_hook_table_init
-	call	_hook_noop_at_hw_init
 	ld	a,7h
 	out0	(0ah),a
 	ld	a,0c9h
@@ -43,7 +43,7 @@ _HW_INIT_CLEAR_RAM::
 	ld	(_sched_flags_c043),a
 	call	_sram_integrity_check_flags
 	cp	a,0h
-	jp	z,5083h
+	jp	z,L0507a
 	ld	hl,_sram_integrity_magic
 	ld	de,_sram_magic_marker_b
 	sbc	hl,de
@@ -60,15 +60,41 @@ _HW_INIT_CLEAR_RAM::
 	ld	a,1h
 	ld	(_ram_u8_9877),a
 	ld	(_ram_u8_9876),a
-	jp	X508b
+	jp	L05082
+L0507a:
+	ld	a,0h
+	ld	(_ram_u8_9877),a
+	ld	(_ram_u8_9876),a
+L05082:
+	call	_boot_state_init
+	call	_wdog_strobe
+	ld	a,0h
+	out0	(0ch),a
+	ld	a,3h
+	out0	(0dh),a
+	ld	a,0ffh
+	out0	(0eh),a
+	ld	a,2h
+	out0	(0fh),a
+	ld	a,11h
+	out0	(10h),a
+	ld	a,74h
+	out0	(32h),a
+	xor	a,a
+	ld	(_crit_nest),a
+	ld	a,1h
+	ld	i,a
+	ei
+	call	_clear_86e0_stub
+	call	_wdog_strobe
+	ret
 	.extern	_wdog_strobe
 	.extern	_terminal_cond
-	.extern	_hook_vec_ptr_1
 	.extern	_memset
 	.extern	_sched_flags_c043
 	.extern	_ram_u8_9877
 	.extern	_ram_u8_9876
-	.extern	X508b
 	.extern	_ring_flags
 	.extern	_sram_integrity_magic
 	.extern	_sram_magic_marker_b
+	.extern	_crit_nest

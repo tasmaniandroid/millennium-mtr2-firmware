@@ -7,13 +7,10 @@
 #include "TYPES.H"
 #include "CDR.H"
 
-uint16_t card_route_check_pair_state(uint8_t *msg);
 void dispatch_fail(void);
 uint8_t desc_state_invalid(void);
 uint16_t card_route_filter_and_defer(uint8_t *msg);
 uint8_t desc_state_lookup(void);
 void periph_stack_reinit(uint8_t mode);
-void route_pend_msg_trace_clear(void);
-void trace_ring_clear(void);
 
 #endif

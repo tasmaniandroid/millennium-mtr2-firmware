@@ -2,8 +2,8 @@
    Every RAM cell of the range is defined once, in address order, the unused gaps as pad_XXXX arrays.
    The modules that use a cell see its declaration in GLOBALS.H.
 
-   Layout: SLINK places BSS in link order, and with the ROM's link order at most 315 of the 1,010 cells of
-   8766-CC80 could sit in a module that uses them, so the original kept its RAM as one map in address
+   Layout: SLINK places BSS in link order, which does not follow the address order of the cells of
+   8766-CB71 and the modules that use them, so the original kept its RAM as one map in address
    order (the period ram.c idiom); this unit reproduces it.  Where it lands:
      8000-86E5  segment RAM8, FW.LNK (RAM8,start=8000h): below the C library's BSS
 
@@ -81,14 +81,13 @@ extern uint8_t ram_u8_8023;
 extern uint8_t ram_u8_8022;
 extern uint8_t ram_u8_8021;
 extern uint8_t ram_u8_8020;
-extern union dl_status_block_view dl_status_block;
+extern uint8_t dl_status_block[0x1b];
 extern uint16_t dl_block_check;
 extern uint8_t port40_out_shadow;
 extern uint8_t pad_8000[2];
 
 #include "NCCFRAME.H"
 #include "NCCPROV.H"
-#include "RAMVIEWS.H"
 
 /* segment RAM8 (FW.LNK): this pragma must stay in effect to the end of the file */
 #pragma SEG(BSS,RAM8)
@@ -97,7 +96,7 @@ extern uint8_t pad_8000[2];
 uint8_t pad_8000[2];                         /* 8000: unused RAM 8000-8001 */
 uint8_t port40_out_shadow;                   /* 8002: shadow of output port 0x40 (hardware-ports.md) | output latches for 0x40 / 0x41 */
 uint16_t dl_block_check;                     /* 8003: dl status block, naming-fidelity */
-union dl_status_block_view dl_status_block;  /* 8005: dl status block (0x1b B, 8005..801f: the fields dl_block_fill_status writes, checksummed into dl_block_check); .f typed members, .raw bytes */
+uint8_t dl_status_block[0x1b];               /* 8005: dl status block, naming-fidelity */
 
 /* --- DLA: DLA hand-off --- */
 uint8_t ram_u8_8020;                         /* 8020 */
@@ -176,7 +175,7 @@ union stats_record_block_u stats_record_block; /* 865c */
 struct provision_table provision_table_checksum; /* 86a4: 0x3c block (b0 = sum8) */
 
 /* --- STB: stubs --- */
-uint8_t ram_u8_86e0;                         /* 86e0: byte cleared at boot (clear_86e0_stub, called from hw_init_clear_ram); below the canary words 86e2/86e4 */
+uint8_t ram_u8_86e0;                         /* 86e0: byte cleared at boot (below the canary words 86e2/86e4 and the C library BSS at 86e6, outside the RAM clear 8766..) */
 uint8_t pad_86e1[1];                         /* 86e1: unused RAM 86e1-86e1 */
 
 /* --- HW: hardware and boot (ports, board, CPU setup) --- */

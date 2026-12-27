@@ -1,6 +1,11 @@
 /* CRFPROMP.C -- Craft prompt-and-set-entry helper; craft make-answer-call operation. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
  * 2 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_craft_op_make_answer_call
+#endasm
+
 #include "TYPES.H"
 #include "TIMERREQ.H"
 #include "BUFPOOL.H"
@@ -9,11 +14,9 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "HW.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CRFMENU.H"
-#include "DTMEVT.H"
 #include "HWBOOT.H"
 #include "TMRSLOT.H"
 #include "VFDDRV.H"
@@ -30,6 +33,7 @@ struct rs_rec {
 
 /* ---- functions this module calls ---- */
 extern void context_push();
+extern void  dtmf_sess_event_flags_hdlr();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 /* ---- functions defined in this module ---- */
 uint8_t craft_op_make_answer_call(uint8_t op, uint8_t key, uint8_t *out);

@@ -3,29 +3,51 @@
  */
 #include "TYPES.H"
 
+/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
+   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
+extern void call_credit_ui_select();
+extern uint8_t swipe_buffer_empty_check();
+extern uint8_t call_0d_enable_check();
+extern uint8_t lrc_latch_b_exceeds_limit();
+extern void call_star_a_key_message();
+
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
-#include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "LRCSTATE.H"
-#include "CALSHOW.H"
-#include "SWPSTATE.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "AUXDEV.H"
+#include "AUXSTAGE.H"
+#include "CALSHOW.H"
+#include "LRCSTATE.H"
 #include "SWPCTL.H"
+#include "SWPSTATE.H"
 #include "UIDISP.H"
 #include "UIEVT.H"
 #include "UISLOT.H"
 #include "UISTATE.H"
 #include "UITASK.H"
+#include "UTLCONV.H"
 #include "VFDDRV.H"
-/* prototypes from KIPC.H, PERTXQ.H, which this module does not include (it declares one of
+/* prototypes from ERRCTR.H, KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
+
+struct rs_rec {
+    uint8_t flags;
+    uint16_t m1;
+    uint16_t m3;
+    uint16_t m5;
+    uint16_t m7;
+    uint16_t m9;
+    uint8_t (*fn)(void);
+};
 
 /* ---- functions this module calls ---- */
 
@@ -60,7 +82,7 @@ int ui_input_event_handler_large(int unused)
             } else if (call_input_mode == 1) {
                 ui_state_set(0x0e);
                 ui_slot_ctl_post_0x11(2);
-            } else {
+            } else if (ram_u8_bf29) {
                 ui_state_set(0x39);
                 ui_slot_ctl_post_0x11(0x66);
                 ui_secondary_slot_set(0x3a, 4, 0);
@@ -130,7 +152,7 @@ int ui_input_event_handler_large(int unused)
             case 3:
                 periph_task14_clear_notify();
                 if (!ui_dial_flag0_test())
-                    ui_msg_request(2, 0xa2);
+                    ui_msg_request(2, 0xfc);
                 task_clear_flags(TASK_UI_INPUT, 2);
                 if (++ui_input_count < 1) {
                     ui_state_set(0x3b);
@@ -153,7 +175,7 @@ int ui_input_event_handler_large(int unused)
                 periph_task14_clear_notify();
                 task_clear_flags(TASK_UI_INPUT, 2);
                 if (!ui_dial_flag0_test())
-                    ui_msg_request(2, 0xa2);
+                    ui_msg_request(2, 0xfc);
                 ui_state_set(7);
                 ui_slot_ctl_post_0x11(0x14);
                 ui_input_mode = 4;
@@ -164,7 +186,7 @@ int ui_input_event_handler_large(int unused)
                 periph_task14_clear_notify();
                 task_clear_flags(TASK_UI_INPUT, 2);
                 if (!ui_dial_flag0_test())
-                    ui_msg_request(2, 0xa2);
+                    ui_msg_request(2, 0xfc);
                 ui_state_set(8);
                 ui_slot_ctl_post_0x11(0x14);
                 ui_input_mode = 5;
@@ -177,14 +199,14 @@ int ui_input_event_handler_large(int unused)
                     ui_input_sub_a = 0;
                     task_clear_flags(TASK_UI_INPUT, 2);
                     if (!ui_dial_flag0_test())
-                        ui_msg_request(2, 0xa2);
+                        ui_msg_request(2, 0xfc);
                     ui_state_set(9);
                     ui_slot_ctl_post_0x11(0x19);
                     ui_input_mode = 6;
                 } else if (ui_input_mode != 1) {
                     task_clear_flags(TASK_UI_INPUT, 2);
                     if (!ui_dial_flag0_test())
-                        ui_msg_request(2, 0xa2);
+                        ui_msg_request(2, 0xfc);
                     ui_state_set(5);
                     ui_slot_ctl_post_0x11(0x12);
                     ui_input_mode = 1;
@@ -195,7 +217,7 @@ int ui_input_event_handler_large(int unused)
                 periph_task14_clear_notify();
                 task_clear_flags(TASK_UI_INPUT, 2);
                 if (!ui_dial_flag0_test())
-                    ui_msg_request(2, 0xa2);
+                    ui_msg_request(2, 0xfc);
                 ui_state_set(0x2f);
                 ui_input_mode = 5;
                 ui_input_sub_a = 0;
@@ -206,7 +228,7 @@ int ui_input_event_handler_large(int unused)
                 task_clear_flags(TASK_UI_INPUT, 2);
                 if (call_flags_a & 0x10)
                     ui_task_start_reset();
-                else if (call_hold_pending_flag == 0 && line_sub != 9) {
+                else if (!(call_hold_pending_flag & 1) && line_sub != 9) {
                     if ((dial_pack_flags_9586 & 8) || !call_coin_route_pending || (rec33_table.q12_coin_ent[coin_class_idx].flags & 1)) {
                         if (dial_class_enable_flag && (dial_class_flags_942c & 2)) {
                             ui_state_set_ex(0x2e, 0x12);
@@ -243,15 +265,16 @@ int ui_input_event_handler_large(int unused)
     case 1:
         if (event_grp0.b.ctl_events & 2) {
             if (!ui_dial_flag0_test())
-                ui_msg_request(2, 0xa2);
+                ui_msg_request(2, 0xfc);
             ui_state_set(0x3c);
             ui_slot_ctl_post_0x11(0x12);
         }
         break;
     case 2:
         if (event_grp0.b.ctl_events & 2) {
-            ui_state_set_ex(3, 0x0d);
-            if (!ui_dial_flag0_test())
+            if (swipe_buffer_empty_check())
+                ui_state_set_ex(3, 0x0d);
+            if (!ui_dial_flag0_test() && swipe_buffer_empty_check())
                 ui_msg_request(0x19, 1);
         }
         break;
@@ -265,17 +288,11 @@ void ui_idle_status_refresh(a)
 uint8_t a;
 {
     if (rate_msg_active_flag == 0) {
-        if (a)
-            ui_state_post_notify(0x15, 0, ui_msg_0f_timeout);
-        else
-            call_stat_via_tariff_lkup(1, 1);
-    }
-    if ((call_route_hdr.call_state_9445 & 0x0f) == 8
-        || ((call_route_hdr.call_state_9445 & 0x0f) == 9 && !(call_flags_9466 & 0x40) && (call_flags_a & 1) && !(call_route_hdr.dial_byte_9444 & 2))
-        || dial_class_resolved_flag == 1 || call_coin_route_pending) {
-        dial_class_resolved_flag = 0;
-        if (ui_dial_flag0_test())
-            call_timer_start_task_26();
+        if (a) {
+            if (!call_0d_enable_check())
+                ui_state_post_notify(0x15, 0, ui_msg_0f_timeout);
+        } else
+            call_credit_ui_select(1, 1);
     }
 }
 
@@ -323,7 +340,7 @@ void ui_call_charge_disp_update(uint8_t key)
 
 void ui_show_msg_1b_or_32_by_thr(void)
 {
-    ui_msg_request(0x02, 0xa2);
+    ui_msg_request(0x02, 0xfc);
     if (call_tariff_rate_amount > call_rate_threshold)
         ui_state_set(0x32);
     else

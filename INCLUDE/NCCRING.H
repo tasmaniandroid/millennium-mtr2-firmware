@@ -22,5 +22,18 @@ struct ring {
     union ring_pos ack_pos;    /* +14 oldest emitted slot = next to retire */
     uint16_t hdr;        /* +16 pointer to the record-class header (byte0 = tag, byte2 = id) */
 };
+/* ring_big_buf (2.12 9ab8..9c25; 2.11 9b48, there a 0x3c9-B container): the eighth 0x18-B ring descriptor
+ * (cdr_list_ring + 7 * 0x18; ncc_session_task's descriptor walk ends at +0x18), the NCC alarm-slot table and the
+ * tariff time-of-day tables. 2.12 gives the tariff time-window table that followed (2.11 +362) its own place
+ * (tariff_time_window_tbl) and places other cells between. */
+struct ring_big_buf_s {
+    struct ring ring_desc_last;             /* +000 eighth ring descriptor */
+    uint8_t  raw_018[0x98];                 /* +018 */
+    uint8_t  ncc_alarm_slot_tbl[8][11];     /* +0b0 8 x 11-B alarm queue slots: flags, 2 B, 8 B date/time + event index at +10 */
+    uint8_t  raw_108[4];                    /* +108 */
+    uint8_t  tod_holiday_tbl[10][2];        /* +10c 10 holiday {month, day} pairs */
+    uint8_t  tod_period_tbl[4][16];         /* +120 time-of-day period tables: [0] weekday, [1] day 6, [2] day 0, [3] holiday */
+    uint8_t  raw_160[0x0e];                 /* +160 */
+};
 
 #endif

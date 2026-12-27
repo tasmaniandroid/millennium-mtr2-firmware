@@ -1,15 +1,50 @@
-; CRDT1_10.ASI: card_t1_rx_i_block_handler @ 5d:656e (225 B) -- hand-written routine: (entry label _card_t1_rx_i_block_handler:: and the final ret come from the C wrapper)
-; (entry label _card_t1_rx_i_block_handler:: and the final ret come from the C wrapper)
-	push	ix
-	ld	ix,0h
-	add	ix,sp
+; CRDT1_10.ASI: card_t1_send_i_block @ 60:6223 (201 B) -- hand-written routine: (entry label _card_t1_send_i_block:: and the final ret come from the C wrapper)
+; (entry label _card_t1_send_i_block:: and the final ret come from the C wrapper)
 	ld	hl,(_card_t1_ctx)
-	ld	de,2bh
+	inc	hl
+	inc	hl
+	inc	hl
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ld	hl,0eh
+	add	hl,de
+	ld	a,(hl)
+	or	a,a
+	jr	z,L6323e
+	ld	a,40h
+	jr	L6323f
+L6323e:
+	xor	a,a
+L6323f:
+	ld	hl,(_card_t1_ctx)
+	ld	de,1bh
+	add	hl,de
+	inc	hl
+	ld	(hl),a
+	ld	hl,(_card_t1_ctx)
+	ld	de,7h
+	add	hl,de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	inc	de
+	inc	de
+	ld	hl,(_card_t1_ctx)
+	ld	c,e
+	ld	b,d
+	ld	de,27h
 	add	hl,de
 	ld	de,(_card_t1_ctx)
+	push	bc
 	ld	c,l
 	ld	b,h
-	ld	hl,29h
+	ld	hl,7h
+	add	hl,de
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ld	hl,4h
 	add	hl,de
 	ex	de,hl
 	ld	l,c
@@ -18,33 +53,29 @@
 	inc	hl
 	ld	h,(hl)
 	ld	l,a
+	or	a,a
+	sbc	hl,de
+	pop	de
 	ex	de,hl
-	ld	(hl),e
+	ld	a,(hl)
 	inc	hl
-	ld	(hl),d
+	ld	h,(hl)
+	ld	l,a
+	or	a,a
+	sbc	hl,de
+	ld	de,(_card_t1_ctx)
+	ld	c,l
+	ld	b,h
+	ld	hl,1bh
+	add	hl,de
+	inc	hl
+	inc	hl
+	ld	(hl),c
 	ld	hl,(_card_t1_ctx)
 	ld	de,1bh
 	add	hl,de
 	inc	hl
-	ld	a,(hl)
-	and	a,1fh
-	ld	l,(ix+4h)
-	sub	a,l
-	jp	nz,L63644
-	ld	a,(ix+4h)
-	or	a,20h
-	jp	L63639
-L635ac:
-	ld	hl,(_card_t1_ctx)
-	ld	de,5h
-	add	hl,de
-	ld	e,(hl)
 	inc	hl
-	ld	d,(hl)
-	inc	de
-	inc	de
-	ld	hl,8h
-	add	hl,de
 	ld	de,(_card_t1_ctx)
 	inc	de
 	inc	de
@@ -59,7 +90,10 @@ L635ac:
 	ld	de,8h
 	add	hl,de
 	ld	a,(bc)
-	ld	(hl),a
+	ld	l,(hl)
+	sub	a,l
+	jr	c,L632e5
+	jr	z,L632e5
 	ld	hl,(_card_t1_ctx)
 	inc	hl
 	inc	hl
@@ -67,77 +101,39 @@ L635ac:
 	ld	e,(hl)
 	inc	hl
 	ld	d,(hl)
-	ld	hl,0eh
+	ld	hl,8h
 	add	hl,de
-	xor	a,a
+	ld	de,(_card_t1_ctx)
+	ld	c,l
+	ld	b,h
+	ld	hl,1bh
+	add	hl,de
+	inc	hl
+	inc	hl
+	ld	a,(bc)
 	ld	(hl),a
 	ld	hl,(_card_t1_ctx)
-	inc	hl
-	inc	hl
-	inc	hl
-	ld	e,(hl)
-	inc	hl
-	ld	d,(hl)
-	ld	hl,0fh
-	add	hl,de
-	xor	a,a
-	ld	(hl),a
-	call	_card_t1_exchange_ctx_init
-	call	_card_t1_send_i_block
-	jr	L6364c
-L635f6:
-	ld	hl,(_card_t1_ctx)
-	ld	de,1eh
+	ld	de,1bh
 	add	hl,de
 	inc	hl
-	inc	hl
-	ld	a,(hl)
-	cp	a,1h
-	jr	nz,L63625
-	ld	hl,(_card_t1_ctx)
-	inc	hl
-	inc	hl
-	inc	hl
-	ld	e,(hl)
-	inc	hl
-	ld	d,(hl)
-	ld	hl,7h
-	add	hl,de
 	push	hl
 	ld	a,(hl)
-	and	a,0fbh
+	or	a,20h
 	pop	hl
 	ld	(hl),a
-	call	62f2h
 	ld	hl,(_card_t1_ctx)
-	ld	de,2dh
-	add	hl,de
-	xor	a,a
+	push	hl
+	ld	a,(hl)
+	or	a,1h
+	pop	hl
 	ld	(hl),a
-	jr	L6364c
-L63625:
-	ld	hl,2h
+	jr	L632ee
+L632e5:
+	ld	hl,(_card_t1_ctx)
 	push	hl
-	call	_card_t1_error_retry
+	ld	a,(hl)
+	and	a,0feh
 	pop	hl
-	jr	L6364c
-L6362f:
-	ld	hl,2h
-	push	hl
-	call	_card_t1_error_retry
-	pop	hl
-	jr	L6364c
-L63639:
-	cp	a,20h
-	jp	z,L635ac
-	cp	a,21h
-	jr	z,L635f6
-	jr	L6362f
-L63644:
-	ld	hl,2h
-	push	hl
-	call	_card_t1_error_retry
-	pop	hl
-L6364c:
-	pop	ix
-	.extern	__uimlt
+	ld	(hl),a
+L632ee:
+	call	_card_t1_tx_block_start

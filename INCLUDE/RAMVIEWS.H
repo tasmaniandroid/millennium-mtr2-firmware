@@ -83,6 +83,8 @@ union tariff_blk2_view {
     m54_s9 m54_s9_v;   /* view: tar9_97c5_m54_s9 */
     struct tar_blk tar_blk;   /* view: tar9_97c5_tar_blk */
     struct tar9_wtail tar9_wtail;   /* view: tar9_97c5_tar9_wtail */
+    struct rate_elt_words w;   /* view: a rate element (rate_elt_install) */
+    struct tar6_blk tar6;   /* view: a copy of tariff_blk1 (mode byte + three tar6 entries, tariff_default_block_select) */
 };
 
 union rate_elt_cur_view {
@@ -90,6 +92,7 @@ union rate_elt_cur_view {
     m54_s9 m54_s9_v;   /* view: rate_elt_cur_m54_s9 */
     struct tar9_wtail tar9_wtail;   /* view: rate_elt_cur_tar9_wtail */
     struct x54_t9 x54_t9;   /* view: rate_elt_cur_x54_t9 */
+    struct rate_elt_words w;   /* view: kind + period/charge words (bank_1b) */
 };
 
 union tariff_rec_read_view {
@@ -154,9 +157,9 @@ union card_type_tbl_view {
     uint8_t rows[0x20][0x24];   /* view: card_type_tbl_rows */
 };
 
-union route_pair_view {
-    uint8_t b[15][2];
-    rec2_blk_t blk[15];   /* view: route_pair_blk */
+union route_pair_view {             /* one {a,b} pair per bus endpoint: 2.12 has 16 (2.11: 15) */
+    uint8_t b[16][2];
+    rec2_blk_t blk[16];   /* view: route_pair_blk */
 };
 
 union class_rec4_view {
@@ -199,11 +202,6 @@ union pchan_b_view {
 union sm_cba5_dial_ctx_view {
     struct dial_ctx *p;
     struct sm_rec *sm_rec;   /* view: sm_cba5 */
-};
-
-union dl_status_block_view {
-    struct dl_status_block_s f;
-    uint8_t raw[0x1b];   /* byte view (checksummed by dl_block_check) */
 };
 
 #endif

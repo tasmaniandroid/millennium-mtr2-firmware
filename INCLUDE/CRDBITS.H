@@ -8,5 +8,6 @@
 #include "CARD.H"
 
 uint16_t card_cmd_handler(uint8_t *msg, uint8_t *reply);
+uint8_t card_op_done_cb(struct card_slot *s, uint16_t ev);
 
 #endif

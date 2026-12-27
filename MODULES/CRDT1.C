@@ -1,56 +1,39 @@
-/* CRDT1.C -- Card ASCI0 driver and T=1 protocol engine; card T=1 tx done. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * 58 C function(s), 10 assembly routine(s).
+/* CRDT1.C -- Card ATR receive and the T=0 / T=1 protocol engines.
+ * 47 C function(s), 11 assembly routine(s).
  */
-/* Z180 port numbers for the in0/out0 intrinsics */
-#asm
-CNTLA0	.equ	000h
-CNTLB0	.equ	002h
-RDR0	.equ	008h
-STAT0	.equ	004h
-TDR0	.equ	006h
-#endasm
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDTYPS.H"
 #include "CARDSLOT.H"
-#include "RAMVIEWS.H"
 #include "APDUFN.H"
 #include "HW.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "Z180.H"
+#include "CALL.H"
 #include "APDSEND.H"
+#include "CRDASCI0.H"
 #include "CRDT1.H"
 #include "CRDTABLE.H"
 #include "DIASTR.H"
 
-#define card_t1_send_r_block card_t1_send_r_block_3arg
+#pragma pack(push, 1)
+
+struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
+
+#pragma pack(pop)
+
+#define PCB_I 0x00
 
 /* ---- functions this module calls ---- */
-extern void card_asci0_rx_stop_far(void);
-extern void card_asci0_tx_int_disable_far(void);
-extern void card_asci0_tx_start_far(void);
-extern void card_asci0_tx_stop_far(void);
+void card_asci0_configure(char arg, char fmt_sel);
+void card_asci0_disable(void);
+void card_asci0_rx_start(void);
 extern void  card_set_handler_table();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void card_task_event_dispatch(struct card_ctx *c, uint8_t ev);
 extern uint16_t  memcpy();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern uint8_t *memset_alt(uint8_t *d, uint8_t c, uint16_t n);
 
 /* ---- functions defined in this module ---- */
-void card_asci0_rx_start(void);
-void card_asci0_rx_stop(void);
-void card_asci0_tx_start(void);
-void card_asci0_tx_stop(void);
-void card_asci0_tx_int_disable(void);
-void card_asci0_disable(void);
-void card_asci0_isr_dispatch(void);
-void card_jump_via_8a07_handler(void);
-void card_asci0_set_format(char fmt);
-void card_asci0_set_errmask_0x20(void);
-void card_asci0_configure(char arg, char fmt_sel);
-void card_call_timeout_cb(void);
-void card_asci0_timeout_tick(void);
 uint8_t card_atr_tck_required(void);
 void card_atr_rx_store_byte(uint8_t b);
 void card_atr_rx_tck_byte(uint8_t b);
@@ -70,6 +53,8 @@ void card_t0_send_header(void);
 void card_t0_clear_rxlen_variant(struct card_ctx *c);
 void card_t0_rx_byte_dispatch(struct card_ctx *c, uint8_t raw);
 uint16_t card_t0_tx_next_byte(struct card_ctx *c);
+void card_t0_tx_done(struct card_ctx *c);
+void card_t1_exchange_done(void);
 uint8_t card_t1_epilogue_is_crc(void);
 uint8_t card_t1_ck_clear_and_no_flag8(void);
 void card_t1_checksum_update(uint8_t b);
@@ -96,90 +81,13 @@ void card_t1_rx_byte_dispatch_inv(struct card_ctx *c, uint8_t b);
 void card_t1_tx_state_call(struct card_ctx *c);
 uint16_t card_t1_tx_state_call_inverse(struct card_ctx *c);
 uint16_t card_t1_tx_done(struct card_ctx *c);
-void card_t0_rx_ack_byte(struct card_ctx *c, uint8_t b);
+void card_atr_rx_ts_byte(uint8_t b);
+void card_t0_rx_ack_byte();
 void card_t0_tx_wait_count_setup_buf(struct card_ctx *c);
 void card_t1_rx_prologue_byte(struct card_ctx *c, uint8_t b);
-uint8_t card_t1_tx_byte(struct card_ctx *c);
-
-#pragma pack(push, 1)
-
-struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
-
-#pragma pack(pop)
-
-#define PCB_I 0x00
-
-#undef card_t1_send_r_block
-
-void card_asci0_rx_start(void)  { in0(RDR0); out0(CNTLA0, (uint8_t)((in0(CNTLA0) | CNTLA_RE) & ~CNTLA_EFR)); IO_SET(STAT0, STAT_RIE); }
-
-void card_asci0_rx_stop(void)   { IO_CLR(STAT0, STAT_RIE); IO_CLR(CNTLA0, CNTLA_RE); }
-
-void card_asci0_tx_start(void)  { IO_SET(CNTLA0, CNTLA_TE | CNTLA_EFR); IO_SET(STAT0, STAT_TIE); }
-
-void card_asci0_tx_stop(void)   { IO_CLR(STAT0, STAT_TIE); out0(CNTLA0, (uint8_t)((in0(CNTLA0) & ~CNTLA_TE) | CNTLA_EFR)); }
-
-void card_asci0_tx_int_disable(void) { IO_CLR(STAT0, STAT_TIE); }
-
-void card_asci0_disable(void)   { IO_AND(CNTLA0, 0x9f); out0(STAT0, 0); }
-
-void card_asci0_isr_dispatch(void)
-{
-    /* first test REUSES A from the store (assign-in-cond, no reload == ROM); later reads reload (per-site) */
-    if ((card_asci0_stat_copy = in0(STAT0)) & (STAT_RDRF | STAT_ERR)) {
-        card_asci0_rdr_copy = in0(RDR0);
-        if (card_asci0_stat_copy & STAT_ERR)
-            IO_CLR(CNTLA0, CNTLA_EFR);                          /* reset error flags */
-        if (card_asci0_errmask ^ (card_asci0_stat_copy & STAT_ERR))   /* ROM uses xor l for the inequality; err_cb is the fall-through */
-            card_err_cb((struct card_ctx *)&card_cb_ctx.p, card_asci0_stat_copy & STAT_ERR, card_asci0_rdr_copy);
-        else
-            card_rx_cb((struct card_ctx *)&card_cb_ctx.p, card_asci0_rdr_copy);
-    }
-    if ((card_asci0_stat_copy & (STAT_TDRE | STAT_TIE)) == (STAT_TDRE | STAT_TIE))
-        out0(TDR0, card_tx_cb((struct card_ctx *)&card_cb_ctx.p));     /* The ROM shows a literal 0x13: noise, value is the callback result */
-}
-
-void card_jump_via_8a07_handler(void) { ((void (*)(void))(uintptr_t)card_proto_handler_vector)(); }
-
-void card_asci0_set_format(char fmt)   /* ROM reads only the low byte (ld a,(ix+4); or a / cp 1) -- char, per byte-exact diff */
-{
-    if (fmt == 0) {
-        IO_CLR(CNTLA0, CNTLA_MOD1);
-    } else {
-        IO_SET(CNTLA0, CNTLA_MOD1);
-        if (fmt == 1)
-            IO_SET(CNTLB0, 0x10);
-    }
-}
-
-void card_asci0_set_errmask_0x20(void) { card_asci0_errmask = 0x20; }
-
-void card_asci0_configure(char arg, char fmt_sel)
-{
-    out0(STAT0, 0);
-    out0(CNTLB0, 9);                             /* divide ratio -- clock selection for ISO rate (inferred) */
-    if (fmt_sel == 1)
-        out0(CNTLA0, 6);
-    else
-        out0(CNTLA0, 7);
-    card_asci0_set_format(arg);                  /* ROM passes the FIRST param here (the ROM's 0x5152 was return-addr noise) */
-    card_asci0_errmask = 0;                      /* xor a; ld (cbc4),a -- the xor a is ONLY the errmask store; HL unset -> VOID, no return 0 (a return 0 adds a spurious ld hl,0) */
-}
-
-/* ---- natural boundary: the ASCI0 driver above, the protocol engine (timeouts, ATR, T=0/T=1) below.  Not split into two modules: the part above
-   (346 bytes) would have fitted the 6303-byte free tail of window 5a, so SLINK's next-fit would
-   have placed it there; the ROM keeps it here, which one object explains without a bank break. ---- */
-
-void card_call_timeout_cb(void)
-{
-    card_ctx((struct card_ctx *)&card_cb_ctx.p);
-}
-
-void card_asci0_timeout_tick(void)
-{
-    if (card_timeout_ticks > 0 && --card_timeout_ticks == 0 && card_ctx != 0)
-        card_ctx((struct card_ctx *)&card_cb_ctx.p);   /* arg = &8a13 immediate == ROM */
-}
+void card_t1_tx_byte();
+void card_t1_send_i_block(void);
+void card_t1_rx_i_block_handler(uint8_t n);
 
 uint8_t card_atr_tck_required(void)
 {
@@ -262,7 +170,7 @@ void card_atr_rx_t0_byte(uint8_t b)
     }
 }
 
-/* card_atr_rx_ts_byte (5d:5469): hand-written routine in ASM\CRDT1.ASI, given a C definition here so the
+/* card_atr_rx_ts_byte (60:5469): hand-written routine in ASM\CRDT1.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void card_atr_rx_ts_byte()
 {
@@ -296,7 +204,7 @@ void card_atr_rx_flag_check_dispatch(struct card_ctx *p, uint8_t fl, uint8_t c)
 
 uint16_t card_atr_rx_timeout(struct card_ctx *c)
 {
-    card_asci0_tx_stop_far();
+    card_asci0_tx_stop();
     card_task_event_dispatch(c, EV_ERROR);
     return 0;
 }
@@ -333,7 +241,7 @@ void card_t0_rx_store_byte(uint8_t b)
     card_t0_after_store();
 }
 
-/* card_t0_rx_ack_byte (5d:5796): hand-written routine in ASM\CRDT1_2.ASI, given a C definition here so the
+/* card_t0_rx_ack_byte (60:5796): hand-written routine in ASM\CRDT1_2.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void card_t0_rx_ack_byte()
 {
@@ -389,7 +297,7 @@ void card_t0_rx_procedure_byte(uint8_t b)
     }
 }
 
-/* card_t0_tx_wait_count_setup_buf (5d:5a1e): hand-written routine in ASM\CRDT1_3.ASI, given a C definition here so the
+/* card_t0_tx_wait_count_setup_buf (60:5a1e): hand-written routine in ASM\CRDT1_3.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void card_t0_tx_wait_count_setup_buf()
 {
@@ -418,7 +326,7 @@ void card_t0_clear_rxlen_variant(struct card_ctx *c)
     card_task_event_dispatch(card_t0_ctx, 2);
 }
 
-/* card_t0_ctx_set_send_header (5d:5b74): ROM: 5d:5b74 (was b5d_gap_5b74) -- hand assembly, ASM\CRDT1_4.ASI */
+/* card_t0_ctx_set_send_header (60:5b74): ROM: 5d:5b74 (was b5d_gap_5b74) -- hand assembly, ASM\CRDT1_4.ASI */
 #asm
 	.cseg
 	.include	"ASM\CRDT1_4.ASI"
@@ -437,20 +345,20 @@ uint16_t card_t0_tx_next_byte(struct card_ctx *c)
     card_t0_ctx = c;
     if (card_t0_ctx->count != 0) {
         if (--card_t0_ctx->count == 0)
-            card_asci0_tx_int_disable_far();
+            card_asci0_tx_int_disable();
         return card_byte_inverse_convert(card_t0_ctx->cfg[1], *card_t0_ctx->ptr++);
     }
-    while (1) { }                             /* ROM: dead loop on underflow (firmware bug trap) */
-    return 0;
+    while (1) { }                             /* ROM: dead loop on underflow (firmware bug trap); 2.12 has no return after it */
 }
 
-/* b5d_t0_tx_done_cb_5c76 (5d:5c76): bank 5d 5c76-5ca9, 52 B)  hand-asm, transcribed the transcription step -- hand assembly, ASM\CRDT1_5.ASI */
-#asm
-	.cseg
-	.include	"ASM\CRDT1_5.ASI"
-#endasm
+void card_t0_tx_done(struct card_ctx *c)
+{
+    card_t0_ctx = c;
+    card_t0_ctx->flags |= 8;
+    ((void (*)())card_t0_ctx->rx_state)(0);   /* rx_state(0) through __callde */
+}
 
-/* card_inv_tab @ 5d:5caa-5daa: typed data at its ROM position (bank CODE) */
+/* card_inv_tab @ 60:5ca7-5da7: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t card_inv_tab[256] = {
@@ -474,13 +382,11 @@ const uint8_t card_inv_tab[256] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* card_t1_xchg_done_clr_ctx30 (5d:5daa): hand-written routine in ASM\CRDT1_6.ASI, given a C definition here so the
- * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
-void card_t1_xchg_done_clr_ctx30()
+void card_t1_exchange_done(void)
 {
-#asm
-	.include	"ASM\CRDT1_6.ASI"
-#endasm
+    card_t1_ctx->timeout = 0;
+    card_task_event_dispatch(card_t1_ctx, EV_CTX_DONE);
+    CFG_FLAGS(card_t1_ctx) |= 1;
 }
 
 uint8_t card_t1_epilogue_is_crc(void) { return ((card_t1_ctx->cfg[7] & CFG_FLAG_CRC) == CFG_FLAG_CRC) ? 1 : 0; }
@@ -498,12 +404,12 @@ void card_t1_checksum_update(uint8_t b)
         card_t1_ctx->ck[0] ^= b;
 }
 
-/* card_t1_rx_prologue_byte (5d:5e5d): hand-written routine in ASM\CRDT1_7.ASI, given a C definition here so the
+/* card_t1_rx_prologue_byte (60:5e5a): hand-written routine in ASM\CRDT1_5.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void card_t1_rx_prologue_byte()
 {
 #asm
-	.include	"ASM\CRDT1_7.ASI"
+	.include	"ASM\CRDT1_5.ASI"
 #endasm
 }
 
@@ -525,14 +431,32 @@ void card_t1_rx_epilogue_byte(uint8_t b)
     card_t1_ctx->ck[card_t1_ctx->count] ^= b;
 }
 
-/* card_t1_tx_byte (5d:5fd7): hand-written routine in ASM\CRDT1_8.ASI, given a C definition here so the
+/* card_t1_tx_byte (60:5fd4): hand-written routine in ASM\CRDT1_6.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
-uint8_t card_t1_tx_byte()
+void card_t1_tx_byte()
 {
 #asm
-	.include	"ASM\CRDT1_8.ASI"
+	.include	"ASM\CRDT1_6.ASI"
 #endasm
 }
+
+/* card_t1_tx_inf_byte (60:6064): _card_t1_tx_inf_byte (2.12 60:6064, 90 B): T=1 tx state 2 -- INF bytes with checksum; after the last -- hand assembly, ASM\CRDT1_7.ASI */
+#asm
+	.cseg
+	.include	"ASM\CRDT1_7.ASI"
+#endasm
+
+/* card_t1_tx_epilogue_byte (60:60be): _card_t1_tx_epilogue_byte (2.12 60:60be, 58 B): T=1 tx state 3 -- EDC bytes (LRC or CRC); after the  -- hand assembly, ASM\CRDT1_8.ASI */
+#asm
+	.cseg
+	.include	"ASM\CRDT1_8.ASI"
+#endasm
+
+/* card_t1_tx_trap (60:60f8): _card_t1_tx_trap (2.12 60:60f8, 3 B): T=1 tx state after the block is out: a tx interrupt here is a -- hand assembly, ASM\CRDT1_9.ASI */
+#asm
+	.cseg
+	.include	"ASM\CRDT1_9.ASI"
+#endasm
 
 void card_t1_tx_block_start(void)
 {
@@ -568,12 +492,12 @@ void card_t1_send_r_block(uint8_t nr, uint8_t err)
     card_t1_tx_block_start();
 }
 
-/* card_t1_send_i_block (5d:6229): hand-written routine in ASM\CRDT1_9.ASI, given a C definition here so the
+/* card_t1_send_i_block (60:6223): hand-written routine in ASM\CRDT1_10.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void card_t1_send_i_block()
 {
 #asm
-	.include	"ASM\CRDT1_9.ASI"
+	.include	"ASM\CRDT1_10.ASI"
 #endasm
 }
 
@@ -651,12 +575,12 @@ void card_t1_rx_s_block_handler(uint8_t type)
     }
 }
 
-/* card_t1_rx_i_block_handler (5d:656e): hand-written routine in ASM\CRDT1_10.ASI, given a C definition here so the
+/* card_t1_rx_i_block_handler (60:6568): hand-written routine in ASM\CRDT1_11.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void card_t1_rx_i_block_handler()
 {
 #asm
-	.include	"ASM\CRDT1_10.ASI"
+	.include	"ASM\CRDT1_11.ASI"
 #endasm
 }
 
@@ -680,7 +604,7 @@ void card_t1_rx_finish(void)
                     CFG_NS(card_t1_ctx) = (uint8_t)(CFG_NS(card_t1_ctx) == 0);   /* toggle N(S) */
                     card_t1_ctx->resp[0] = (uint8_t)(card_t1_ctx->rx_nad & 7);
                     card_t1_ctx->resp[1] = (card_t1_ctx->rx_nad >> 4) & 7;
-                    card_t1_xchg_done_clr_ctx30();                     /* 5daa */
+                    card_t1_exchange_done();
                 }
             } else {                                                  /* 67ab: out-of-sequence */
                 card_t1_error_retry(2);
@@ -739,7 +663,7 @@ void card_t1_rx_done_callback(uint8_t b)
     ((void (*)(unsigned char))card_t1_ctx->done)(b);
     card_t1_ctx->timeout = (uint16_t)(*(uint16_t *)(void *)(card_t1_ctx->cfg + 5) + 1);
     card_t1_ctx->mode = 2;
-    if (card_t1_ctx->done == 0) { card_asci0_rx_stop_far(); card_t1_rx_finish(); }
+    if (card_t1_ctx->done == 0) { card_asci0_rx_stop(); card_t1_rx_finish(); }
 }
 
 void card_t1_set_rx_len_from_cmd(struct card_ctx *c)
@@ -763,9 +687,9 @@ void card_t1_timer_expiry_by_mode(struct card_ctx *p)
         card_t1_error_retry(2);
         break;
     case 1:
-        *(uint16_t *)((uint16_t)card_t1_ctx + 0x14) = 0x6a4c;
+        *(uint16_t *)((uint16_t)card_t1_ctx + 0x14) = (uint16_t)card_t1_wait_count_next_state;
         card_asci0_rx_start();
-        card_asci0_tx_start_far();
+        card_asci0_tx_start();
         break;
     case 2:
         card_t1_error_retry(2);

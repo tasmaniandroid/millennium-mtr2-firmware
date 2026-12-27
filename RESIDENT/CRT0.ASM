@@ -1,6 +1,6 @@
 ; CRT0.ASM -- startup and C runtime entry (resident, hand assembly)
 ;==============================================================================================
-; crt0.asm -- MTR2 (Nortel Millennium, Z180) NKA1X02 2.11 resident region
+; crt0.asm -- MTR2 (Nortel Millennium, Z180) NLA1X05 2.12 resident region
 ; reset/RST vectors, trap + NMI entry, cold start, panic/reset, ISR prologue/epilogue + vector stubs, Z180 IM2 vector table, the custom Cstart-style startup chain (__bank_init protocol), heap bounds
 ; Placement: CODE linked at 0000h (ROM 0x0000-0x01c8, 457 B), logical == physical.
 ; Resident routine(s) at 0000; the source of record, byte-exact against the ROM.
@@ -38,6 +38,8 @@
 	.extern	_sram_integrity_magic
 	.extern	_sram_magic_marker_b
 	.extern	_sram_integrity_magic_9282
+	.extern	_nmi_latch
+	.extern	_sys_stack_top
 
 ;----------------------------------------------------------------------------------------------
 ; RST0  (0000h, 8 B)  reset vector: DI, C=L, JP 0171 (ITC trap check -> panic or cold start)
@@ -47,7 +49,7 @@ _RST0::
 	ld	c,l
 	jp	_rst0_itc_trap_check
 	; --- unreachable here, no direct call/jp to it anywhere in the ROM (dead entry or data; kept as ROM content) ---
-	ld	de,0d0d8h
+	ld	de,_sys_stack_top
 
 ;----------------------------------------------------------------------------------------------
 ; RST1  (0008h, 2 B)  JR 0010 (alias into RST2: ld l,8 ; jr 003c)
@@ -62,33 +64,30 @@ _RST1::
 _RST2::
 	ld	l,8h
 	jr	_rst_trap_common
-	; --- unreachable here, no direct call/jp to it anywhere in the ROM (dead entry or data; kept as ROM content) ---
-	dec	b
-	nop
-	nop
-	nop
+	; long-constant pool in the restart-vector gaps: 32-bit constants read by banked code (no code reaches these bytes)
+_k_long5::
+	.db	5h,0h,0h,0h		; 5L
 
 ;----------------------------------------------------------------------------------------------
 ; RST3  (0018h, 4 B)  JP 0028 (alias of RST5)
 ;----------------------------------------------------------------------------------------------
 _RST3::
 	jp	_RST5
-	; --- unreachable here, no direct call/jp to it anywhere in the ROM (dead entry or data; kept as ROM content) ---
-	inc	a
-	nop
-	nop
-	nop
-	nop
+	; long-constant pool (cont.)
+_k_long60::
+	.db	3ch,0h,0h,0h		; 60L
+	.db	0h			; zero pad (unreferenced)
 
 ;----------------------------------------------------------------------------------------------
 ; RST4  (0020h, 4 B)  JP 0028 (alias of RST5)
 ;----------------------------------------------------------------------------------------------
 _RST4::
 	jp	_RST5
-	; --- unreachable here, no direct call/jp to it anywhere in the ROM (dead entry or data; kept as ROM content) ---
-	ld	bc,0h
-	nop
-	nop
+	; long-constant pool (cont.): 1L at 0023h; 0L at 0024h shares its three upper zero bytes
+_k_long1::
+	.db	1h
+_k_long0::
+	.db	0h,0h,0h,0h		; 0L (k_long1 = 01 00 00 00, k_long0 = 00 00 00 00)
 
 ;----------------------------------------------------------------------------------------------
 ; RST5  (0028h, 4 B)  LD L,7 ; JR 003c: trap/panic code 7 (unused-RST landing)
@@ -147,7 +146,7 @@ L0059:
 	.db	0h		; zero pad (unreferenced)
 
 ;----------------------------------------------------------------------------------------------
-; NMI_ISR  (0066h, 27 B)  NMI handler: latch (c046/crit_nest), return
+; NMI_ISR  (0066h, 27 B)  NMI handler: latch (bf48/crit_nest), return
 ;----------------------------------------------------------------------------------------------
 _NMI_ISR::
 	di
@@ -160,7 +159,7 @@ _NMI_ISR::
 	ld	a,(_ring_flags)
 	tst	1h
 	jr	z,_rst_trap_common
-	ld	(0c046h),a
+	ld	(_nmi_latch),a
 	ld	(_crit_nest),a
 	pop	af
 	pop	hl
@@ -185,11 +184,11 @@ _panic_fatal::
 	jp	_panic_restart_stack_reset
 
 ;----------------------------------------------------------------------------------------------
-; sched_boot_enter_loop  (009eh, 15 B)  crit_nest=1, d0d6=0xAA, hw_init_clear_ram (boot task init) then enter scheduler_loop
+; sched_boot_enter_loop  (009eh, 15 B)  SP=cfc8, crit_nest=1, hw_init_clear_ram (boot task init) then enter scheduler_loop
 ;----------------------------------------------------------------------------------------------
 _sched_boot_enter_loop::
 	exx
-	ld	sp,0d0d8h
+	ld	sp,_sys_stack_top
 	ld	a,1h
 	ld	(_crit_nest),a
 	call	_hw_init_clear_ram
@@ -209,14 +208,14 @@ _isr_dispatch_tail_00b3::
 	jr	_isr_exit_restore_regs
 
 ;----------------------------------------------------------------------------------------------
-; int_asci0_isr  (00b5h, 6 B)  vector word @0x010E -> 00b5: save regs, call 4a14 fan-out, restore (ASCI0 service)
+; int_asci0_isr  (00b5h, 6 B)  vector word @0x010E -> 00b5: save regs, call card_jump_via_8a07_handler (veneer 48ad), restore (ASCI0 service)
 ;----------------------------------------------------------------------------------------------
 _int_asci0_isr::
 	call	_isr_enter_save_regs
 	call	_card_jump_via_8a07_handler
 
 ;----------------------------------------------------------------------------------------------
-; isr_exit_restore_regs  (00bbh, 20 B)  common ISR epilogue: clear c032, pop all + shadow set, EI, RETI
+; isr_exit_restore_regs  (00bbh, 20 B)  common ISR epilogue: clear crit_nest (bf34), pop all + shadow set, EI, RETI
 ;----------------------------------------------------------------------------------------------
 _isr_exit_restore_regs::
 	xor	a
@@ -237,7 +236,7 @@ _isr_exit_restore_regs::
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; isr_enter_save_regs  (00cfh, 23 B)  common ISR prologue: DI, save IX/IY/AF/BC/DE/HL + shadow set, c032=1
+; isr_enter_save_regs  (00cfh, 23 B)  common ISR prologue: DI, save IX/IY/AF/BC/DE/HL + shadow set, crit_nest (bf34)=1
 ;----------------------------------------------------------------------------------------------
 _isr_enter_save_regs::
 	di
@@ -267,11 +266,11 @@ _vector_table::
 	.dw	_int_int2_isr		; INT2 vector -> 050e
 	.dw	_prt0_tick_isr		; PRT0 vector -> 04bf
 	.dw	_int_prt1_isr		; PRT1 vector -> 0120
-	.dw	_dma0_stop		; DMA0 vector -> 4a20
-	.dw	_dma1_stop_post		; DMA1 vector -> 4a26
-	.dw	_csio_transfer_isr		; CSIO vector -> 4a1a
+	.dw	_dma0_stop		; DMA0 vector -> 48b9
+	.dw	_dma1_stop_post		; DMA1 vector -> 48bf
+	.dw	_csio_transfer_isr		; CSIO vector -> 48b3
 	.dw	0b5h		; ASCI0 vector -> 00b5
-	.dw	_asci_stat1_isr		; ASCI1 vector -> 49fc
+	.dw	_asci_stat1_isr		; ASCI1 vector -> 489b
 	.dw	0
 	.dw	0
 	.dw	0
@@ -281,7 +280,7 @@ _vector_table::
 	.dw	0
 
 ;----------------------------------------------------------------------------------------------
-; int_prt1_isr  (0120h, 18 B)  PRT1 ISR: save regs, clear TIF1 (in0 TCR/TMDR1L/H), call 4a0e fan-out, restore
+; int_prt1_isr  (0120h, 18 B)  PRT1 ISR: save regs, clear TIF1 (in0 TCR/TMDR1L/H), call portc3_toggle_bit1 (resident 0ee8 in 2.12), restore
 ;----------------------------------------------------------------------------------------------
 _int_prt1_isr::
 	call	_isr_enter_save_regs
@@ -292,7 +291,7 @@ _int_prt1_isr::
 	jp	_isr_exit_restore_regs
 
 ;----------------------------------------------------------------------------------------------
-; int_int1_isr  (0132h, 9 B)  INT1 ISR: save regs, call int1_isr_body (0e4f), restore
+; int_int1_isr  (0132h, 9 B)  INT1 ISR: save regs, call int1_isr_body (0e05), restore
 ;----------------------------------------------------------------------------------------------
 _int_int1_isr::
 	call	_isr_enter_save_regs
@@ -313,7 +312,7 @@ _itc_enable_int1::
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; sram_magic_init_c033_bit1  (014bh, 38 B)  if c033&2: write SRAM sentinel words 0xA55A/0xA5C4/0xE1F0 to cc86/86e4/86e2/80fe/c02f/8766/9282
+; sram_magic_init_c033_bit1  (014bh, 38 B)  if ring_flags&2: write SRAM sentinel words 0xA55A/0xA5C4/0xE1F0 to cb76/86e4/86e2/80fe/bf31/8766/9183
 ;----------------------------------------------------------------------------------------------
 _sram_magic_init_c033_bit1::
 	ld	a,(_ring_flags)
@@ -341,15 +340,15 @@ _rst0_itc_trap_check::
 	jp	_panic_fatal
 
 ;----------------------------------------------------------------------------------------------
-; panic_restart_stack_reset  (017ch, 9 B)  LD SP,0xD0D8 ; restart through __bank_init (324e) chain
+; panic_restart_stack_reset  (017ch, 9 B)  LD SP,0xCFC8 ; restart through __bank_init (30f3) chain
 ;----------------------------------------------------------------------------------------------
 _panic_restart_stack_reset::
-	ld	sp,0d0d8h
+	ld	sp,_sys_stack_top
 	ld	hl,_bank_init_clear_cc81
 	jp	__bank_init
 
 ;----------------------------------------------------------------------------------------------
-; bank_init_clear_cc81  (0185h, 15 B)  zero heap free-list cc81/cc83, continue __bank_init chain
+; bank_init_clear_cc81  (0185h, 15 B)  zero heap free-list cb72/cb74 (__freep/__heap_base), continue __bank_init chain
 ;----------------------------------------------------------------------------------------------
 _bank_init_clear_cc81::
 	ld	hl,0h
@@ -370,15 +369,21 @@ _abort::
 	jr	_abort
 __heap_start::
 	; __heap_start / __heap_end (Cstart convention; read by SC180.LIB _sbrk)
-	.dw	0d0d8h
+	.dw	_sys_stack_top
 __heap_end::
 	.dw	0ffffh
 startup_data_01a1:
 	; startup data bytes (unreferenced from resident code)
-	.db	0h,80h,0h,50h,5ch,86h,0h,0h
+	.db	0h,80h
+_phys_rom_split::
+	.dw	5000h			; near addresses below it are ROM/resident (banked code adds phys_ram_base above it)
+	.db	5ch,86h,0h,0h
+_phys_ram_base::
+_phys_ram_base_arr::
+	; 8 x u32 physical window bases 000b8000 .. 000f0000; [0] = phys_ram_base (near RAM)
 	.db	0h
 _sched_data_table_01aa::
-	; scheduler periodic word table (80 0b 00 00 / 00 0c 00 00 ...), DATA not code
+	; (2.11 label one byte into phys_ram_base_arr; no reference in the 2.12 resident)
 	.db	80h,0bh,0h,0h,0h,0ch,0h,0h
 	.db	80h,0ch,0h,0h,0h,0dh,0h,0h
 	.db	80h,0dh,0h,0h,0h,0eh,0h,0h

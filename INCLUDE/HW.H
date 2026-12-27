@@ -103,17 +103,12 @@
 #define IO_CLR(p, bits)  out0((p), (uint8_t)(in0(p) & (uint8_t)~(bits)))  /* reg &= ~bits */
 #define IO_AND(p, mask)  out0((p), (uint8_t)(in0(p) & (mask)))        /* reg &= mask  */
 
-/* ---- types the modules of one bank shared (one definition each) ---- */
-typedef struct { uint8_t code; uint8_t kind; uint32_t h; } b4e_evt2_t;
-typedef struct { uint8_t unk_00, cls_01, kind_02; uint16_t body_len; uint8_t unk_05[5]; uint16_t thr_0a; uint16_t lim_0c; uint8_t unk_0e; } b4e_hdr15_t;
-typedef struct { uint8_t unk_00, cls_01, kind_02; uint16_t body_len; uint8_t unk_05[5]; uint32_t h; uint8_t unk_0e; } b4e_hdrh_t;
-typedef struct { uint8_t unk_00, cls_01, kind_02; uint16_t body_len; uint8_t flag_05; uint16_t sw_06; } b4e_msgA_t;
-typedef struct { uint8_t unk_00, cls_01, kind_02; uint16_t body_len; uint32_t rx_len_05; uint8_t flag_09; uint16_t sw_0a; } b4e_msgB_t;
-typedef uint8_t (*b4e_sfn_t)(b4e_evt2_t *evt);
-struct b4e_ptr_pair { uint16_t p, z; };
-
 /* ---- data declared by more than one module (one declaration each) ---- */
-extern const struct b4e_ptr_pair pchan_b_ptr_pairs[2];
-extern const b4e_sfn_t pchan_b_state_tbl[4];
+extern const uint8_t speech_num_index_tbl[100];
+extern const uint8_t speech_phrase_tbl_0[486];
+extern const uint8_t speech_phrase_tbl_1[486];
+extern const uint8_t speech_phrase_tbl_2[486];
+extern const uint8_t speech_phrase_tbl_3[232];
+extern const uint8_t speech_phrase_tbl_ext[10];
 
 #endif

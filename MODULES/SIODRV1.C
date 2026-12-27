@@ -1,34 +1,25 @@
-/* SIODRV1.C -- ASCI1 UART driver: tx next byte, rx ISR byte, configure, open/write, rx ring put, reset state.
- * 6 C function(s), 7 assembly routine(s).
+/* SIODRV1.C -- UART1 open, reset, write, receive ring put and event handler.
+ * 6 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_uart1_reset_state
-	.public	_uart1_open
-	.public	_reset_clear_pending
-	.public	_uart1_write
-	.public	_uart1_rx_ring_put
-	.public	_UART1_TX_START
-	.public	_ASCI1_CONFIGURE
-#endasm
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #include "CPUZ180.H"
 
 /* ---- functions this module calls ---- */
 extern uint8_t dialstr_end_any(void);
-extern uint8_t  dialstr_start();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void event_log_post_alt2(uint16_t a, uint16_t b, uint16_t c, void *d);
+extern uint8_t dialstr_start(b00_dial_ctx_t *ctx, const uint8_t *number);
 extern void event_log_post_alt();
+extern void event_log_post_alt2(uint16_t a, uint16_t b, uint16_t c, void *d);
 extern uint32_t desc_pool_acquire(uint8_t cls);
 extern void desc_pool_release(uint8_t cls, uint32_t *p);
 extern uint16_t desc_slot_get_field_0a(uint8_t cls, uint32_t h);
@@ -39,11 +30,9 @@ extern uint8_t desc_set_payload(uint8_t cls, uint32_t h, const uint8_t *src, uin
 extern void pchan_mgr_cmd_state_step(uint8_t cmd);
 extern void pchan_mgr_rx_chan_or_drop(uint32_t *h);
 
-extern void asci1_configure_alt2();
-extern void asci1_configure_alt(uint16_t a);
+extern void asci1_configure(uint16_t a);
 extern uint8_t date_leap_year_offset(uint8_t year);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
-extern void task_evt_clear_locked_alt2(uint16_t m);
-extern void task_evt_clear_locked_alt();
+extern void task_evt_clear_locked(uint16_t m);
 extern void task_signal(uint16_t task, uint16_t events);
 
 /* ---- functions defined in this module ---- */
@@ -54,52 +43,12 @@ uint8_t uart1_write(uint32_t *pp);
 void uart1_rx_ring_put(const uint8_t *src, uint8_t n, uint8_t status);
 int uart1_event_handler(int unused);
 
-/* uart1_ring_pointers_init (00:6f07): ROM: 00:6f07 (was b00_gap_6f07) -- hand assembly, ASM\SIODRV1.ASI */
-#asm
-	.cseg
-	.include	"ASM\SIODRV1.ASI"
-#endasm
-
-/* asci1_tx_next_byte (00:6f6c) -- hand assembly, ASM\SIODRV_2.ASI */
-#asm
-	.cseg
-	.include	"ASM\SIODRV_2.ASI"
-#endasm
-
-/* asci_hook_countdown_call (00:6f9c) -- hand assembly, ASM\SIODRV_3.ASI */
-#asm
-	.cseg
-	.include	"ASM\SIODRV_3.ASI"
-#endasm
-
-/* b00_gap_6fb3 (00:6fb3) -- hand assembly, ASM\SIODRV_4.ASI */
-#asm
-	.cseg
-	.include	"ASM\SIODRV_4.ASI"
-#endasm
-
-/* asci1_rx_isr_byte (00:6fc5): the original declared this same-bank function extern; SLINK emits a veneer entry for it (ROM veneer  -- hand assembly, ASM\SIODRV_5.ASI */
-#asm
-	.cseg
-	.include	"ASM\SIODRV_5.ASI"
-#endasm
-
-/* asci1_configure_alt2 (00:7052) -- hand assembly, ASM\SIODRV_6.ASI */
-#asm
-	.cseg
-	.include	"ASM\SIODRV_6.ASI"
-#endasm
-
-/* b00_gap_708f (00:708f) -- hand assembly, ASM\SIODRV_7.ASI */
-#asm
-	.cseg
-	.include	"ASM\SIODRV_7.ASI"
-#endasm
-
-#include "HKINIT.H"
 #include "RTCCAL.H"
 #include "SIODRV1.H"
 #include "SIOISR1.H"
+/* prototypes from ASCI1IO.H, DIASTR.H, DSCPOOL.H, KIPC.H, PCHOPTHK.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint8_t uart1_tx_start(const uint8_t *buf, uint8_t len);   /* hand asm, ASM/ASCI1IO.ASI */
 void uart1_reset_state(uint8_t mode)
 {
     switch (mode) {
@@ -107,12 +56,12 @@ void uart1_reset_state(uint8_t mode)
     case 1:
     case 2:
         if (stream_guard == 0) {
-            asci1_configure_alt2(0);
+            asci1_configure(0);
             dialstr_end_any();
             uart1_install_idle_handlers();
         }
         dla_handoff_block_flag = 0;
-        task_evt_clear_locked_alt2(TASK_UART1);
+        task_evt_clear_locked(TASK_UART1);
         uart1_tx_busy = 0;
         tx_remaining = 0;
         tx_sent = 0;
@@ -188,21 +137,21 @@ uint8_t reset_clear_pending(uint16_t param_1)
 {
     (void)param_1;
     if (stream_guard == 0) {
-        asci1_configure_alt(0);
+        asci1_configure(0);
         dialstr_end_any();
         uart1_install_idle_handlers();
     }
     dla_handoff_block_flag = 0;
     if (tx_ptr != 0)
-        desc_pool_release(9, 0xc1ef);
-    task_evt_clear_locked_alt2(TASK_UART1);
+        desc_pool_release(9, RA_tx_ptr);
+    task_evt_clear_locked(TASK_UART1);
     uart1_tx_busy = 0;
     tx_remaining = 0;
     tx_sent = 0;
     tx_ptr = 0;
     tx_chunk_len = 0;
-    rx_rd.w = 0xc0a2;
-    rx_wr.w = 0xc0a2;
+    rx_rd.w = RA_uart1_buf_base_ptr;
+    rx_wr.w = RA_uart1_buf_base_ptr;
     rx_status = 0;
     rx_full = 0;
     rx_signalled = 0;
@@ -328,14 +277,14 @@ int uart1_event_handler(int unused)
         dla_handoff_block_flag = 0;
         if (tx_ptr != 0)
             desc_pool_release(9, &tx_ptr);
-        task_evt_clear_locked_alt(TASK_UART1);
+        task_evt_clear_locked(TASK_UART1);
         uart1_tx_busy = 0;
         tx_remaining = 0;
         tx_sent = 0;
         tx_ptr = 0;
         tx_chunk_len = 0;
-        rx_rd.w = 0xc0a2;
-        rx_wr.w = 0xc0a2;
+        rx_rd.w = RA_uart1_buf_base_ptr;
+        rx_wr.w = RA_uart1_buf_base_ptr;
         rx_status = 0;
         rx_full = 0;
         rx_signalled = 0;
@@ -379,7 +328,7 @@ int uart1_event_handler(int unused)
                 if (!flag) {
                     pchan_mgr_rx_chan_or_drop(&h);
                 } else {
-                    event_log_post_alt(0x0c, 2, w, 0xc0a2);
+                    event_log_post_alt(0x0c, 2, w, RA_uart1_buf_base_ptr);
                     desc_pool_release(9, &h);
                 }
             }

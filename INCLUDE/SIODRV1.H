@@ -7,9 +7,9 @@
 #include "TYPES.H"
 #include "NCC.H"
 
-void asci1_configure(uint8_t cfg);   /* hand asm, ASM/SIODRV_6.ASI */
+uint8_t reset_clear_pending(uint16_t param_1);
 uint8_t uart1_open(uint8_t mode, uint8_t *p6, uint8_t fmt, uint8_t *p4, uint8_t opt, uint16_t lim);
 void uart1_reset_state(uint8_t mode);
-uint8_t uart1_tx_start(const uint8_t *buf, uint8_t len);   /* hand asm, ASM/SIODRV1.ASI */
+uint8_t uart1_write(uint32_t *pp);
 
 #endif

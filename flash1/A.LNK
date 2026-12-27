@@ -1,0 +1,15 @@
+; A.LNK -- image A (chip 40000, 8 KB page, logical 0000): one native banked SLINK link.
+;   SLINK @A.LNK -OA -FB -MND -I     (placement and options in MODULES order, from src/flash1/dl_a/MODULES)
+(CODE,start=0h)
+(BANK_CODE)
+(DATA)
+OBJA\CRT0
+SC180.LIB
+OBJA\INIT
+OBJA\EEPROM
+(BCODE=CODE,banked)
+OBJA\EEPROMCF
+(IOSHADOW,start=8000h,at=0c0000h)
+(XDATA<DATA,start=0fae0h)
+(BSS,start=0f9aeh)
+-B7000h

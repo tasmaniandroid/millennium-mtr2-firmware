@@ -6,13 +6,13 @@
 
 #include "TYPES.H"
 #include "CALL.H"
-#include "UI.H"
+#include "PCHAN.H"
 
 uint16_t crc16_calc_buf_bank51(const uint8_t *buf, uint16_t len);
 void crc16_table_lookup_bank51(uint8_t *out, uint8_t idx);
 void dialstr_clear_state(void);
 uint8_t dialstr_end_any(void);
 uint8_t dialstr_get_state(void);
-uint16_t range_clip_distance(uint16_t a_lo, uint16_t b_lo, uint16_t len, uint16_t thr, uint16_t b_len);
+uint8_t dialstr_start(dial_ctx_t *ctx, const uint8_t *number);
 
 #endif

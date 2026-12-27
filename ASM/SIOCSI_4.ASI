@@ -1,4 +1,4 @@
-; SIOCSI_4.ASI: call_input_pending_dec @ 03:66b0 (10 B) -- hand-written routine
+; SIOCSI_4.ASI: call_input_pending_dec @ 03:5bd0 (10 B) -- hand-written routine
 _CALL_INPUT_PENDING_DEC::
 	ld	hl,_call_input_pending_cnt
 	dec	(hl)

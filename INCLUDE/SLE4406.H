@@ -19,13 +19,7 @@ void card_c2_set_bit2(void);   /* hand asm, RESIDENT/SLE4406.ASM */
 void card_clock_bit(void);   /* hand asm, RESIDENT/SLE4406.ASM */
 void card_line_arm(void);   /* hand asm, RESIDENT/SLE4406.ASM */
 void card_line_reset(void);   /* hand asm, RESIDENT/SLE4406.ASM */
-void card_pin_prep_clk_low(void);   /* hand asm, RESIDENT/SLE4406.ASM */
-void card_pin_prep_rst_high(void);   /* hand asm, RESIDENT/SLE4406.ASM */
-void card_pin_prep_rst_low(void);   /* hand asm, RESIDENT/SLE4406.ASM */
-uint8_t card_read_byte_adv(void);   /* hand asm, RESIDENT/SLE4406.ASM */
 void card_reset(void);   /* hand asm, RESIDENT/SLE4406.ASM */
-void card_rst_high(void);   /* hand asm, RESIDENT/SLE4406.ASM */
-void card_write_byte(uint8_t b);   /* hand asm, RESIDENT/SLE4406.ASM */
 uint8_t popcount8(uint8_t x);   /* hand asm, RESIDENT/SLE4406.ASM */
 
 #endif

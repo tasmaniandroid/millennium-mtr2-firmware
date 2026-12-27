@@ -1,0 +1,36 @@
+; B.LNK -- image B (chip 50000, 32 KB page, logical 0000): one native banked SLINK link.
+;   SLINK @B.LNK -OB -FB -MND -I     (placement and options in MODULES order, from src/flash1/dl_b/MODULES)
+(CODE,start=0h)
+(BANK_CODE)
+(DATA)
+OBJB\CRT0
+OBJB\LIBPULL
+SC180.LIB
+OBJB\FAR
+OBJB\KERN
+OBJB\AGENT
+OBJB\VFD
+OBJB\VFDC
+OBJB\DISPLAY
+OBJB\PROTO
+OBJB\ERASE
+OBJB\XMODEM
+OBJB\STRINGS4
+OBJB\FLASHPRO
+(BCODE=CODE,banked)
+OBJB\SESSION
+OBJB\BLOCKS
+OBJB\EEPROM
+OBJB\EEPROMCF
+(IOSHADOW,start=8000h,at=0c0000h)
+(XDATA<DATA,start=0f5f7h)
+(LIBREFS,start=0a190h)
+(BSS,start=8100h)
+(RAM_E000,start=0e000h)
+(RAM_F0DB,start=0f0dbh)
+(RAM_F559,start=0f559h)
+(RAM_FFFE,start=0fffeh)
+-B3000h
+; link-time symbols no object of this image defines (labels/flash1-syms-b.tsv)
+-D_bank_window=5000h
+-D_eeprom_commit_delay=42bah

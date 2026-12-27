@@ -11,17 +11,17 @@
 #include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "CALCDRPF.H"
+
+struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
+
+#include "CALCLTBL.H"
+#include "CALEV44.H"
 #include "CALEVENT.H"
 #include "CALGATE.H"
-#include "CALREC.H"
 #include "DLAHAND.H"
 #include "KIPC.H"
 #include "LRCSTATE.H"
-#include "RATTARIF.H"
 #include "UISTATE.H"
-
-struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 
 /* ---- functions this module calls ---- */
 
@@ -37,7 +37,6 @@ uint8_t coin_vend_threshold_check(void)
     uint32_t a;
     uint32_t b;
     uint8_t r;
-    uint16_t tmp;
     a = 0;
     b = 0;
     r = 1;
@@ -46,15 +45,8 @@ uint8_t coin_vend_threshold_check(void)
         if (ui_prompt_mode_flags & 0x1000)
             b = (uint32_t)call_charge_step_acc.sl;
         if (!(ui_prompt_mode_flags & 2) || (ui_prompt_mode_flags & 0x1000)) {
-            if (b > a && (ui_prompt_mode_flags & 0x1000)) {
-                if (tariff_rate_lookup(&tmp) && b == (uint32_t)tmp)
-                    r = 1;
-                else
-                    r = 0;
-            } else {
-                if (a == 0)
-                    r = 0;
-            }
+            if (a == 0 || (b > a && (ui_prompt_mode_flags & 0x1000)))
+                r = 0;
         }
         if (a == 0)
             r = 0;

@@ -1,13 +1,12 @@
 /* DIANUM.C -- Pending-call check, dial number validate/length/pack and display line writes.
- * 11 C function(s).
+ * 12 C function(s).
  */
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
 extern void call_alt_dial();
-extern uint8_t call_dial_reset_decode_alt();
-extern void call_dial_reset_decode_alt2();
+extern uint8_t call_dial_reset_decode();
 extern uint16_t call_class_table_lookup();
 extern uint8_t call_cond_line_flg_bit3_clr();
 extern uint8_t call_rate_not2_or_flag_chk();
@@ -27,42 +26,36 @@ extern void aux_dev_number_snapshot();
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 #include "AUXDEV.H"
+#include "AUXSTAGE.H"
 #include "CALCLTBL.H"
 #include "CALDIAL.H"
+#include "CALEVENT.H"
 #include "CALPHSET.H"
+#include "DIANUM.H"
 #include "FARFETCH.H"
 #include "LRCSTATE.H"
-#include "PERTXQ.H"
 #include "SWPCTL.H"
 #include "SWPSTATE.H"
 #include "SWPTRK2.H"
 #include "UIDISP.H"
+#include "UISLOT.H"
 #include "VFDDRV.H"
-/* prototypes from DIAALT.H, DIANUM.H, KIPC.H, UISLOT.H, which this module does not include (it declares one of
+/* prototypes from DIAALT.H, KIPC.H, PERTXQ.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
-extern uint8_t call_pending_check_mode8(void);
-extern void call_pending_post(void);
-extern uint8_t dial_class_select(void);
-extern void dial_number_validate(uint16_t arg);
-extern void digit_pairs_pack_nibbles(uint8_t len, uint8_t *src, uint8_t *dst);
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
-#include <STRING.H>   /* strlen: library calls */
+#include <STRING.H>
 
 #define B93CD (call_msg_digit_buf.dial_digit_count)
 
 /* ---- functions this module calls ---- */
 
 extern void *_memcpy();
-extern void dial_class_resolve_flags(uint8_t);
-extern void periph_txq_put_char_alt2();
-extern uint8_t periph_txq_put_char(uint8_t ch);
-extern void t15_far_43f0(uint16_t a);
+extern void periph_txq_put_char();
 extern void task_clear_flags();
-extern void task_set_flags_alt2();
-extern void task_set_flags_alt(uint16_t t, uint16_t i, uint16_t v);
-extern void ui_slot_ctl(uint16_t a, uint16_t b, uint16_t c);
+extern void task_set_flags();
 
 /* ---- functions defined in this module ---- */
 uint8_t call_pending_check_mode8(void);
@@ -75,6 +68,7 @@ void dial_number_pack_bcd(void);
 void digit_pairs_pack_nibbles(uint8_t len, uint8_t *src, uint8_t *dst);
 uint8_t dial_class_select(void);
 void dial_class_resolve_flags(uint8_t t);
+void dial_class_entry_load(uint8_t r);
 uint8_t dial_class_entry_lookup_by_type(uint8_t t);
 
 uint8_t call_pending_check_mode8(void)
@@ -102,9 +96,9 @@ void call_pending_post(void)
         aux_dev_number_snapshot();
     if (!(ui_dial_flags & 0x2000)) {
         ui_state_set(0x13);
-        ui_slot_ctl(0x0c, 1, 0xa1);
-        t15_far_43f0(0x2e);
-        task_set_flags_alt(TASK_CALL_STATE, 3, dial_length_limit_a598);
+        ui_slot_ctl(0x0c, 1, 0xfb);
+        periph_txq_put_char(0x2e);
+        task_set_flags(TASK_CALL_STATE, 3, dial_length_limit_a598);
     } else {
         dial_number_validate(call_card_digits_out);
     }
@@ -120,9 +114,9 @@ void dial_number_validate(uint16_t arg)
         call_flags_a &= 0x7f;
         periph_txq_put_char(0x2d);
         if (dial_option_flags_aab6 & 0x10) {
-            dial_class_resolve_flags(2);
+            dial_class_resolve_flags(dial_class_select());
         } else {
-            call_dial_reset_decode_alt2();
+            call_dial_reset_decode();
             dial_valid_flag_9476 = 1;
         }
     } else if (r != 0xff) {
@@ -161,7 +155,7 @@ uint8_t dial_number_length_check(uint8_t max, uint8_t min, uint16_t flg, uint8_t
         }
     }
     if (n == 0xff)
-        task_set_flags_alt2(TASK_CALL_STATE, 3, flg);
+        task_set_flags(TASK_CALL_STATE, 3, flg);
     return n;
 }
 
@@ -275,7 +269,7 @@ void dial_class_resolve_flags(uint8_t t)
     uint8_t r;
     uint8_t buf[17];
 
-    if (call_dial_reset_decode_alt()) {
+    if (call_dial_reset_decode()) {
         r = dial_class_entry_lookup_by_type(t);
         if (t == 2 || t == 3 || t == 4) {
             call_flags_a |= 4;
@@ -285,26 +279,18 @@ void dial_class_resolve_flags(uint8_t t)
         }
         entry_fetch(buf, r);
         if (buf[0] & 4)
-            periph_txq_put_char_alt2(0x2e);
+            periph_txq_put_char(0x2e);
     }
 }
 
-uint8_t dial_class_entry_lookup_by_type(uint8_t t)
+void dial_class_entry_load(uint8_t r)
 {
     uint8_t *p;
-    uint8_t i, v, r;
+    uint8_t i, v;
     uint8_t buf[17];
 
-    if (t == 4) r = dial_class_entry_type4;
-    else if (t == 3) r = dial_class_entry_type3;
-    else if (t == 2) r = dial_class_entry_type2;
-    else r = dial_class_entry_default;
-    r--;
     _memcpy(dial_class_entry_copy, dial_class_entry_buf, 0x34);
     entry_fetch(buf, r);
-    if (buf[2] != 0xff) call_mode_sel_code = buf[2];
-    else call_mode_sel_code = 0;
-    call_class_table_lookup(call_mode_sel_code);
     p = buf + 4;
     i = 0;
     while (i < 16) {
@@ -313,5 +299,22 @@ uint8_t dial_class_entry_lookup_by_type(uint8_t t)
         if (v == 0) break;
         i++;
     }
+    if (dial_class_resolved_flag) {
+        if (buf[2] != 0xff) call_mode_sel_code = buf[2];
+        else call_mode_sel_code = 0;
+        call_class_table_lookup(call_mode_sel_code);
+    }
+}
+
+uint8_t dial_class_entry_lookup_by_type(uint8_t t)
+{
+    uint8_t r;
+
+    if (t == 4) r = dial_class_entry_type4;
+    else if (t == 3) r = dial_class_entry_type3;
+    else if (t == 2) r = dial_class_entry_type2;
+    else r = dial_class_entry_default;
+    r--;
+    dial_class_entry_load(r);
     return r;
 }

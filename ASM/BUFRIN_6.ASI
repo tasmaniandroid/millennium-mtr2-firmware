@@ -1,4 +1,4 @@
-; BUFRIN_6.ASI: port_in @ 03:6327 (6 B) -- hand-written routine
+; BUFRIN_6.ASI: port_in @ 03:5847 (6 B) -- hand-written routine
 _PORT_IN::
 	ld	b,h
 	ld	c,l

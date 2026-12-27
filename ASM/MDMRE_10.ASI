@@ -1,4 +1,4 @@
-; MDMRE_10.ASI: modem_write_cr4_05 @ 03:63dc (8 B) -- hand-written routine
+; MDMRE_10.ASI: modem_write_cr4_05 @ 03:58fc (8 B) -- hand-written routine
 _MODEM_WRITE_CR4_05::
 	ld	e,5h
 	ld	l,4h

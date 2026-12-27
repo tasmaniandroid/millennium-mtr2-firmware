@@ -1,4 +1,4 @@
-; SWPTRK2.ASI: swipe_begin @ 30:6fd3 (1664 B) -- hand-written routine
+; SWPTRK2.ASI: swipe_begin @ 33:5701 (1694 B) -- hand-written routine
 _SWIPE_BEGIN::
 	ld	hl,0ffddh
 	call	__fent
@@ -8,6 +8,8 @@ _SWIPE_BEGIN::
 	ld	(_ram_u8_9596),a
 	xor	a,a
 	ld	(_dial_pack_flags_9586),a
+	xor	a,a
+	ld	(_ram_u8_9459),a
 	ld	hl,0h
 	ld	(_ram_u16_942f),hl
 	ld	a,0ffh
@@ -683,7 +685,19 @@ L3755f:
 	ld	de,1fh
 	add	hl,de
 	ld	a,(hl)
+	and	a,3fh
 	ld	(_card_slot_aux_byte),a
+	ld	a,(ix-0ch)
+	ld	l,a
+	ld	h,0h
+	ld	de,24h
+	call	__uimlt
+	ld	de,_card_type_tbl
+	add	hl,de
+	ld	de,22h
+	add	hl,de
+	ld	a,(hl)
+	ld	(_ram_u8_9459),a
 	call	_swipe_session_run
 	ld	a,1h
 	ld	(ix-0dh),a
@@ -780,7 +794,7 @@ L3763f:
 	or	a,a
 	jr	nz,L3764b
 	call	_call_hold_request_by_state
-	call	X780c
+	call	_call_dial_followup_by_state
 L3764b:
 	ld	a,(_swipe_rx_validate_flags)
 	ld	sp,ix
@@ -802,5 +816,4 @@ L3764b:
 	.extern	_card_type_idx
 	.extern	_dial_class_variant
 	.extern	_call_flag_bit_test
-	.extern	X780c
 	.extern	_card_digit_field_11

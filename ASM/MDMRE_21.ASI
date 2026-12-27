@@ -1,4 +1,4 @@
-; MDMRE_21.ASI: modem_probe_variant @ 03:6504 (55 B) -- hand-written routine
+; MDMRE_21.ASI: modem_probe_variant @ 03:5a24 (55 B) -- hand-written routine
 _MODEM_PROBE_VARIANT::
 	ld	a,1h
 	ld	(_dla_handoff_pending_b+1),a

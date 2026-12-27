@@ -1,45 +1,26 @@
 /* CRFOPS.C -- Craft op-codes: digit entry, number write/show, line/display/dialpad/answer checks, op run. ROM object (pinned, one object); mixed by the original, not split.
- * 26 C function(s).
+ * 31 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_craft_digit_entry_handler
-	.public	_craft_digit_entry_prompt
-	.public	_craft_op_check_co_line
-	.public	_craft_op_answer_detection
-	.public	_craft_op_check_display
-	.public	_craft_op_check_dialpad
-	.public	_craft_serial_number_write
-	.public	_craft_op_run_shared
-	.public	_craft_op_vfd_brightness
-	.public	_craft_op_out_of_service
-	.public	_craft_install_complete
-	.public	_craft_op_check_memory
-	.public	_craft_op_fw_version
-	.public	_craft_op_output_debug
-	.public	_craft_amp_number_show
-	.public	_craft_ncc_number_show
-	.public	_craft_amp_number_write
-	.public	_craft_ncc_number_write
-	.public	_craft_string_write
-	.public	_craft_string_show
-	.public	_craft_tel_number_write
-	.public	_craft_tel_number_show
-#endasm
-
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void error_counters_clear();
-extern void periph_rx_frame_handle(uint8_t flags);
-extern void dla_handoff_try_complete();
+struct ring;
 extern void msgq_init_buf_set_cursor(uint8_t a);
 extern void display_text_line_from_tbl();
-extern uint8_t nibble_append_bounded(uint8_t *dst, uint8_t dmax, uint8_t *src, uint8_t smax, uint8_t term);
+extern uint16_t ring_poll_pending_flush(struct ring *r);
+extern uint8_t nibble_append_bounded();
+extern void ui_msg_request(uint8_t id, uint16_t word);
+extern void alarm_show_entry();
+extern uint8_t alarm_log_next();
+extern uint8_t alarm_log_prev();
+extern uint8_t alarm_log_first();
+extern void alarm_list_open();
+extern void cdr_summary_by_req();
 
 #include "TIMERREQ.H"
 #include "BUFPOOL.H"
+#include "NCCRING.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "NCCRECS.H"
@@ -49,20 +30,26 @@ extern uint8_t nibble_append_bounded(uint8_t *dst, uint8_t dmax, uint8_t *src, u
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "HW.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "ALMLOG.H"
+#include "CDRSUM.H"
 #include "CRFMENU.H"
 #include "CRFOPS.H"
+#include "DIGPACK.H"
+#include "EEPCFGRW.H"
 #include "EVTFLAG.H"
+#include "RNGREC.H"
 #include "TMRSLOT.H"
 #include "UIDISP.H"
 #include "VFDDRV.H"
-/* prototypes from CFGEEP.H, DIGPACK.H, DLAHAND.H, ERRCTR.H, HWBOOT.H, KIPC.H, KSCHED.H, PERTXQ.H, RATMSG.H, SIONCC1.H, which this module does not include (it declares one of
+
+#include <STRING.H>
+
+/* prototypes from DLAHAND.H, ERRCTR.H, HWBOOT.H, KIPC.H, KSCHED.H, PERTXQ.H, RATMSG.H, SIONCC1.H, UISLOT.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern uint8_t hw_input_sense(uint8_t sel);
-
-#include <STRING.H>   /* memcpy, memset: library calls */
+extern void nibble_array_put_next(uint8_t *buf, uint8_t *idx, uint8_t nib);
 
 struct rs_rec {
     uint8_t flags;
@@ -76,12 +63,13 @@ struct rs_rec {
 
 /* ---- functions this module calls ---- */
 
-extern uint8_t config_block_rw(void *, uint8_t, uint16_t);
 extern void context_push();
 extern uint8_t crc16_table_calc();
-extern void  error_report();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void dla_handoff_try_complete();
+extern void error_counters_clear();
+extern void error_report();
 extern uint8_t get_install_mode(void);
-extern void nibble_array_put_next(uint8_t *, uint8_t *, uint8_t);
+extern void  periph_rx_frame_handle();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void task_clear_flags4_locked();
 extern void task_set_flag40();
 extern void task_set_flags();
@@ -112,8 +100,13 @@ uint8_t craft_op_vfd_brightness(uint8_t op, uint8_t key);
 uint8_t craft_op_out_of_service(uint8_t op, uint8_t key, uint8_t *out);
 uint8_t craft_install_complete(uint8_t op, uint8_t key, uint8_t *out);
 uint8_t craft_op_check_memory(uint8_t op, uint8_t key, uint8_t *out);
+void craft_fw_version_show(void);
 uint8_t craft_op_fw_version(uint8_t op, uint8_t key, uint8_t *out);
 uint8_t craft_op_output_debug(uint8_t op, uint8_t key, uint8_t *out);
+uint8_t craft_op_show_alarms(uint8_t op, uint8_t key, uint8_t *out);
+uint8_t craft_op_cash_box_amount(uint8_t op, uint8_t key, uint8_t *out);
+void craft_cdr_pending_call_start(void);
+void craft_shared_op_restart_wait(void);
 
 uint8_t craft_digit_entry_handler(uint8_t ev, uint8_t digit, uint8_t n, int mode, uint16_t p, uint8_t *out)
 {
@@ -194,7 +187,7 @@ void craft_digit_entry_prompt(uint8_t a, uint8_t b, uint8_t c, uint16_t d, uint8
 {
     uint8_t v;
     if (a == 0)
-        call_state_post(e ? 0x131 : 0x130);   /* call_state_post = call_state_post */
+        call_state_post(e ? 0x131 : 0x130);   /* the menu message post */
     craft_digit_entry_handler(a, b, c, 6, (void *)d, (uint16_t)&v);   /* stub 5000 = craft_digit_entry_handler in 0f window */
 }
 
@@ -440,7 +433,7 @@ void craft_vfd_put_bytes(uint8_t *buf, uint8_t len)
 {
     uint8_t i;
     for (i = 0; i < len; i++)
-        vfd_put_char(buf[i]);   /* vfd_put_char = vfd_put_char dispatch; portable across 0e/0f overlap */
+        vfd_put_char(buf[i]);   /* via its veneer: portable across the 0e/0f overlap */
 }
 
 uint8_t craft_op_check_dialpad(uint8_t op, uint8_t key, uint8_t *out)
@@ -692,9 +685,9 @@ uint8_t craft_amp_number_write(uint8_t a, uint8_t b, uint16_t p)
 uint8_t craft_string_write(uint8_t a, uint8_t b, uint16_t p)
 {
     if (!install_wizard_digit_entry(a, b, 8, 3, 0x13c, 6, p)) return 0;
-    memcpy(0xa873, 0x9065, 4);
-    memcpy(0xa86f, 0x9065, 4);
-    if (crc16_table_calc(0x25, 0xa85e, 0xa85c)) error_report(0xd97);
+    memcpy(dial_prefix_b_packed, call_dial_number_buf, 4);
+    memcpy(dial_prefix_a_packed, call_dial_number_buf, 4);
+    if (crc16_table_calc(0x25, route_entry_pool.raw + 683 /* route_entry_pool+683 */, route_entry_pool.raw + 681 /* route_entry_pool+681 */)) error_report(0xd97);
     if (!config_block_rw(dial_prefix_a_packed, 0x1a, 8)) term_fault_word_b.b.craft_change_flags |= 0x800;
     return 1;
 }
@@ -704,7 +697,7 @@ uint8_t craft_serial_number_write(uint8_t a, uint8_t b, uint8_t *c)
     if (!install_wizard_digit_entry(a, b, 0xa, 1, 0x110, 3, c))
         return 0;
     memcpy(msg_record_bytes_a0c6, call_dial_number_buf, 5);
-    if (crc16_table_calc(6, 0xa0c5, 0xa0c3))
+    if (crc16_table_calc(6, ram_u8_a0c5, ram_u8_a0c3))
         error_report(0xd97);
     if (!config_block_rw(msg_record_bytes_a0c6, 0x11, 5))
         term_fault_word_b.b.craft_change_flags |= 0x800;
@@ -724,7 +717,7 @@ uint8_t craft_ncc_number_write(uint8_t a, uint8_t b, uint8_t *c)
         nibble_array_put_next(call_dial_number_buf, &craft_display_index, 0);
     memcpy(craft_ncc_num1_head, call_dial_number_buf, 10);
     memcpy(craft_ncc_num2_head, call_dial_number_buf, 10);
-    if (crc16_table_calc(0x30, 0xb2a2, 0xb2a0))
+    if (crc16_table_calc(0x30, ram_u8_b2a2, ram_u8_b2a0))
         error_report(0xd97);
     if (!config_block_rw(craft_ncc_num1_head, 4, 6))
         term_fault_word_b.b.craft_change_flags |= 0x800;
@@ -1003,7 +996,7 @@ uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out)
                 craft_op_step = 9;
             }
         } else {
-            if (provision_flags_sync(0)) {
+            if (provision_flags_sync(2)) {   /* 2.12: arg 2 (2.11: 0) */
                 m = 0x34;
                 craft_op_step = 9;
             }
@@ -1071,12 +1064,14 @@ uint8_t craft_op_out_of_service(uint8_t op, uint8_t key, uint8_t *out)
                 *out = 1;
                 craft_op_out_of_service_msg = 0x3e6;
                 term_fault_word_a.b.lo |= 2;
-            } else if (key == 0x24 && config_image.install_mode != 1) {
+            }
+            if (key == 0x24 && config_image.install_mode != 1) {   /* 2.12: independent tests (2.11: else-if chain) */
                 timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 *out = 1;
                 craft_op_out_of_service_msg = 0x3e5;
                 term_fault_word_a.b.craft_oos_flags |= 2;
-            } else if (key == 0x26) {
+            }
+            if (key == 0x26) {
                 timer_slot_start(TASK_MENU, 2, TREQ_ABSOLUTE | TREQ_RTC_RELATIVE, menu_tmo_default, 0, 0);
                 *out = 1;
                 craft_op_out_of_service_msg = 0x3e7;
@@ -1164,7 +1159,7 @@ uint8_t craft_op_check_memory(uint8_t op, uint8_t key, uint8_t *out)
         ring_flags.b.craft_error_flags |= 0x10;
         craft_op_answer_flags.b.craft_op_status_flags |= 1;
         task11_clear_lo4_flags(0xf);
-        task_set_flag40(TASK_RAM_AUDIT);
+        task_set_flag40(TASK_RAM_AUDIT);   /* kick the RAM audit task */
         break;
     case 3:
         flag = 0;
@@ -1192,18 +1187,27 @@ uint8_t craft_op_check_memory(uint8_t op, uint8_t key, uint8_t *out)
     return 0;
 }
 
+void craft_fw_version_show(void)
+{
+    uint8_t i;
+    vfd_set_cursor(2);
+    for (i = 0; i < 7; i++)
+        vfd_put_char(fw_load_id_text[i]);
+    vfd_put_char(' ');
+    vfd_put_char(' ');
+    for (i = 0; i < 4; i++)
+        vfd_put_char(fw_version_text[i]);
+    vfd_put_char('/');
+    for (i = 0; i < 2; i++)
+        vfd_put_char(fw_build_text[i]);
+}
+
 uint8_t craft_op_fw_version(uint8_t op, uint8_t key, uint8_t *out)
 {
     uint8_t ret = 0;
-    uint8_t i;
     switch (op) {
     case 0:
-        vfd_set_cursor(3);
-        for (i = 0; i < 7; i++)
-            vfd_put_char(fw_load_id_text[i]);
-        vfd_set_cursor(0xd);
-        for (i = 0; i < 4; i++)
-            vfd_put_char(fw_version_text[i]);
+        craft_fw_version_show();
         break;
     case 1:
         switch (key) {
@@ -1291,4 +1295,102 @@ uint8_t craft_op_output_debug(uint8_t op, uint8_t key, uint8_t *out)
     }
     craft_op_step++;
     return 0;
+}
+
+uint8_t craft_op_show_alarms(uint8_t op, uint8_t key, uint8_t *out)
+{
+    uint8_t ret = 0;
+    uint8_t show = 0;
+    if (op == 0) {
+        alarm_list_open();
+    } else if (op == 1) {
+        *out = 1;
+        switch (key) {
+        case 0x38:
+            ret = 1;
+            break;
+        case 0x36:
+            if (craft_op_step == 1) {
+                craft_alarm_view_idx = alarm_log_first();
+                craft_op_step = 0;
+                show = 1;
+            }
+            break;
+        case 0x56:
+            if (craft_op_step != 1) {
+                craft_alarm_view_idx = alarm_log_next(craft_alarm_view_idx);
+                show = 1;
+            }
+            break;
+        case 0x54:
+            if (craft_op_step != 1) {
+                craft_alarm_view_idx = alarm_log_prev(craft_alarm_view_idx);
+                show = 1;
+            }
+            break;
+        }
+    }
+    if (show)
+        alarm_show_entry(craft_alarm_view_idx);
+    return ret;
+}
+
+uint8_t craft_op_cash_box_amount(uint8_t op, uint8_t key, uint8_t *out)
+{
+    uint8_t ret = 0;
+    switch (op) {
+    case 0:
+        if (craft_session_active == 0) {
+            call_state_post(0x14d);
+        } else {
+            call_state_post(0x14e);
+            ui_msg_request(1, 0xf1);
+        }
+        break;
+    case 1:
+        *out = 1;
+        switch (key) {
+        case 0x62:
+            call_state_post(0x14e);
+            ui_msg_request(1, 0xf1);
+            break;
+        case 0x38:
+            ret = 1;
+            break;
+        case 0x36:
+            if (craft_session_active == 0)
+                call_state_post(0x14d);
+            else
+                ui_msg_request(1, 0xf1);
+            break;
+        default:
+            if (craft_session_active == 1)
+                break;
+        case 0x60:
+            ret = 1;
+            break;
+        }
+        break;
+    }
+    return ret;
+}
+
+void craft_cdr_pending_call_start(void)
+{
+    uint8_t done;
+    if (ring_poll_pending_flush(&cdr_list_ring.f))
+        cdr_summary_by_req(1);
+    if (cdr_list_ring.f.stored.u) {
+        craft_op_step = 0xd;
+        menu_aux_raw.rs_rec->flags |= 1;
+        craft_op_run_shared(1, 0x38, &done);
+    }
+}
+
+void craft_shared_op_restart_wait(void)
+{
+    uint8_t done;
+    craft_op_step = 0xa;
+    menu_aux_raw.rs_rec->flags &= ~1;
+    craft_op_run_shared(1, 0x36, &done);
 }

@@ -7,8 +7,6 @@
 #include "TYPES.H"
 #include "PCHAN.H"
 
-uint16_t b45_thunk_5028(uint16_t a, uint16_t b);
-void card_msg_0f09_send_wait(uint16_t code);
 void pchan_a_build_data_frame(uint8_t mode, uint8_t end_char, uint8_t want_xon, bufh_t *payload);
 void pchan_a_clear_wait_flags(void);
 void pchan_a_close_link(void);
@@ -27,6 +25,7 @@ void pchan_a_flush_request(uint8_t arg1);
 void pchan_a_purge_outq4(void);
 void pchan_a_send_queue3(bufh_t *h);
 void pchan_a_send_queue4(bufh_t *h);
+void pchan_a_send_status_word(uint16_t code);
 void pchan_a_send_zrqinit_hex(void);
 void pchan_a_state_init(uint8_t mode);
 

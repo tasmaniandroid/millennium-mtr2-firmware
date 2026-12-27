@@ -9,32 +9,33 @@ struct card_slot;
 extern uint8_t card_slot_ready(struct card_slot *slot);
 extern void card_line_release();
 extern void card_power_prepare();
-extern void card_slot_report(uint8_t kind, void *data, uint8_t val);
+extern void card_slot_report();
 extern uint8_t far_card_call_op_cb_27c_c(struct card_slot *s, uint16_t other);
 extern uint8_t far_card_call_op_cb_27c_b(struct card_slot *s, uint16_t other);
-extern uint8_t far_card_call_op_cb_27c_b_b6c(struct card_slot *s, uint16_t other);
-extern uint8_t card_call_op_cb_27c_d();
+extern uint8_t far_card_call_op_cb_27c_b_b6f(struct card_slot *s, uint16_t other);
 
 #include "BUFPOOL.H"
 #include "CARDTYPS.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CMDTAB.H"
 #include "CRDATR.H"
 #include "CRDCALL.H"
 #include "CRDCMD.H"
-#include "CRDOP6F.H"
 #include "CRDREPLY.H"
-#include "CRDT1.H"
 #include "CRFSCARD.H"
 #include "KIPC.H"
 #include "SLE4406.H"
 
-#define card_t1_send_r_block card_t1_send_r_block_3arg
+#pragma pack(push, 1)
+
+struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
+
+#pragma pack(pop)
 
 /* ---- functions this module calls ---- */
 
@@ -44,7 +45,7 @@ extern uint16_t  memcpy();   /* K&R: this module's ROM code passes default-promo
 uint8_t card_protocol_is_t0_or_t1(uint8_t t);
 uint8_t asci0_baud_rate_valid(uint16_t v);
 void card_atr_historical_bytes_copy(uint8_t *dst, uint8_t *len_out);
-void card_set_rate_table_ptr(struct card_slot *s, uint8_t idx);
+void card_slot_set_handler(struct card_slot *s, uint8_t idx);
 uint8_t card_power_probe_clear_c2_bit3(void);
 uint8_t card_event_mask_handler_start(struct card_slot *s, uint16_t mask);
 uint8_t card_call_op_cb_27c_a(struct card_slot *s, uint16_t other);
@@ -54,17 +55,9 @@ uint16_t card_slot2_reset_signal(uint16_t unused);
 uint16_t card_power_probe_clear_c2(void);
 uint16_t card_op_return_zero(uint16_t arg);
 uint8_t card_event_post(struct card_slot *s, uint16_t ev);
-void card_task_signal_0x23(void);
+void card_slot1_task_signal(void);
 void card_op_status_post_event_8(void);
 void card_slots_init(void);
-
-#pragma pack(push, 1)
-
-struct card_req { uint8_t id, ins, mode; uint16_t len; uint8_t data[5]; };
-
-#pragma pack(pop)
-
-#undef card_t1_send_r_block
 
 uint8_t card_protocol_is_t0_or_t1(uint8_t t)
 {
@@ -93,12 +86,12 @@ void card_atr_historical_bytes_copy(uint8_t *dst, uint8_t *len_out)
     memcpy(dst, &card_cur_slot.p->atr[0x42], *len_out);
 }
 
-void card_set_rate_table_ptr(struct card_slot *s, uint8_t idx)
+void card_slot_set_handler(struct card_slot *s, uint8_t idx)
 {
-    s->handler = (uint16_t)(0x321c + 2u * idx);   /* 0x321c = &card_handler_table; no (void) ref (emits a spurious ld hl) */
+    s->handler = (uint16_t)&card_handler_table[idx];
 }
 
-/* slot_activate (5d:6cf9) -- hand assembly, ASM\CRDATR.ASI */
+/* slot_activate (60:6cf3) -- hand assembly, ASM\CRDATR.ASI */
 #asm
 	.cseg
 	.include	"ASM\CRDATR.ASI"
@@ -157,7 +150,7 @@ uint8_t card_slot_activate_a0_13_a(struct card_slot *s, uint16_t mask)
         }
     }
     craft_smartcard_result_sig(code);
-    card_set_rate_table_ptr(card_cur_slot.p, 0);
+    card_slot_set_handler(card_cur_slot.p, CARD_HDL_IDX_CB_C);
     *(uint16_t *)((uint8_t *)card_cur_slot.p + 0x27c) = 0;
     return fail;
 }
@@ -175,7 +168,7 @@ uint8_t card_slot_activate_a0_13_b(struct card_slot *s, uint16_t mask)
         }
     }
     craft_smartcard_result_sig(code);
-    card_set_rate_table_ptr(&card_op_status_slot.f, 4);
+    card_slot_set_handler(&card_op_status_slot.f, CARD_HDL_IDX_CB_A);
     card_op_status_slot.f.op_cb.fn = card_event_mask_handler_start;
     return fail;
 }
@@ -183,7 +176,7 @@ uint8_t card_slot_activate_a0_13_b(struct card_slot *s, uint16_t mask)
 uint16_t card_slot2_reset_signal(uint16_t unused)
 {
     task_signal(TASK_CARD_SLOT2, 0x100);
-    card_set_rate_table_ptr(card_cur_slot.p, 5);
+    card_slot_set_handler(card_cur_slot.p, CARD_HDL_IDX_A013_B);
     card_cur_slot.p->op_cb.w = 0;
     return 0xa100;
 }
@@ -203,13 +196,13 @@ uint8_t card_event_post(struct card_slot *s, uint16_t ev)
     if (s->handler != 0)
         r = ((uint8_t (*)(struct card_slot *, uint16_t))*(uint16_t *)s->handler)(s, ev);
     if (ev & 8) {
-        card_set_rate_table_ptr(s, 4);
+        card_slot_set_handler(s, CARD_HDL_IDX_CB_A);
         s->op_cb.w = (uint16_t)card_event_mask_handler_start;
     }
     return r;
 }
 
-void card_task_signal_0x23(void) { task_signal(TASK_CARD_SLOT1, 0x100); }
+void card_slot1_task_signal(void) { task_signal(TASK_CARD_SLOT1, 0x100); }
 
 void card_op_status_post_event_8(void)
 {
@@ -221,9 +214,9 @@ void card_slots_init(void)
 {
     card_slot2_init();                                   /* stub 359e -> bank_5a:5fc1 */
     card_cur_slot.p = &card_slot_a;              /* 8a45 := 8a47 */
-    card_set_rate_table_ptr(&card_op_status_slot.f, 4);
-    card_op_status_slot.f.op_cb.fn = card_event_mask_handler_start;              /* 8f45 := 70e9 */
-    card_set_rate_table_ptr(&card_slot_a, 0);
+    card_slot_set_handler(&card_op_status_slot.f, CARD_HDL_IDX_CB_A);
+    card_op_status_slot.f.op_cb.fn = card_event_mask_handler_start;
+    card_slot_set_handler(&card_slot_a, CARD_HDL_IDX_CB_C);
     card_slot_a.op_cb.w = 0;
 }
 
@@ -231,21 +224,15 @@ void card_slots_init(void)
 #pragma SEG(DATA,CONST)
 #pragma SEG(CONST,CONST)
 /* ==================================================================================================================
- * @section TAIL 5d  321c-3239  tail table(s) of the module holding card_set_rate_table_ptr (window 5d); 2.12 owner 60
+ * @section TAIL 60  2ed9-2ee4  tail table(s) of the module holding card_slot_set_handler (window 60); 2.11 owner CRDATR
  * ================================================================================================================== */
-/* 321c-3229 (14 B) slot event handlers (5d card_set_rate_table_ptr): four far entries (veneers of 5d:78aa, 5d:764d, 6c:78f0, 6f:59a4) then three window-5d entries called near (2.12 has 6); 2.12 2ed9 */
-const far_fn card_handler_table[7] = {   /* the users read the entries as words */
+/* 2ed9-2ee4 (12 B) slot event handlers (60 card_slot_set_handler): three far entries (veneers of 60:78a4, 60:7647, 6f:78f0) then three window-60 entries called near; 2.11 321c */
+const far_fn card_handler_table[6] = {   /* the users read the entries as words */
     (far_fn)far_card_call_op_cb_27c_c,
     (far_fn)far_card_call_op_cb_27c_b,
-    (far_fn)far_card_call_op_cb_27c_b_b6c,
-    (far_fn)card_call_op_cb_27c_d,
+    (far_fn)far_card_call_op_cb_27c_b_b6f,
     (far_fn)card_call_op_cb_27c_a,
     (far_fn)card_slot_activate_a0_13_a,
     (far_fn)card_slot_activate_a0_13_b
-};
-
-/* 322a-3239 (16 B) 16 bytes a0 00 00 00 02 00 00 01 .. (unreferenced) */
-const uint8_t pool_322a[16] = {
-    0xa0, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00    /* 322a ................ */
 };
 #pragma SEG(DATA,DATA)

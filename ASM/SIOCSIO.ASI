@@ -1,4 +1,4 @@
-; SIOCSIO.ASI: sig929d_clear_bits @ 03:664a (59 B) -- hand-written routine: ROM: 03:664a (was b03_gap_664a)
+; SIOCSIO.ASI: sig929d_clear_bits @ 03:5b6a (59 B) -- hand-written routine: ROM: 03:664a (was b03_gap_664a)
 ; ROM: 03:664a (was b03_gap_664a)
 _SIG929D_CLEAR_BITS::
 	push	ix

@@ -11,6 +11,6 @@ void call_route_finalize(void);
 void call_route_rebuild_string(uint8_t sel);
 uint8_t call_route_select_index(uint8_t k);
 void call_route_translate(void);
-void route_select_by_rate_mode(uint8_t v);
+uint8_t route_select_by_rate_mode(uint8_t v);
 
 #endif

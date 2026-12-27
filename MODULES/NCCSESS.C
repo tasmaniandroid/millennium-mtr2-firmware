@@ -1,24 +1,31 @@
 /* NCCSESS.C -- NCC session task: tx record build, record append, provisioning table write, link events; dL timer cancel/reset. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
  * 24 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_ncc_session_reset
+	.public	_ncc_link_event
+	.public	_ncc_tx_record_build
+	.public	_ncc_session_task
+#endasm
+
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
 struct ncc_rec_hdr;
 struct ring;
-extern void call_stats_sched_refresh();
-extern void config_blk_flush_if_stale();
 extern uint8_t ncc_tx_select();
-extern void index_image_rebuild_seal();
+extern void index_image_rebuild_seal(void);
 extern void line_call_state_update();
 extern void timer20_window_arm_wrapper();
 extern void scard_des_key_cache_clear();
 extern uint8_t ring_record_validate_read(struct ring *r);
 extern uint8_t ring_rec_write_with_header(struct ring *r);
+extern void aux_dev_session_stop();
 extern void dla_session_end_arm();
 extern void dl_request_block_build();
-extern void b60_gap_6c56(struct ncc_rec_hdr *r, uint16_t a, uint16_t b, uint16_t c);
+extern void far_copy_by_opcode_class(struct ncc_rec_hdr *r, uint16_t a, uint16_t b, uint16_t c);
 
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -37,59 +44,64 @@ extern void b60_gap_6c56(struct ncc_rec_hdr *r, uint16_t a, uint16_t b, uint16_t
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "HW.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "ALMLOG.H"
+#include "AUXDEV.H"
+#include "AUXSTAGE.H"
 #include "CALWINDW.H"
 #include "CDRSUM.H"
 #include "CFGSEL.H"
-#include "CMDTAB.H"
 #include "CRDTYPE.H"
+#include "DIANUM.H"
 #include "DIASTR.H"
 #include "DLAHAND.H"
-#include "FARFETCH.H"
+#include "EEPCFGRW.H"
 #include "NCCL2.H"
 #include "NCCSESS.H"
 #include "PERLINK.H"
 #include "PERTXQ.H"
-#include "RNGREC.H"
+#include "SIONCC1.H"
 #include "STACLOSE.H"
 #include "TMRSLOT.H"
 #include "UTLCONV.H"
-/* prototypes from CFGEEP.H, ERRCTR.H, EVTFLAG.H, HWBOOT.H, KIPC.H, KUTIL.H, OPCBUF.H, RTCCAL.H, SIONCC1.H, which this module does not include (it declares one of
+
+#include <STRING.H>
+
+/* prototypes from CMDTAB.H, ERRCTR.H, EVTFLAG.H, FARFETCH.H, HWBOOT.H, KIPC.H, KUTIL.H, OPCBUF.H, RNGREC.H, RTCCAL.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
+extern void error_report(uint16_t err);   /* hand asm, ASM/ERRCTR.ASI */
 extern void event_flag_clear(uint16_t code, uint8_t flag);
 extern void event_flag_update(uint16_t code, uint8_t set, uint8_t extra);
 extern void inc_u16_at(uint16_t *counter, uint16_t sum);   /* hand asm, RESIDENT/KUTIL.ASM */
 extern void nvram_time_window_adjust(uint8_t mode);
-extern void opcode_flag_byte_set(const uint8_t *p, uint8_t val);
 extern uint8_t provision_flags_sync(uint8_t mode);
+extern uint8_t rtc_datetime_to_epoch(const uint8_t *dt, uint32_t *out);
 extern void rtc_field_to_epoch_5(const uint8_t *f, uint32_t *out);
 extern void rtc_time_sync_apply(uint16_t key, uint32_t *base);
 extern void sched_locked_snapshot2(uint16_t *src, uint16_t arg);   /* hand asm, RESIDENT/KUTIL.ASM */
 extern void sched_locked_store8_clear_u16(uint8_t *dst, uint8_t val, uint16_t *clr);   /* hand asm, RESIDENT/KUTIL.ASM */
 extern void startup_alarm_tmr_rearm(void);
-extern void task_clear_flags_lo4_all(uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_clear_flags_lo4_all(uint16_t task);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
-
-#include <STRING.H>   /* memcpy, memset: library calls */
+extern uint8_t *tbl_entry_find_by_key(uint8_t k);
 
 /* ---- functions this module calls ---- */
 
-extern uint8_t config_block_rw(void *a, uint8_t b, uint16_t c);
-extern uint8_t crc16_table_calc(uint16_t len, const uint8_t *data, uint8_t *out2);
 extern void error_counters_clear(uint16_t a);
 extern uint8_t get_install_mode(void);
+extern void modreg_init_all(uint16_t a);
 extern void ncc_status_flags_merge(uint8_t *p);
 extern uint16_t opcode_buf_read_dispatch(struct ncc_rec_hdr *r, uint16_t a);
-extern uint8_t rtc_datetime_to_epoch_alt2(uint8_t *a, uint32_t *b);
-extern uint8_t rtc_datetime_to_epoch(const uint8_t *src, uint32_t *dst);
+extern void opcode_flag_byte_set(struct ncc_rec_hdr *r, uint16_t a);
+extern void  ring_reset_desc_state();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void rtc_field_to_epoch_0(uint8_t *a, uint32_t *b);
 extern uint8_t sum8_buf(uint16_t buf, uint16_t n);
 extern void task_clear_flags(uint16_t a, uint16_t b);
 extern void task_clear_flags4_locked(uint16_t a, uint16_t b);
 extern void task_evt_clear_locked(uint16_t a);
 extern void task_set_flags(uint16_t a, uint16_t b, uint16_t c);
-extern uint8_t *tbl_entry_find_by_key(uint8_t id);
+extern void task_signal(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
 uint8_t ncc_queue_slot_flag80_test(uint8_t id);
@@ -139,7 +151,7 @@ void msg_record_append(uint8_t *desc, uint8_t *dst)
 {
     uint8_t n;
 
-    n = desc[2];
+    n = ((struct ncc_rec_dsc *)desc)->len;   /* 2.12 reads the 16-bit length word (2.11: its low byte) */
     if (desc[0] != 0x35)
         *dst = desc[0];
     memcpy(msg_record_buf_ptr.p, dst, n);
@@ -169,9 +181,10 @@ uint16_t ncc_session_task(void)
         return 0;
     }
     if ((uint8_t)event_grp23.w & 4) {
-        t = 0x9aa0;
-        while (t < 0x9b60) {
-            if (0x9ab8 == t || 0x9ad0 == t || 0x9b18 == t || 0x9aa0 == t || 0x9b48 == t)
+        t = RA_cdr_list_ring;
+        while (t < RA_cdr_list_ring + 8 * 0x18) {
+            if (RA_ring_rec_pending_class38 == t || RA_ring_rec_pending_class25 == t || RA_ring_rec_index_image == t
+                || RA_cdr_list_ring == t || RA_ring_big_buf == t)
                 ring_reset_desc_state(t);
             else
                 ncc_queue_rebuild_pointers((struct ncc_queue_desc *)t);
@@ -389,7 +402,7 @@ void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint
     if (ncc_provision_rec_len == 0)
         ncc_provision_rec_len = rec->len;
     if (ncc_provision_rec_len != 0)
-        b60_gap_6c56(rec, a, b, c);
+        far_copy_by_opcode_class(rec, a, b, c);
     switch (rec->type) {
     case 0x47:
     case 0x48:
@@ -447,8 +460,24 @@ void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint
                 term_fault_word_b.b.craft_change_flags |= 0x800;
             provision_param_9879 = ledger_aaca.b.lo;
             tone_param_9878 = ledger_aaca.v1.ledger_aacb.b.lo;
-        case 0x37:
+            /* 2.12: re-sync the aux-device stage and the window-57 peripheral state with the new options */
+            if (periph_txq_option_flags & 1) {
+                call_end_keep_acct_flag = 0;
+                call_aux_stage = 0;
+                call_aux_stage_flags = 0;
+                call_aux_stage_abort(1);
+            } else
+                aux_dev_session_stop();
+            if (periph_txq_option_flags & 0x20) {
+                if (!(dla_handoff_flags & 0x15) && !ram_u8_9804 && !(ui_cardslot_flags.b.lo & 8)
+                    && (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20))
+                    idle_notice_start();
+            } else
+                idle_notice_stop();
         case 0x5c:
+            periph_rx_frame_handle(1);
+            break;
+        case 0x37:
             periph_rx_frame_handle(1);
             break;
         case 0x1f:
@@ -484,7 +513,7 @@ void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint
                 coin_enable_table_send_next(1);
             if (ncc_provision_flags & 2) {
                 provision_table_checksum.provision_rate_scaled_pct = (uint16_t)((int32_t)provision_table_checksum.provision_rate_base * provision_percent_a577 / 100);
-                provision_table_checksum.sum8 = sum8_buf(0x86a5, 0x3b);
+                provision_table_checksum.sum8 = sum8_buf((RA_provision_table_checksum + 1), 0x3b);
                 ncc_provision_flags &= 0xfd;
             }
             break;
@@ -503,8 +532,8 @@ void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint
         opcode_flag_byte_set(rec, 0x80);
         break;
     case 0x10:
-        rtc_datetime_to_epoch_alt2(ncc_req10_timestamp, (uint32_t *)&timer_now);
-        timer_slot_start(TASK_DLA, 0x10, 0x10, 0xc005, 0, 0);
+        rtc_datetime_to_epoch(ncc_req10_timestamp, (uint32_t *)&timer_now);
+        timer_slot_start(TASK_DLA, 0x10, 0x10, RA_timer_now, 0, 0);
         ncc_dla_state_flags.b.lo |= 0x80;
         break;
     case 0x11:
@@ -517,11 +546,11 @@ void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint
         ncc_dla_state_flags.b.lo |= 0x10;
         craft_status_bytes.raw[n] |= 0x80;
         rtc_field_to_epoch_0(ncc_req11_timestamp, (uint32_t *)&timer_now);
-        timer_slot_start(TASK_UPTIME, m, 8, 0xc005, 0, 0);
+        timer_slot_start(TASK_UPTIME, m, 8, RA_timer_now, 0, 0);
         break;
     case 0x0c:
         provision_table_value_b543 = d;
-        rtc_time_sync_apply(0xb53c, &provision_table_value_b543);
+        rtc_time_sync_apply((RA_call_record_snapshot_buf + 17), &provision_table_value_b543);
         cdr_summary_tmr_select();
         break;
     case 6:
@@ -541,7 +570,7 @@ void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint
     case 0x0d:
         ring_record_validate_read(&cdr_list_ring.f);
         if (ncc_status_flags_b4d9 & 0x10)
-            event_flag_clear(0x94, 0);
+            event_flag_clear(0x294, 0);
         break;
     case 0x0e:
         ncc_queue_slot_ack_pop((struct ncc_queue_desc *)ncc_alarm_queue.raw);
@@ -560,7 +589,7 @@ void provision_table_write(struct ncc_rec_hdr *rec, uint16_t a, uint16_t b, uint
         } else {
             ncc_provision_flags |= 2;
         }
-        provision_table_checksum.sum8 = sum8_buf(0x86a5, 0x3b);
+        provision_table_checksum.sum8 = sum8_buf((RA_provision_table_checksum + 1), 0x3b);
         break;
     case 1:
         break;
@@ -574,7 +603,7 @@ void ncc_tx_next_type_select(void)
         term_fault_word_b.b.lo &= 0xfd;
         ui_cardslot_flags.b.lo &= 0xef;
         ncc_dla_state_flags.b.craft_call_mode_flags |= (uint16_t)0x80;
-        if (provision_flags_sync(0)) {
+        if (provision_flags_sync(2)) {
             if (term_fault_word_b.b.lo & 1)
                 event_flag_update(0xd, 1, 0);
             else
@@ -920,9 +949,10 @@ void dl_schedule_timer_arm(void)
     } else {
         rtc_datetime_to_epoch(dl_settings_block.sched_base_time, &b);
     }
-    if (a < b)
+    if (a < b) {
+        display_write_line_20_chars(0, (uint8_t *)str_set_timer_for_dl);
         timer_slot_start(TASK_DLA, 2, 0, (uint32_t *)&b, 0, 0);
-    else
+    } else
         dl_timer_cancel_reset();
 }
 
@@ -940,10 +970,11 @@ void ncc_table5e_code_download(void)
 
 void dl_timer_cancel_reset(void)
 {
+    display_write_line_20_chars(0, (uint8_t *)str_delete_all_dl_timers);
     hook_count_flags_b9c7 = 0;
     timer_cancel(TASK_DLA, 2, 0xc000);
     task_clear_flags(TASK_DLA, 3);
     task_clear_flags4_locked(TASK_DLA, 2);
     config_hook_count = 0;
-    dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
+    dl_block_check = crc16_calc_buf_bank51(dl_status_block, 0x7f);
 }

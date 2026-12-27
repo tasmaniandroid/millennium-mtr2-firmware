@@ -4,11 +4,6 @@
 
 #include "TYPES.H"
 
-/* ---- ncc record-descriptor tables (ROM, resident region) ---- */
-extern const uint16_t ncc_rec_tab_b_count;   /* word at 2759: number of records in tab_b                    */
-
-/* ---- vfd glyph table (ROM) ---- */
-
 /* ---- CRC table: 256 x 16-bit (lo, hi) entries, CRC-16/ARC, bank_03:5344 ---- */
 extern const uint8_t  crc16_tab_5344[512];
 
@@ -76,5 +71,6 @@ extern uint16_t ncc_rx_desc_len;
 /* ---- data declared by more than one module (one declaration each) ---- */
 extern const uint8_t b03_pad_5544[2];
 extern const uint16_t crc16_arc_tbl[256];
+extern const uint16_t crc16_ccitt_kermit_tbl[256];
 
 #endif

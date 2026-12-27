@@ -1,22 +1,19 @@
-/* CRDREPLY.C -- Card reply clear/build, line release, cursor reset, power prepare, seek. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
+/* CRDREPLY.C -- Card reply clear/build, line release, cursor reset, power prepare, seek.
  * 6 C function(s).
  */
+
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-
-#include "CPUZ180.H"
-
-#define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
-
-#define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#include "CPUZ180.H"
 #include "CRDCMD.H"
 #include "CRDREPLY.H"
 #include "KIPC.H"
@@ -25,13 +22,17 @@
 
 #include <STRING.H>
 
-/* prototypes from EVTLOG.H, PERMSG.H, which this module does not include (it declares one of
+/* prototypes from EVLOGPST.H, PERMSG.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
-extern uint16_t periph_msg_transmit(void **msgp);
+extern uint16_t swap_byte_pair(uint16_t v);
+
+#define REPLY_COPY_B1(req) _asm(_HL = ((req) + 1), "\tex\tde,hl", "\tld\thl,(_card_op_reply_buf)", "\tld\ta,(de)", "\tld\t(hl),a")
+
+#define Q_P1P2(req)  (*(uint16_t *)((req) + 5 + 1 + 1))
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
-extern uint16_t swap_byte_pair(uint16_t v);
+extern uint16_t periph_msg_transmit(uint8_t **bufp);
 
 /* ---- functions defined in this module ---- */
 void card_op_reply_clear_post(uint16_t sw);

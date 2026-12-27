@@ -1,0 +1,5 @@
+; SIOISR_7.ASI: asci1_tx_active_handler @ 00:6f4c (4 B) -- hand-written routine: ROM: 00:6f4c -- tx vector body while uart1 is open: next byte of the uart1 transmit buffer
+; ROM: 00:6f4c -- tx vector body while uart1 is open: next byte of the uart1 transmit buffer
+_ASCI1_TX_ACTIVE_HANDLER::
+	call	_asci1_tx_next_byte
+	ret

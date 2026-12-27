@@ -5,18 +5,16 @@
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "KIPC.H"
 #include "SWPCTL.H"
-/* prototypes from KIPC.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void task_block(uint16_t);   /* hand asm, RESIDENT/KIPC.ASM */
 
 /* ---- functions this module calls ---- */
-extern void task_flags_reset_clr_slots(uint16_t a);
 
 /* ---- functions defined in this module ---- */
 uint8_t swipe_is_active(void);

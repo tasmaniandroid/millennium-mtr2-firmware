@@ -1,0 +1,17 @@
+; ASCI1I_4.ASI: asci1_hook_idle @ 00:701e (18 B) -- hand-written routine: ROM: 00:701e (2.11 b00_gap_6fb3 @6fb3) -- the two bodies of the uart1 rx hook vector (ram_word_c08e,
+; ROM: 00:701e (2.11 b00_gap_6fb3 @6fb3) -- the two bodies of the uart1 rx hook vector (ram_word_c08e,
+; run by asci_hook_countdown_call when the countdown expires): _ASCI1_HOOK_IDLE = no-op; _ASCI1_HOOK_RX_FLUSH =
+; byte count of the partly filled rx block, then the block hand-off tail of asci1_rx_isr_byte.
+_ASCI1_HOOK_IDLE::
+	ret
+_ASCI1_HOOK_RX_FLUSH::
+	ld	de,(_ram_word_c07e)
+	ld	hl,(_ram_word_c086)
+	or	a,a
+	sbc	hl,de
+	ld	(_ram_byte_c092),hl
+	jp	_ASCI1_RX_BLOCK_POST
+	ret
+	.extern	_ram_word_c07e
+	.extern	_ram_word_c086
+	.extern	_ram_byte_c092

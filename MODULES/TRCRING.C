@@ -1,15 +1,6 @@
 /* TRCRING.C -- Trace ring, card-route pair table, periph reset/init modes, card_msg_task, descriptor state lookup. ROM object (pinned, one object); mixed by the original.
  * 17 C function(s), 3 assembly routine(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_periph_stack_reinit
-	.public	_desc_state_lookup
-	.public	_card_route_filter_and_defer
-	.public	_desc_state_invalid
-	.public	_dispatch_fail
-#endasm
-
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
@@ -25,39 +16,17 @@ extern void pchan_mgr_noop_stub();
 #include "RAMVIEWS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
+#include "CDR.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "CDR.H"
-#include "DSCPOOL.H"
-#include "KIPC.H"
-#include "KTIME.H"
-#include "PERMSG.H"
-#include "STBRET42.H"
-#include "TBLCOPY.H"
-#include "TRCRING.H"
-/* prototypes from CMDTAB.H, EVTLOG.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void event_ring_zero_fill(void);
-extern void event_timestamp_encode_bcd(uint8_t *out);
 
 struct o3f_ce2 { uint8_t pinned; uint8_t id; o3f_s20 img; };
-
-#define O3F_FLUSH \
-    dma_block_copy_farmem(event_ring_phys_base_01c5 + (uint32_t)(uint16_t)(trace_idx * 16 + 0x8c80), \
-                     phys_ram_base + (uint32_t)(uint16_t)rec, 16L)
-
-#define O3F_ADVANCE \
-    if (trace_idx < 0x5db) trace_idx++; else trace_idx = 0; \
-    trace_cursor = event_ring_phys_base_01c5 + (uint32_t)(uint16_t)(trace_idx * 16 + 0x8c80)
 
 /* ---- functions this module calls ---- */
 
 extern uint8_t bufchain_read_seq_alt(uint8_t cls, uint32_t h, uint8_t *buf, uint16_t n);
-uint8_t desc_lookup_set_deadline(uint8_t cls, uint32_t h, uint8_t mode, int16_t delta);
-uint16_t desc_slot_get_field_0a(uint8_t cls, uint32_t h);
-extern void event_log_post(uint8_t first, ...);
-extern void task_signal_alt2(uint8_t task, ...);
-extern void task_signal_alt(uint16_t task, uint16_t mask);
+extern void event_log_post(uint8_t code, ...);
 
 /* ---- functions defined in this module ---- */
 void trace_ring_post_fill(uint8_t v);
@@ -77,6 +46,29 @@ void dispatch_fail(void);
 uint8_t desc_state_invalid(void);
 uint16_t card_route_filter_and_defer(uint8_t *msg);
 uint16_t card_msg_task(void);
+void trace_ring_clear(void);
+uint16_t card_route_check_pair_state(uint8_t *msg);
+void route_pend_msg_trace_clear(void);
+
+#define O3F_FLUSH \
+    dma_block_copy_farmem(event_ring_phys_base_01c5 + (uint32_t)(uint16_t)(trace_idx * 16 + (uint16_t)trace_ring_far_recs), \
+                     phys_ram_base + (uint32_t)(uint16_t)rec, 16L)
+
+#define O3F_ADVANCE \
+    if (trace_idx < 0x5db) trace_idx++; else trace_idx = 0; \
+    trace_cursor = event_ring_phys_base_01c5 + (uint32_t)(uint16_t)(trace_idx * 16 + (uint16_t)trace_ring_far_recs)
+
+#define PERIPH_TRACE_CLASS 0x0f   /* descriptor class of the bus (2.12; 2.11 0x0e) */
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "DSCPOOL.H"
+#include "EVTLOG.H"
+#include "KIPC.H"
+#include "KTIME.H"
+#include "PERMSG.H"
+#include "STBRET42.H"
+#include "TBLCOPY.H"
+#include "TRCRING.H"
 
 #asm
 	.extern	_route_pair
@@ -84,14 +76,14 @@ uint16_t card_msg_task(void);
 	.extern	_route_pending_msg
 #endasm
 
-/* route_pair_tmpl @ 3f:5058-505a: typed data at its ROM position (bank CODE) */
+/* route_pair_tmpl @ 3f:5b04-5b06: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const o3f_s2 route_pair_tmpl = { { 0x0f, 0x0f } };
+const o3f_s2 route_pair_tmpl = { { 0x10, 0x10 } };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* trace_ring_clear (3f:505a): hand-written routine in ASM\TRCRING.ASI, given a C definition here so the
+/* trace_ring_clear (3f:5b06): hand-written routine in ASM\TRCRING.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void trace_ring_clear()
 {
@@ -187,8 +179,8 @@ void trace_ring_log_message(uint8_t *msg)
     } else {
         return;
     }
-    if (!desc_lookup_set_deadline(0x0e, h, 0, 0)) return;
-    len = desc_slot_get_field_0a(0x0e, h);
+    if (!desc_lookup_set_deadline(PERIPH_TRACE_CLASS, h, 0, 0)) return;
+    len = desc_slot_get_field_0a(PERIPH_TRACE_CLASS, h);
     trace_ring_post_marker_dd(len);
     if (!len) return;
     done = 0;
@@ -196,7 +188,7 @@ void trace_ring_log_message(uint8_t *msg)
     while (done < len) {
         rem = len - done;
         if (rem > 16) chunk = 16; else chunk = rem;
-        if (!bufchain_read_seq_alt(0x0e, h, rec, chunk)) return;
+        if (!bufchain_read_seq_alt(PERIPH_TRACE_CLASS, h, rec, chunk)) return;
         done += chunk;
         if (chunk < 16) {
             fill = chunk;
@@ -219,9 +211,9 @@ void trace_ring_log_message(uint8_t *msg)
 void card_route_pair_table_reset(void)
 {
     uint8_t i;
-    for (i = 0; i <= 0x0e; i++)
+    for (i = 0; i <= ROUTE_EP_LAST; i++)
         route_pair.blk[i] = route_pair_tmpl;   /* dst-first ldir bc=2 (struct-typed lvalue) */
-    route_cur = 0x0f;
+    route_cur = ROUTE_EP_NONE;
 }
 
 void periph_reset_and_init_mode0(void)
@@ -249,7 +241,9 @@ void periph_reset_and_init_mode2(void)
 
 uint8_t card_route_link_state_step(uint8_t *msg)
 {
-    uint8_t differs;
+    uint8_t ok;        /* 2.12: the verdict goes through a local (ix-1) and one return */
+    uint8_t differs;   /* ix-2 */
+    ok = 0;
     /* differs = 1 unless route_pair[msg[1]][0] == msg[0] AND a deferred message with the same
      * (a,b) is pending.  Hand-asm: the ROM keeps each lhs ADDRESS in DE and loads the lhs byte
      * last (ld a,(de) / ld l,(hl) / sub l); SC180 C codegen of the same compares always loads the
@@ -293,44 +287,53 @@ uint8_t card_route_link_state_step(uint8_t *msg)
         "\tsub\tl",
         "\tjr\tnz,$+9",
         "\tld\ta,1",
-        "\tld\t(ix-1),a",
+        "\tld\t(ix-2),a",
         "\tjr\t$+13",
         "\txor\ta",
-        "\tld\t(ix-1),a",
+        "\tld\t(ix-2),a",
         "\tjr\t$+7",
         "\tld\ta,1",
-        "\tld\t(ix-1),a");
+        "\tld\t(ix-2),a");
 
     switch (msg[2]) {
     case 0:
         if (!differs) msg[2] = 3;
-        return 1;
+        ok = 1;
+        break;
     case 1:
         if (differs) msg[2] = 2;
-        return 1;
+        ok = 1;
+        break;
     case 2:
         if (!differs) { event_log_post(1, 9, 0x13, msg); msg[2] = 1; }
-        return 1;
+        ok = 1;
+        break;
     case 3:
         if (differs) { event_log_post(1, 9, 0x13, msg); msg[2] = 0; }
-        return 1;
+        ok = 1;
+        break;
     case 4:
         if (!differs) { event_log_post(1, 1, 0x13, msg); return 0; }
-        return 1;
+        ok = 1;
+        break;
     case 5:
         if (differs) { event_log_post(1, 1, 0x13, msg); return 0; }
-        return 1;
+        ok = 1;
+        break;
     case 6:
         if (differs) msg[2] = 0; else msg[2] = 1;
-        return 1;
+        ok = 1;
+        break;
     default:
         event_log_post(1, 9, 0x13, msg);
         if (differs) msg[2] = 0; else msg[2] = 1;
-        return 1;
+        ok = 1;
+        break;
     }
+    return ok;
 }
 
-/* card_route_check_pair_state (3f:5a26): hand-written routine in ASM\TRCRIN_2.ASI, given a C definition here so the
+/* card_route_check_pair_state (3f:64f1): hand-written routine in ASM\TRCRIN_2.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 uint16_t card_route_check_pair_state()
 {
@@ -344,33 +347,37 @@ void card_route_defer_and_signal(uint8_t *msg)
     route_cur = msg[1];
     route_pending = 1;
     route_pending_msg = msg;
-    task_signal_alt(TASK_CARD_MSG, 1);
+    task_signal(TASK_CARD_MSG, 1);
 }
 
 uint16_t stat_counter_read_by_index(uint8_t index)
 {
+    uint16_t r;
+    r = 0;
     switch (index) {
-    case 0: return stat_counter_tab[0];
-    case 1: return stat_counter_tab[1];
-    case 2: return stat_counter_tab[2];
-    case 3: return stat_counter_tab[3];
-    case 4: return stat_counter_tab[4];
-    case 5: return stat_counter_tab[5];
-    case 6: return stat_counter_tab[6];
-    case 7: return stat_counter_tab[7];
-    case 8: return stat_counter_tab[8];
-    case 9: return stat_counter_tab[9];
-    case 10: return stat_counter_tab[10];
-    case 11: return stat_counter_tab[11];
-    case 12: return stat_counter_tab[12];
-    case 13: return stat_counter_tab[13];
+    case 0: r = stat_counter_tab[0]; break;
+    case 1: r = stat_counter_tab[1]; break;
+    case 2: r = stat_counter_tab[2]; break;
+    case 3: r = stat_counter_tab[3]; break;
+    case 4: r = stat_counter_tab[4]; break;
+    case 5: r = stat_counter_tab[5]; break;
+    case 6: r = stat_counter_tab[6]; break;
+    case 7: r = stat_counter_tab[7]; break;
+    case 8: r = stat_counter_tab[8]; break;
+    case 9: r = stat_counter_tab[9]; break;
+    case 10: r = stat_counter_tab[10]; break;
+    case 11: r = stat_counter_tab[11]; break;
+    case 12: r = stat_counter_tab[12]; break;
+    case 13: r = stat_counter_tab[13]; break;
     default:
         event_log_post(1, 0x0b, 1, &index);
-        return 500;
+        r = 500;
+        break;
     }
+    return r;
 }
 
-/* route_pend_msg_trace_clear (3f:5c9a): hand-written routine in ASM\TRCRIN_3.ASI, given a C definition here so the
+/* route_pend_msg_trace_clear (3f:67d4): hand-written routine in ASM\TRCRIN_3.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 void route_pend_msg_trace_clear()
 {
@@ -398,7 +405,7 @@ void periph_stack_reinit(uint8_t mode)
 
 uint8_t desc_state_lookup(void)
 {
-    if (route_cur == 0x0f) { event_log_post(1, 5, 0, 0); return 0x0f; }
+    if (route_cur == ROUTE_EP_NONE) { event_log_post(1, 5, 0, 0); return ROUTE_EP_NONE; }
     return route_pair.b[route_cur][0];
 }
 
@@ -410,10 +417,10 @@ void dispatch_fail(void)
     task_evt_clear_locked(CARD_MSG_TASK_ID);
     task_clear_flags(CARD_MSG_TASK_ID, 1);
     event_log_post(1, 8, 0, 0);
-    task_signal_alt2(CARD_MSG_TASK_ID, 2);
+    task_signal(CARD_MSG_TASK_ID, 2);
 }
 
-uint8_t desc_state_invalid(void) { return route_cur == 0x0f; }
+uint8_t desc_state_invalid(void) { return route_cur == ROUTE_EP_NONE; }
 
 uint16_t card_route_filter_and_defer(uint8_t *msg)
 {

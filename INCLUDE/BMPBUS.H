@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "KERNEL.H"
 
-uint8_t bitmap_b4c1_test_bit(uint16_t x);
 void bitmap_cc4c_clear_checked(uint8_t mode);
 uint8_t cmd_bus_lock_acquire(uint8_t a);
 

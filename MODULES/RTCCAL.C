@@ -6,9 +6,11 @@
 #include "CARDSLOT.H"
 #include "DT6.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #include "RTCCAL.H"
 
@@ -75,8 +77,8 @@ uint8_t rtc_epoch_to_datetime(const uint32_t *epoch, struct dt6 *dt)
     secs = (int32_t)*epoch % secs_per_day;
     days = (int32_t)*epoch / secs_per_day;
     wd = rtc_days_mul_helper(days);
-    dt->s = (uint8_t)(secs % k_long60_001b);
-    d16 = (int16_t)(secs / k_long60_001b);
+    dt->s = (uint8_t)(secs % k_long60);
+    d16 = (int16_t)(secs / k_long60);
     dt->mi = (uint8_t)(d16 % 60);
     dt->h = (uint8_t)(d16 / 60);
     i = 0x46;
@@ -123,7 +125,7 @@ uint8_t rtc_datetime_to_epoch(const uint8_t *dt, uint32_t *out)
     }
     wd = rtc_days_mul_helper(days);
     t = (int16_t)((int16_t)((int16_t)dt[3] * 60) + dt[4]);
-    t = k_long60_001b * t + dt[5];
+    t = k_long60 * t + dt[5];
     *out = (uint32_t)(t + days * secs_per_day);
     return wd;
 }
@@ -146,10 +148,10 @@ void rtc_epoch_to_field_core(const uint32_t *epoch, uint8_t *dst, uint8_t mode)
         if ((int32_t)*epoch <= 0x57e3fL) x = (int32_t)*epoch;
         else x = 0x57e3fL;
     }
-    mins = (int16_t)(x / k_long60_001b);                       /* ix-6 */
+    mins = (int16_t)(x / k_long60);                       /* ix-6 */
     if (mode != 5) o[1] = (uint8_t)(mins / 60);
     if (mode != 2) o[2] = (uint8_t)(mins % 60);
-    if (mode == 0 || mode >= 4) o[3] = (uint8_t)(x % k_long60_001b);
+    if (mode == 0 || mode >= 4) o[3] = (uint8_t)(x % k_long60);
 }
 
 void rtc_field_to_epoch_core(const uint8_t *fields, uint32_t *out, uint8_t mode)
@@ -163,9 +165,9 @@ void rtc_field_to_epoch_core(const uint8_t *fields, uint32_t *out, uint8_t mode)
     if (mode != 5)
         acc = (int16_t)((int16_t)f[1] * 60);
     else
-        acc = ram_0024_s;
+        acc = k_long0;
     if (mode != 2) acc += f[2];
-    acc *= k_long60_001b;
+    acc *= k_long60;
     if (mode == 0 || mode >= 4) acc += f[3];
     if (mode <= 2) acc += (int32_t)f[0] * secs_per_day;
     *out = (uint32_t)acc;

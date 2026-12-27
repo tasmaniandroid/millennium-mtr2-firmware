@@ -8,8 +8,10 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
 #include "CFGPOLL.H"
 #include "CFGW2DC.H"
 #include "STACLOSE.H"

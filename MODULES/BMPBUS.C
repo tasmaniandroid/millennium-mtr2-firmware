@@ -1,11 +1,11 @@
 /* BMPBUS.C -- Bitmap cc4c set/clear/test, bus lock acquire/handshake, find first byte mask.
- * 8 C function(s).
+ * 7 C function(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
-#include "NCCRECS.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
@@ -14,7 +14,7 @@
 #include "BMPBUS.H"
 #include "LRCSTATE.H"
 
-#include <STRING.H>   /* memcmp, memcpy: library calls */
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t subsys, uint8_t code, uint8_t a, void *b);
@@ -28,14 +28,13 @@ uint8_t cmd_bus_lock_acquire(uint8_t a);
 int bitmap_cc4c_set_or_clear_bit(uint8_t idx, uint8_t mask, uint8_t set);
 uint8_t cmd_bus_handshake_wait(uint8_t v);
 int bitmap_find_first_byte_mask(uint8_t mask, uint8_t *buf, uint8_t n);
-uint8_t bitmap_b4c1_test_bit(uint16_t x);
 
 void bitmap_cc4c_clear_checked(uint8_t mode)
 {
     switch (mode) {
     default: event_log_post(0x18, 1, 0, 0);
     case 0: case 1: case 2:
-        memset(cmd_bus_lock_bitmap, 0, 6);
+        memset(cmd_bus_lock_bitmap, 0, sizeof cmd_bus_lock_bitmap);
         break;
     }
 }
@@ -52,7 +51,7 @@ uint8_t cmd_bus_lock_acquire(uint8_t a)
     int t;
     if (a != 0)
         if (cmd_bus_handshake_wait(a) == 0) {
-            t = bitmap_find_first_byte_mask(a, cmd_bus_lock_bitmap, 6);
+            t = bitmap_find_first_byte_mask(a, cmd_bus_lock_bitmap, sizeof cmd_bus_lock_bitmap);
             if (t >= 0)
                 r = (uint8_t)t;
         }
@@ -70,7 +69,7 @@ int bitmap_cc4c_set_or_clear_bit(uint8_t idx, uint8_t mask, uint8_t set)
     if (mask != 0) {
         for (i = 0; i < 8; i++) {
             bit = 1 << i;
-            found = bitmap_find_first_byte_mask(mask & bit, cmd_bus_lock_bitmap, 6);
+            found = bitmap_find_first_byte_mask(mask & bit, cmd_bus_lock_bitmap, sizeof cmd_bus_lock_bitmap);
             if (found >= 0 && idx != found)
                 break;
         }
@@ -111,19 +110,5 @@ int bitmap_find_first_byte_mask(uint8_t mask, uint8_t *buf, uint8_t n)
             break;
         }
     }
-    return r;
-}
-
-uint8_t bitmap_b4c1_test_bit(uint16_t x)
-{
-    uint8_t b = x & 0x7f;
-    uint8_t mask;
-    uint8_t idx;
-    uint8_t *p;
-    uint8_t r;
-    idx = (b & 0x7f) >> 3;
-    mask = 1 << (b & 7);
-    p = (uint8_t *)&ncc_input_status_rec.f.bitmap_b4c1_base + idx;
-    if (*p & mask) r = 1; else r = 0;
     return r;
 }

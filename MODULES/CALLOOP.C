@@ -3,6 +3,16 @@
  */
 #include "TYPES.H"
 
+/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
+   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
+void call_reset_to_idle(void);
+extern uint8_t call_charge_tmr_key_fsm();
+extern uint8_t idle_notice_key(uint8_t t);
+uint8_t call_key_post_if_ready(uint8_t t, uint8_t c);
+uint8_t call_dial_flag0_in_phase3(void);
+extern uint8_t craft_key_hold_check();
+extern uint8_t apdu_op_ret_0_stub_c();
+
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
@@ -10,22 +20,31 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "CALSTATE.H"
+#include "CALL.H"
 #include "APDSESS.H"
-#include "CALCHALW.H"
-#include "AUXDEV.H"
+#include "AUXCRKEY.H"
+#include "AUXSTAGE.H"
 #include "BUFRING.H"
-#include "CALCDRPF.H"
+#include "CALCHALW.H"
+#include "CALEV44.H"
 #include "CALEVENT.H"
+#include "CALSTATE.H"
 #include "CRFMENU.H"
-#include "KIPC.H"
+#include "CRFOPS.H"
+#include "ERRCTR.H"
+#include "HKSTATE.H"
 #include "KSCHED.H"
 #include "KTIME.H"
 #include "LRCSTATE.H"
+#include "NCCSESS.H"
 #include "PERTXQ.H"
 #include "SIOCSIO.H"
 #include "TMRSLOT.H"
 #include "UIMODE.H"
+
+#undef diag_inc_thunk
+
+#define diag_inc_thunk(a) ncc_diag_inc((uint16_t *)(uintptr_t)(a))
 
 /* ---- functions this module calls ---- */
 
@@ -37,6 +56,8 @@ uint16_t call_input_event_loop(void)
     uint8_t c;
     uint16_t p;
     uint8_t t;
+    uint8_t r;
+    r = 0;
     if (event_grp0.b.ctl_events & 1)
         task10_clear_evt_and_flags();
     if (event_grp23.w & 1) {
@@ -55,10 +76,10 @@ uint16_t call_input_event_loop(void)
                     craft_session_active = 1;
                     if (ui_dial_flag1_test()) {
                         call_acct_poll_count = call_acct_poll_count + 1;
-                        if (aux_dev_capture_armed_flag != 0 || call_aux_stage == 1 || call_aux_stage == 2 || call_acct_poll_count > 10) {
-                            aux_dev_shutdown_clear_bufs();
-                            if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20)
-                                call_event_dispatch_switch(0);
+                        if (call_acct_poll_count > 10) {
+                            ram_u8_bf29 = craft_session_active;
+                            call_phase_epilogue();
+                            return 0;
                         }
                     }
                 }
@@ -70,22 +91,42 @@ uint16_t call_input_event_loop(void)
                 case 0x22: case 0x24: case 0x26: case 0x28: case 0x2a: case 0x2c:
                 case 0x2e: case 0x30: case 0x32: case 0x34: case 0x36: case 0x38:
                     t = tbl_0bd6[(uint8_t)(c - 0x20) >> 1];
-                    if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) || craft_session_active == 0) {
-                        key_event_disp_by_code(c);
-                    } else if (craft_session_active == 1) {
-                        call_charge_tmr_key_fsm(t);
-                        context_push(TASK_CALL_STATE, 1, t);
-                        task_signal(TASK_CALL_TONE, 0x10);
+                    r = idle_notice_key(t);
+                    if (r)
+                        break;
+                    craft_key_hold_check(t);
+                    r = menu_digit_key_offer(c);
+                    if (r)
+                        break;
+                    if (craft_session_active == 1)
+                        r = call_charge_tmr_key_fsm(t);
+                    if (r)
+                        break;
+                    if (craft_session_active == 1) {
+                        call_key_post_if_ready(t, c);
+                        r = 1;
+                    }
+                    if (r)
+                        break;
+                    if (craft_session_active == 0 && ui_dial_flag0_test()) {
+                        call_key_post_if_ready(t, c);
+                        r = 1;
+                    }
+                    if (r) {
                     }
                     break;
-                case 0x40: case 0x42: case 0x44: case 0x46: case 0x48: case 0x4a:
+                case 0x40:
+                    dl_settings_load_defaults();
+                    break;
+                case 0x42:
+                    dl_settings_commit();
+                    break;
+                case 0x44: case 0x46: case 0x48:
+                    break;
+                case 0x4a:
+                    craft_shared_op_restart_wait();
+                    break;
                 case 0x4c: case 0x4e: case 0x50: case 0x52:
-                    t = ((uint8_t)(c - 0x40) >> 1) + 1;
-                    if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) || craft_session_active == 0) {
-                        key_event_disp_by_code(c);
-                    } else if (craft_session_active == 1) {
-                        context_push(TASK_CALL_STATE, 2, t - 1);
-                    }
                     break;
                 case 0x54:
                     if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) || craft_session_active == 0)
@@ -101,7 +142,7 @@ uint16_t call_input_event_loop(void)
                     } else {
                         if (craft_session_active == 0)
                             key_event_disp_by_code(c);
-                        if (craft_session_active == 1)
+                        if (craft_session_active == 1 || call_dial_flag0_in_phase3())
                             call_event_entry_not_st12();
                     }
                     break;
@@ -112,15 +153,10 @@ uint16_t call_input_event_loop(void)
                         if (craft_session_active == 0)
                             key_event_disp_by_code(c);
                         ui_screen_poll_dispatch();
-                        if (ui_dial_flag1_test() && call_state == 0x0d) {
+                        if (ui_dial_flag1_test() && call_state == 0x64) {
                             call_acct_poll_count = call_acct_poll_count + 1;
-                            if (call_acct_poll_count > 10) {
-                                aux_dev_shutdown_clear_bufs();
-                                if ((ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) && craft_session_active == 0)
-                                    call_event_dispatch_switch(0);
-                                else if (craft_session_active == 1)
-                                    call_phase_epilogue();
-                            }
+                            if (call_acct_poll_count > 10)
+                                call_phase_epilogue();
                         }
                     }
                     break;
@@ -129,6 +165,8 @@ uint16_t call_input_event_loop(void)
                     break;
                 case 0x60:
                     key_event_disp_by_code(c);
+                    ram_u8_bf29 = 0;
+                    ram_u8_bf2a = 0;
                     if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) {
                         if (lrec_cur_id_if_source_is_1() == 0)
                             call_input_wait_flag = 0;
@@ -139,6 +177,8 @@ uint16_t call_input_event_loop(void)
                     break;
                 case 0x62:
                     key_event_disp_by_code(c);
+                    ram_u8_bf29 = 1;
+                    ram_u8_bf2a = 0;
                     if (ncc_dla_state_flags.b.craft_call_mode_flags & 0x20) {
                         if (lrec_cur_id_if_source_is_1() == 0)
                             call_input_wait_flag = 0;

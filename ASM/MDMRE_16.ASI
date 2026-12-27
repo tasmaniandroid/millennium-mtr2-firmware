@@ -1,4 +1,4 @@
-; MDMRE_16.ASI: modem_cr3_set_nib_cr0_bit1 @ 03:641a (36 B) -- hand-written routine
+; MDMRE_16.ASI: modem_cr3_set_nib_cr0_bit1 @ 03:593a (36 B) -- hand-written routine
 _MODEM_CR3_SET_NIB_CR0_BIT1::
 	push	hl
 	ld	l,3h

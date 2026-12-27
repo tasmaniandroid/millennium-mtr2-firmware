@@ -7,6 +7,7 @@
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "BLKQUEUE.H"
@@ -22,7 +23,7 @@ struct ctx_b42 { uint8_t *p1; uint16_t p2; struct t3_b42 x; struct t3_b42 y; };
 /* ---- functions this module calls ---- */
 extern uint8_t blkq_pop_head(uint8_t *ctl, uint8_t *tbl, uint8_t none);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern void blkq_push_tail(uint8_t *ctl, uint8_t *tbl, uint8_t none, uint8_t id);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
-extern void event_log_post(uint8_t a, uint8_t b, uint8_t c, const void *d);
+extern void event_log_post(uint16_t a, uint16_t b, uint16_t c, void *d);
 
 /* ---- functions defined in this module ---- */
 struct svc5_entry *svc_handle_validate(uint8_t cls, uint16_t handle, uint8_t maxid, uint8_t mod, uint8_t errbase);

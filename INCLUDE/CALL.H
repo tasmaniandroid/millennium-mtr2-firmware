@@ -3,9 +3,14 @@
 #define CALL_H
 
 #include "TYPES.H"
+#include "DIALTYPE.H"
+#include "KERNEL.H"
+
+/* ---- event ring + RTC image ---- */
+extern uint32_t phys_ram_base;           /* ROM long at ram:01a9 (= 0x000b8000): logical RAM -> phys offset */
 
 /* ---- route-entry pool and the dial-plan match state (shared with routing.c) ---------- */
-#define ENTRY_POOL_BASE   0xA5B3u
+#define ENTRY_POOL_BASE   RA_route_entry_pool
 #define ENTRY_POOL_SIZE   0xB4u               /* index range 0..0xB3; > 0xB3 triggers error_report(0x853) */
 /* Entry layout (routing.c, confirmed here by the matcher's accesses):
  *   +0 prev/parent link   +1 next link (0 = end)   +2 eflags   +3 type|sub   +4 param
@@ -36,35 +41,36 @@
 
 /* ---- prototypes of this module ---- */
 
+/* 2.12: call_route_hdr (9343) doubles as the alternate dial-plan match record (decode pass) */
+#define dial_alt_match (*(match_result_t *)&call_route_hdr)
+
 extern const uint16_t crc16_ccitt_tbl_bank51[256];
 
 /* ---- types the modules of one bank shared (one definition each) ---- */
 typedef struct { uint8_t b[1]; } b00_dial_ctx_t;
+typedef struct { uint8_t code; uint8_t kind; uint32_t h; } b4e_evt2_t;
+typedef struct { uint8_t unk_00, cls_01, kind_02; uint16_t body_len; uint8_t unk_05[5]; uint16_t thr_0a; uint16_t lim_0c; uint8_t unk_0e; } b4e_hdr15_t;
+typedef struct { uint8_t unk_00, cls_01, kind_02; uint16_t body_len; uint8_t unk_05[5]; uint32_t h; uint8_t unk_0e; } b4e_hdrh_t;
+typedef struct { uint8_t unk_00, cls_01, kind_02; uint16_t body_len; uint8_t flag_05; uint16_t sw_06; } b4e_msgA_t;
+typedef struct { uint8_t unk_00, cls_01, kind_02; uint16_t body_len; uint32_t rx_len_05; uint8_t flag_09; uint16_t sw_0a; } b4e_msgB_t;
+typedef uint8_t (*b4e_sfn_t)(b4e_evt2_t *evt);
 typedef struct { int32_t quot; int32_t rem; } ldiv_t2;
-typedef struct { uint8_t a, b; } m54_pr;
-typedef struct { uint8_t b[2]; } m54_s2;
 typedef struct mnode { uint8_t a, nxt, fl, x, tab[1]; } mnode_t;
 struct blk7 { uint8_t f0, f1, f2, f3; uint8_t f4; uint8_t f5; uint8_t f6; };
-struct cstat { uint8_t h; uint8_t a[24], b[24], c[24], d[24]; uint16_t e[9]; };
 struct ncc_qslot { uint8_t state; uint8_t h[2]; uint8_t d[0x30]; };
 struct ncc_rd { uint8_t b; };
 struct ncc_rec_dsc { uint8_t id; uint8_t cls; uint16_t len; uint8_t *src; };
 struct ncc_rec_hdr { uint8_t id; uint8_t type; uint16_t pad; uint16_t len; };
-struct periph_frame { uint8_t src; uint8_t dst; uint8_t type; uint16_t len; uint8_t data[1]; };
+struct r57_rec { uint8_t pad[7]; int32_t x; };
 struct rec_desc_5000 { uint8_t pad[4]; uint8_t *p; };
 struct sm_cfg { uint8_t unk_00[2]; uint16_t t_seize; uint16_t t_settle; uint16_t t_dial; uint16_t unk_08; uint8_t unk_0a[4]; uint16_t t_connect; uint8_t unk_10[0x22 - 0x10]; uint8_t flags_22; };
 struct stats_sub { uint8_t pad0[7]; uint8_t flags; uint8_t pad1[4]; uint8_t pct; int32_t total; uint16_t arr[16]; uint8_t pad2[0x39 - 0x11 - 32]; };
-struct tar_ent { uint16_t a, b, c; };
-struct tcdr_rec_65c6 { uint8_t id; uint8_t flags; uint8_t called[10]; uint8_t carrier; union { uint8_t b[10]; uint16_t w; } card; uint32_t call_count; uint32_t cost1; uint16_t seq; uint8_t ts[6]; uint8_t dur[3]; uint8_t ctype; uint8_t pad[8]; uint8_t flags2; uint8_t tail[2]; };
-struct tent_t { uint8_t pad[7]; int32_t dl; };
-struct twr_ent { uint16_t key; uint8_t val; };
+struct t2_rec { uint8_t a; uint8_t b; uint8_t buf[40]; uint8_t c; };
 struct wrap20_rec { uint8_t b0; uint8_t b1; uint8_t x2[2]; uint8_t x4[4]; };
-struct twr { uint8_t h0, h1, h2, h3, mode4, v5, h6; struct twr_ent e[200]; };
 
 /* ---- data declared by more than one module (one declaration each) ---- */
+extern const uint8_t dl_settings_defaults[100];
+extern const b4e_sfn_t pchan_b_state_tbl[4];
 extern const uint8_t slot_bit_tbl[6];
-
-/* ---- functions: one prototype each, as defined ---- */
-ldiv_t2 ldiv(int32_t a, int32_t b);
 
 #endif

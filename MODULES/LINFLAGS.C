@@ -9,20 +9,18 @@
 #include "APDUFN.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#include "AUXSTAGE.H"
 #include "CALCLTBL.H"
 #include "CALDIAL.H"
-#include "CALREC.H"
+#include "CALROUTE.H"
 #include "LINFLAGS.H"
 #include "RATTARIF.H"
-/* prototypes from CALROUTE.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void call_route_finalize(void);
-extern uint8_t call_route_select_index(uint8_t k);
 
 /* ---- functions this module calls ---- */
-extern uint8_t route_select_by_rate_mode(uint16_t v);
 
 /* ---- functions defined in this module ---- */
 uint8_t line_flags_bits_011(void);
@@ -77,6 +75,8 @@ uint8_t call_mode_9465_select(void)
                     break;
                 }
             }
+            if (ui_dial_flag0_test() && tariff_mode == 2)   /* 2.12: install the type-0x0c rate element */
+                rate_elt_install_type0c();
             call_route_finalize();
             if (call_mode_sel_code != 0xff || (call_flags_a & 8)) {
                 r4 = call_route_select_index(call_mode_param_b49d[0]);

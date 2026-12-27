@@ -10,6 +10,25 @@ union bufh_view { bufh_t h; uint32_t l; int32_t sl; };
 struct b3 { uint8_t b[3]; };            /* n0_c205 / n0_c208 (bank_00) */
 struct t3_b42 { uint8_t b[3]; };         /* g_b66a / g_b66d (bank_42) */
 struct rec9 { uint8_t b[9]; };            /* tariff_rec_cur / tariff_rec_read (bank_1b) */
+/* dl_settings_block (b4bc): the 100-byte download-settings record image (provisioning record type 0x5e), sealed by a
+ * CRC-16 over all 100 bytes (dl_settings_crc). Offsets from the 2.12 accesses (06 dl_settings_*, hook_count_*; 21
+ * ncc_table5e_code_download, dl_schedule_timer_arm; 24 dl_block_fill_settings / dl_block_fill_misc) and the ROM default
+ * record dl_settings_defaults. */
+struct dl_settings_blk {
+    uint8_t rec_type;          /* +00  record type (0x5e in the default record) */
+    uint8_t sched_flags;       /* +01  bit0 = arm the download schedule timer when the settings are applied */
+    uint8_t sched_base_time[6];/* +02  date/time the schedule counts from (struct dt6; sealed as now + 2 s) */
+    uint8_t misc_fields[10];   /* +08  head of the 15-byte NV misc block */
+    uint8_t misc_last_byte;    /* +12  byte 14 of the NV misc block */
+    uint8_t fw_load_id[7];     /* +13  firmware load id text ("NLA1X05" in the default record) */
+    uint8_t fw_version[4];     /* +1a  firmware version text ("V1.3" in the default record) */
+    uint8_t rearm_delay[2];    /* +1e  {minutes, seconds}: with a hook count, the schedule timer runs to now + this */
+    uint8_t hook_count_limit;  /* +20  hook-count target (0 = none) compared with config_hook_count */
+    uint8_t misc_pair[2];      /* +21  bytes 10-11 of the NV misc block */
+    uint8_t misc_word_lo;      /* +23  zero-extended into the word at bytes 12-13 of the NV misc block */
+    uint8_t settings_ext[0x20];/* +24  bytes 32-63 of the 64-byte NV settings image */
+    uint8_t tail_fields[0x20]; /* +44  the first 6 bytes form the NV settings tail image */
+};
 typedef struct m54_s8_s { uint8_t b[8]; } m54_s8;   /* rate_tbl_ad8b row (bank_54) */
 struct tar_ctx {             /* tariff_ctx (12 bytes, bank_1b) */
     uint8_t  k;       /* +0 */
@@ -22,10 +41,9 @@ struct tar_ctx {             /* tariff_ctx (12 bytes, bank_1b) */
 };
 /* current rate element (9 B, 97d9) */
 typedef struct rate_elt_u {
-    uint8_t rsv_0; /* +0 */
-    uint16_t rate_init_period; /* +1  seeds tariff entry 0 word a (seconds, see tariff_table_normalize) */
+    uint8_t rsv_0[3]; /* +0 */
     uint16_t rate_init_charge; /* +3 */
-    uint16_t rate_addl_period; /* +5  seeds tariff entry 2 word a */
+    uint8_t rsv_5[2]; /* +5 */
     uint16_t rate_addl_charge; /* +7 */
 } rate_elt_t;
 /* tariff block 1 (19 B, 97a9): byte 0 = mode, +1.. = three struct tar_ent (a,b,c) words */
@@ -146,38 +164,15 @@ struct card_slot_reg {
 #pragma pack(pop)
 typedef struct route_ent_s { uint8_t prev, next, flags, type, param, len, data[1]; } route_ent_t;   /* dial-plan route entry (line_rec_cur_ptr.route_ent) */
 struct tar6_blk { uint8_t mode; struct tar6 tbl[3]; };   /* tariff_blk1 viewed from +0: the mode byte then three tar6 entries (bank_1b) */
-/* dl status block (0x1b B, 8005): the record dl_block_fill_status assembles from the config / line cells (bank_24) */
-struct dl_status_block_s {
-    uint8_t task_evt_flags_1;        /* +00  low byte of cfg_task_evt_flags_1 */
-    uint8_t step_retry_limit;        /* +01  line_call_step_retry_limit */
-    uint8_t call_retry_limit;        /* +02  cfg_call_retry_limit */
-    uint16_t line_dial_evt_flags_a;  /* +03  cfg_line_dial_evt_flags_a */
-    uint16_t line_dial_evt_flags_c;  /* +05  cfg_line_dial_evt_flags_c */
-    uint8_t line_dial_evt_flags_b;   /* +07  low byte of cfg_line_dial_evt_flags_b */
-    uint8_t task_evt_flags_2;        /* +08  low byte of cfg_task_evt_flags_2 */
-    uint8_t ledger_lo;               /* +09  ledger_aaca low byte */
-    uint8_t ledger_hi;               /* +0a  ledger_aaca high byte */
-    uint8_t call_status_flags_2;     /* +0b  line_call_status_flags_2 */
-    uint8_t slot_cfg[0x0f];          /* +0c  copy of slot_cfg_b9b1 (15 B) */
-};
-/* dl_settings_block (b54c): the 100-byte download-settings record image (provisioning record type 0x5e, length 0x64 in
- * the record descriptor table). Offsets from the 2.11 accesses (06 hook_count_*; 21 ncc_table5e_code_download,
- * dl_schedule_timer_arm; 24 dl_block_fill_settings / dl_block_fill_misc; boot startup_poll_service); one layout shared
- * with the FW 2.12 scaffold (where the record sits at b4bc). */
-struct dl_settings_blk {
-    uint8_t rec_type;          /* +00  record type */
-    uint8_t sched_flags;       /* +01  bit0 = arm the download schedule timer when the settings are applied */
-    uint8_t sched_base_time[6];/* +02  date/time the schedule counts from (struct dt6) */
-    uint8_t misc_fields[10];   /* +08  head of the 15-byte NV misc block */
-    uint8_t misc_last_byte;    /* +12  byte 14 of the NV misc block */
-    uint8_t fw_load_id[7];     /* +13  firmware load id text (7 chars) */
-    uint8_t fw_version[4];     /* +1a  firmware version text (4 chars) */
-    uint8_t rearm_delay[2];    /* +1e  {minutes, seconds}: with a hook count, the schedule timer runs to now + this */
-    uint8_t hook_count_limit;  /* +20  hook-count target (0 = none) compared with config_hook_count */
-    uint8_t misc_pair[2];      /* +21  bytes 10-11 of the NV misc block */
-    uint8_t misc_word_lo;      /* +23  zero-extended into the word at bytes 12-13 of the NV misc block */
-    uint8_t settings_ext[0x20];/* +24  bytes 32-63 of the 64-byte NV settings image */
-    uint8_t tail_fields[0x20]; /* +44  the first 6 bytes form the NV settings tail image */
+/* word view of a 9-byte rate element (rate_elt_cur, tariff_blk2 holding a rate element, records read into tariff_rec_read):
+ * kind byte, then initial period length and charge, additional period length and charge (cf. tariff_table_init, which
+ * seeds tariff_blk1's first two entries from these words) */
+struct rate_elt_words {
+    uint8_t  kind;          /* +0 */
+    uint16_t init_period;   /* +1 */
+    uint16_t init_charge;   /* +3 */
+    uint16_t addl_period;   /* +5 */
+    uint16_t addl_charge;   /* +7 */
 };
 
 #endif

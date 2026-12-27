@@ -1,19 +1,18 @@
 /* CPMID.C -- CONST pool: const-only object (segment CONST); its tables' far-entry words
  * are function names (each resolves to the function's far-call stub) */
-/* const_tables.c -- the resident CONST pool of FW 2.11 NKA1X02 (ROM 0x1930-0x324D, 6430 B) as typed const definitions.
+/* const_tables.c -- the resident CONST pool of FW 2.12 NLA1X05 (FLASH0 0x19E1-0x30F2, 5906 B) as typed const definitions.
  *
- * Every object of the pool, in address order: laid down one after another from 0x1930 they reproduce the pool byte for
- * byte (tools/constpool_gate_211.sh compiles each section with SC180 and links the objects at 0x1930). The CONST pool is the
- * resident CONST segment of the whole-image link, split the same way as the 2.12 pool (src/const_tables.c of FW 2.12):
- *   CPHEAD  1930-2b5b   const-only object (NCC audit rows, firmware ident, defaults, NCC record tables, task descriptors)
- *   TAIL 24 2b5c-2f1c   the message pair tables, defined at the end of the window-24 module that reads them
- *   CPMID   2f1d-31e7   const-only object (key/coin chars, card tables, config selection, menu timers, craft menu)
- *   tails   31e8-324d   tables defined at the end of their owner modules (one section per owner; @section TAIL <window>)
- * labels/constpool-211.tsv lists every object with its address, size, type, owner and 2.12 address.
+ * Every object of the pool, in address order: laid down one after another from 0x19E1 they reproduce the pool byte for
+ * byte (tools/constpool_gate_212.sh compiles each section with SC180 and links the objects at 0x19E1). The CONST pool is the
+ * resident CONST segment of the whole-image link; the split follows the 2.11 model:
+ *   CPHEAD  19e1-2bc5   const-only object (NCC audit rows, firmware ident, defaults, NCC record tables, task descriptors)
+ *   CPMID   2bc6-2eac   const-only object (key/coin chars, card tables, config selection, menu timers, craft menu)
+ *   tails   2ead-30f2   tables defined at the end of their owner modules (one section per owner; @section TAIL <window>)
+ * labels/constpool-212.tsv lists every object with its address, size, type, owner and 2.11 address.
  * Words that are far entries (veneers) or pool addresses are written as symbols: a function name resolves to the far-call
- * veneer of that function (every referencing module is outside the function's window), far_<function> spells the veneer
- * where the owner module itself is in the function's window, and pool-internal pointers are &object[index]. RAM references
- * inside the NCC record descriptors stay numeric (RAM block addresses, as the ROM holds them).
+ * veneer of that function (every referencing module is outside the function's window), far_bBB_TTTT spells the veneer of
+ * BB:TTTT where the owner module itself is in that window, and pool-internal pointers are &object[index]. RAM references
+ * inside the NCC record descriptors stay numeric (RAM block addresses, as the 2.12 ROM holds them).
  * Objects with no reader in the code keep an address name (pool_*, *_<addr>). Sections are marked `@section`; each section
  * compiles on its own after the shared part above the first marker. */
 #include "TYPES.H"
@@ -69,13 +68,9 @@ extern int peripheral_cmd_result_handler(int unused);
 extern uint16_t card_slot1_event_handler(uint16_t unused);
 extern uint16_t card_op_return_zero(uint16_t arg);
 extern uint16_t card_slot2_event_handler(uint16_t unused);
-extern uint16_t call_state_event_handler_large(void);
+extern uint16_t call_state_event_handler_large(uint16_t arg);
 extern uint16_t card_async_sess_event_hdlr(uint16_t unused);
 extern uint16_t dialstr_state_machine(void);
-extern uint16_t pchan_b_event_hdlr(void);
-extern uint16_t bank03_stub_ret0_600a(uint16_t param_1);
-extern uint16_t bank03_stub_ret0_705d(uint16_t param_1);
-extern uint16_t bank03_stub_ret0_706b(uint16_t param_1);
 extern uint16_t cdr_summary_event_handler(uint16_t unused);
 extern int cardslot_event_handler(uint16_t unused);
 extern uint16_t pchan_mgr_stub_ret0(uint16_t param_1);
@@ -109,6 +104,8 @@ extern uint8_t craft_op_output_debug(uint8_t op, uint8_t key, uint8_t *out);
 extern uint8_t craft_op_fix_tel_number(uint8_t op, uint8_t key, uint8_t *out);
 extern uint8_t craft_op_answer_detection(uint8_t op, uint8_t key, uint8_t *out);
 extern uint8_t craft_op_fw_version(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_show_alarms(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_cash_box_amount(uint8_t op, uint8_t key, uint8_t *out);
 extern uint8_t craft_tel_number_write(uint8_t a, uint8_t b, uint16_t p);
 extern uint8_t craft_serial_number_write(uint8_t a, uint8_t b, uint8_t *c);
 extern uint8_t craft_ncc_number_write(uint8_t a, uint8_t b, uint8_t *c);
@@ -123,8 +120,7 @@ extern uint8_t dialstr_input_event_encode(uint16_t fl, const uint8_t *str);
 extern uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg);
 extern uint8_t far_card_call_op_cb_27c_c(struct card_slot *s, uint16_t other);
 extern uint8_t far_card_call_op_cb_27c_b(struct card_slot *s, uint16_t other);
-extern uint8_t far_card_call_op_cb_27c_b_b6c(struct card_slot *s, uint16_t other);
-extern uint8_t card_call_op_cb_27c_d(uint8_t *s, uint16_t other);
+extern uint8_t far_card_call_op_cb_27c_b_b6f(struct card_slot *s, uint16_t other);
 extern uint8_t card_call_op_cb_27c_a(struct card_slot *s, uint16_t other);
 extern uint8_t card_slot_activate_a0_13_a(struct card_slot *s, uint16_t mask);
 extern uint8_t card_slot_activate_a0_13_b(struct card_slot *s, uint16_t mask);
@@ -132,158 +128,165 @@ extern uint16_t far_apdu_session_proc_b(apdu_frame_t *msg, uint8_t *out);
 extern uint16_t far_apdu_session_proc_a(apdu_frame_t *msg, uint8_t *out);
 extern uint16_t far_apdu_session_clear_ctx(uint16_t a, uint16_t b);
 extern uint16_t far_apdu_ok_reply_if_sess4(uint16_t arg);
-extern uint16_t craft_task11_flag_arg;   /* 904f: RAM timer cell of menu group 1000 */
+extern uint16_t craft_task11_flag_arg;   /* 8f81: RAM timer cell of menu group 1000 */
 
 /* ==================================================================================================================
- * @section CPMID  2f1d-31e7  const-only object
+ * @section CPMID  2bc6-2eac  const-only object
  * ================================================================================================================== */
-/* 2f1d-2f2d (17 B) key / glyph chars "D1234567890*#ABC-" (03 put_nibble_glyph, 57 str_translate_strtoul; 17 chars, no NUL); 2.12 2bc6 */
+/* 2bc6-2bd6 (17 B) key / glyph chars "D1234567890*#ABC-" (03 put_nibble_glyph / vfd_put_table_char, 54 str_translate_strtoul; 17 chars, no NUL); 2.11 2f1d */
 const uint8_t vfd_glyph_tab[17] = { 'D', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*', '#', 'A', 'B', 'C', '-' };   /* "D1234567890*#ABC-", no NUL */
 
-/* 2f2e-2f3d (16 B) coin-unit code chars "123456789abcdefg" (1e coin_enable_table_send_next, 54 craft_op_check_coin_unit; no NUL); 2.12 2bd7 */
+/* 2bd7-2be6 (16 B) coin-unit code chars "123456789abcdefg" (1e coin_enable_table_send_next, 54 craft_op_check_coin_unit; no NUL); 2.11 2f2e */
 const uint8_t coin_code_chars[16] = { '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f', 'g' };   /* "123456789abcdefg", no NUL */
 
-/* 2f3e-2f4d (16 B) tariff_mode (low nibble) -> call_mode_value_tbl index (2d call_timing_begin, 63 call_mode_9465_select); 2.12 2be7 */
+/* 2be7-2bf6 (16 B) tariff_mode (low nibble) -> call_mode_value_tbl index (2d call_timing_begin, 66 call_mode_9465_select); 2.11 2f3e */
 const uint8_t tariff_call_mode_idx[16] = {
-    0x00, 0x01, 0x01, 0x00, 0x00, 0x02, 0x03, 0x04, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00    /* 2f3e ................ */
+    0x00, 0x01, 0x01, 0x00, 0x00, 0x02, 0x03, 0x04, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00    /* 2be7 ................ */
 };
 
-/* 2f4e-2f55 (8 B) single-bit masks 1<<0 .. 1<<7 (6c/6f card_read_bit_to_buf / card_write_bits_run); 2.12 2bf7 */
+/* 2bf7-2bfe (8 B) single-bit masks 1<<0 .. 1<<7 (6f card_read_bit_to_buf / card_write_bits_run); 2.11 2f4e */
 const uint8_t card_bit_mask_tbl[8] = {
-    0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80    /* 2f4e ..... @. */
+    0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80    /* 2bf7 ..... @. */
 };
 
-/* 2f56-2f5f (10 B) units per card pair/bit {512,128,32,8,1} (6f card_value_decode_4b_table, card_sec_verify_cmp_large; [4] read as a word at 2f5e); 2.12 2bff */
+/* 2bff-2c08 (10 B) units per card pair/bit {512,128,32,8,1} (72 card_value_decode_4b_table, card_sec_verify_cmp_large; [4] read as a word at 2c07); 2.11 2f56 */
 const uint16_t card_unit_weight[5] = {
     0x0200, 0x0080, 0x0020, 0x0008, 0x0001
 };
 
-/* 2f60-2f63 (4 B) card value multiplier by 2-bit code {1,5,10,25} (33 card_type_match_nibble_table); 2.12 2c09 */
+/* 2c09-2c0c (4 B) card value multiplier by 2-bit code {1,5,10,25} (33 card_type_match_nibble_table); 2.11 2f60 */
 const uint8_t card_mult_lut[4] = {
-    0x01, 0x05, 0x0a, 0x19    /* 2f60 .... */
+    0x01, 0x05, 0x0a, 0x19    /* 2c09 .... */
 };
 
-/* 2f64-2f65 (2 B) selection slot -> code {1,2} (0f config_sel_*; 2.12 has 3 slots); 2.12 2c12 */
-const uint8_t config_sel_slot_tbl[2] = {
-    0x01, 0x02    /* 2f64 .. */
+/* 2c0d-2c11 (5 B) bitmap of the event indices 0..39 reported on clear (03 event_code_in_clear_map; new in 2.12) */
+const uint8_t event_clear_report_map[5] = {
+    0x3f, 0x76, 0xe0, 0xf7, 0x07    /* 2c0d ?v... */
 };
 
-/* 2f66-2f69 (4 B) index -> code {1,2,3,4} (0f config_sel_table_lookup / _tbl_self_consist); 2.12 2c15 */
+/* 2c12-2c14 (3 B) selection slot -> code {1,2,3} (0f config_sel_*; 2.11 had 2 slots); 2.11 2f64 */
+const uint8_t config_sel_slot_tbl[3] = {
+    0x01, 0x02, 0x03    /* 2c12 ... */
+};
+
+/* 2c15-2c18 (4 B) index -> code {1,2,3,4} (0f config_sel_table_lookup / _tbl_self_consist); 2.11 2f66 */
 const uint8_t config_sel_code_tbl[4] = {
-    0x01, 0x02, 0x03, 0x04    /* 2f66 .... */
+    0x01, 0x02, 0x03, 0x04    /* 2c15 .... */
 };
 
-/* 2f6a-2f6a (1 B) number of selection slots (0f config_sel_index_lt_limit / config_sel_table_rebuild); 2.12 2c19 */
-const uint8_t config_sel_slot_count = 0x02;
+/* 2c19-2c19 (1 B) number of selection slots (0f config_sel_index_lt_limit / config_sel_count_validate); 2.11 2f6a */
+const uint8_t config_sel_slot_count = 0x03;
 
-/* 2f6b-2f7a (16 B) inverse of config_sel_code_tbl (0f); 2.12 2c1a */
+/* 2c1a-2c29 (16 B) inverse of config_sel_code_tbl (0f); 2.11 2f6b */
 const uint8_t config_sel_code_inv[16] = {
-    0x00, 0x00, 0x01, 0x02, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00    /* 2f6b ................ */
+    0x00, 0x00, 0x01, 0x02, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00    /* 2c1a ................ */
 };
 
-/* 2f7b-2f8a (16 B) inverse of config_sel_slot_tbl (0f); 2.12 2c2a */
+/* 2c2a-2c39 (16 B) inverse of config_sel_slot_tbl (0f, 18); 2.11 2f7b */
 const uint8_t config_sel_slot_inv[16] = {
-    0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00    /* 2f7b ................ */
+    0x00, 0x00, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00    /* 2c2a ................ */
 };
 
-/* 2f8b-2f8c (2 B) TASK_MENU timer value 1800 (0c/0f/54 timer_arm / timer_slot_start; menu groups 1/3/4 point here); 2.12 2c3a */
+/* 2c3a-2c3b (2 B) TASK_MENU group-2 timer value 1800 (09/0c/0f/54 timer_arm / timer_slot_start; menu groups 1/3/4 point here); 2.11 2f8b */
 const uint16_t menu_tmo_default = 0x0708;   /* 1800 */
 
-/* 2f8d-2f8e (2 B) TASK_MENU timer value 60 (0c menu_node_opcode_number; menu group 2 points here); 2.12 2c3c */
+/* 2c3c-2c3d (2 B) TASK_MENU timer value 60 (09 menu_node_opcode_number; menu group 2 points here); 2.11 2f8d */
 const uint16_t menu_tmo_short = 0x003c;   /* 60 */
 
-/* 2f8f-2f90 (2 B) TASK_MENU timer value 1800 with no craft session (0f craft_op_make_answer_call); 2.12 2c3e */
+/* 2c3e-2c3f (2 B) TASK_MENU timer value 1800 with no craft session (0c craft_op_make_answer_call); 2.11 2f8f */
 const uint16_t menu_session_tmo = 0x0708;   /* 1800 */
 
-/* 2f91-2f92 (2 B) TASK_MENU timer value 180 (0c menu_node_keywait); 2.12 2c40 */
+/* 2c40-2c41 (2 B) TASK_MENU timer value 180 (09 menu_node_keywait); 2.11 2f91 */
 const uint16_t menu_tmo_mid = 0x00b4;   /* 180 */
 
-/* 2f93-2f9f (13 B) craft_op_msg_index -> prompt message number (0f craft_op_run_shared); 2.12 2c42 */
+/* 2c42-2c4e (13 B) craft_op_msg_index -> prompt message number (0c craft_op_run_shared); 2.11 2f93 */
 const uint8_t craft_op_msg_tbl[13] = {
-    0x00, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x31, 0x31, 0x36, 0x36, 0x36, 0x36    /* 2f93 .!"#$%&116666 */
+    0x00, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x31, 0x31, 0x36, 0x36, 0x36, 0x36    /* 2c42 .!"#$%&116666 */
 };
 
-/* 2fa0-2fe0 (65 B) 5 x 13-byte craft operation sub-records {11 bytes, poll handler} used by the craft_op_run_shared menu records (+9 pointer); rows 0..2 poll cdr_list_pending_poll; 2.12 2c4f */
+/* 2c4f-2c8f (65 B) 5 x 13-byte craft operation sub-records {11 bytes, poll handler} used by the craft_op_run_shared menu records (+9 pointer); rows 0..2 poll cdr_list_pending_poll; 2.11 2fa0 */
 const struct craft_sub_rec craft_op_sub_recs[5] = {
-    { { 0x19, 0x42, 0x01, 0x29, 0x01, 0x28, 0x01, 0x00, 0x00, 0x43, 0x01 }, (far_fn)cdr_list_pending_poll },   /* 2fa0 */
-    { { 0x05, 0x42, 0x01, 0x29, 0x01, 0x28, 0x01, 0x00, 0x00, 0x43, 0x01 }, (far_fn)cdr_list_pending_poll },   /* 2fad */
-    { { 0x19, 0x42, 0x01, 0x29, 0x01, 0x28, 0x01, 0x00, 0x00, 0x43, 0x01 }, (far_fn)cdr_list_pending_poll },   /* 2fba */
-    { { 0x18, 0x00, 0x00, 0x00, 0x00, 0x14, 0x01, 0x16, 0x01, 0x17, 0x01 }, 0 },   /* 2fc7 */
-    { { 0x2a, 0x00, 0x00, 0x00, 0x00, 0x14, 0x01, 0x16, 0x01, 0x17, 0x01 }, 0 }    /* 2fd4 */
+    { { 0x19, 0x42, 0x01, 0x29, 0x01, 0x28, 0x01, 0x00, 0x00, 0x43, 0x01 }, (far_fn)cdr_list_pending_poll },   /* 2c4f */
+    { { 0x05, 0x42, 0x01, 0x29, 0x01, 0x28, 0x01, 0x00, 0x00, 0x43, 0x01 }, (far_fn)cdr_list_pending_poll },   /* 2c5c */
+    { { 0x19, 0x42, 0x01, 0x29, 0x01, 0x28, 0x01, 0x00, 0x00, 0x43, 0x01 }, (far_fn)cdr_list_pending_poll },   /* 2c69 */
+    { { 0x18, 0x00, 0x00, 0x00, 0x00, 0x14, 0x01, 0x16, 0x01, 0x17, 0x01 }, 0 },   /* 2c76 */
+    { { 0x2a, 0x00, 0x00, 0x00, 0x00, 0x14, 0x01, 0x16, 0x01, 0x17, 0x01 }, 0 }    /* 2c83 */
 };
 
-/* 2fe1-2fe3 (3 B) three bytes of Z180 code in the CONST pool, `ld a,1 / ret`: the always-true callback of menu groups 0/2/3; 2.12 2c90 */
+/* 2c90-2c92 (3 B) three bytes of Z180 code in the CONST pool, `ld a,1 / ret`: the always-true callback of menu groups 0/2/3; 2.11 2fe1 */
 const uint8_t menu_cb_ret_true[3] = { 0x3e, 0x01, 0xc9 };   /* ld a,1 ; ret */
 
-/* 2fe4-2fee (11 B) 1 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1002 (0x3ea); 2.12 2c93 */
+/* 2c93-2c9d (11 B) 1 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1002 (0x3ea); 2.11 2fe4 */
 const struct menu_rec menu_recs_grp1002[1] = {
-    { 0x03f2, 0x00, 0x0000, 0x0000, (far_fn)menu_node_opcode_number, 0 }    /* 2fe4 */
+    { 0x03f2, 0x00, 0x0000, 0x0000, (far_fn)menu_node_opcode_number, 0 }    /* 2c93 */
 };
 
-/* 2fef-2ff9 (11 B) 1 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1004 (0x3ec); 2.12 2c9e */
+/* 2c9e-2ca8 (11 B) 1 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1004 (0x3ec) */
 const struct menu_rec menu_recs_grp1004[1] = {
-    { 0x03ff, 0x00, 0x0127, 0x0127, (far_fn)craft_op_run_shared, &craft_op_sub_recs[2] }    /* 2fef */
+    { 0x03ff, 0x00, 0x0127, 0x0127, (far_fn)craft_op_run_shared, &craft_op_sub_recs[2] }    /* 2c9e */
 };
 
-/* 2ffa-3030 (55 B) 5 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1000 (0x3e8); 2.12 2ca9 */
+/* 2ca9-2cdf (55 B) 5 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1000 (0x3e8) */
 const struct menu_rec menu_recs_grp1000[5] = {
-    { 0x03ed, 0x04, 0x0000, 0x0000, (far_fn)menu_node_access_code, 0 },   /* 2ffa */
-    { 0x03ee, 0x00, 0x0000, 0x0000, (far_fn)menu_node_pin_entry, 0 },   /* 3005 */
-    { 0x03ef, 0x00, 0x0000, 0x0000, (far_fn)menu_node_keywait, 0 },   /* 3010 */
-    { 0x03f0, 0x00, 0x0000, 0x0000, (far_fn)craft_op_run_shared, &craft_op_sub_recs[1] },   /* 301b */
-    { 0x03f1, 0x00, 0x0000, 0x0000, (far_fn)menu_node_home, 0 }    /* 3026 */
+    { 0x03ed, 0x04, 0x0000, 0x0000, (far_fn)menu_node_access_code, 0 },   /* 2ca9 */
+    { 0x03ee, 0x00, 0x0000, 0x0000, (far_fn)menu_node_pin_entry, 0 },   /* 2cb4 */
+    { 0x03ef, 0x00, 0x0000, 0x0000, (far_fn)menu_node_keywait, 0 },   /* 2cbf */
+    { 0x03f0, 0x00, 0x0000, 0x0000, (far_fn)craft_op_run_shared, &craft_op_sub_recs[1] },   /* 2cca */
+    { 0x03f1, 0x00, 0x0000, 0x0000, (far_fn)menu_node_home, 0 }    /* 2cd5 */
 };
 
-/* 3031-3122 (242 B) 22 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1003 (0x3eb) (2.12 has 24); 2.12 2ce0 */
-const struct menu_rec menu_recs_grp1003[22] = {
-    { 0x02dc, 0x00, 0x0127, 0x0000, (far_fn)craft_op_run_shared, &craft_op_sub_recs[0] },   /* 3031 */
-    { 0x00e3, 0x00, 0x011d, 0x0000, (far_fn)craft_op_check_cardreader, 0 },   /* 303c */
-    { 0x0108, 0x00, 0x0136, 0x0000, (far_fn)craft_op_check_coin_unit, 0 },   /* 3047 */
-    { 0x0222, 0x00, 0x011e, 0x0000, (far_fn)craft_op_check_co_line, 0 },   /* 3052 */
-    { 0x015b, 0x00, 0x011f, 0x0000, (far_fn)craft_op_check_display, 0 },   /* 305d */
-    { 0x021b, 0x00, 0x0120, 0x0118, (far_fn)craft_op_check_dialpad, 0 },   /* 3068 */
-    { 0x00e1, 0x00, 0x0121, 0x0000, (far_fn)craft_op_make_answer_call, 0 },   /* 3073 */
-    { 0x0343, 0x00, 0x0122, 0x0123, (far_fn)craft_tel_number_show, 0 },   /* 307e */
-    { 0x026e, 0x00, 0x0124, 0x0123, (far_fn)craft_ncc_number_show, 0 },   /* 3089 */
-    { 0x02a1, 0x00, 0x0125, 0x0000, (far_fn)menu_node_opcode_number, 0 },   /* 3094 */
-    { 0x0171, 0x00, 0x0126, 0x0114, (far_fn)craft_op_run_shared, &craft_op_sub_recs[3] },   /* 309f */
-    { 0x02d8, 0x00, 0x013d, 0x0000, (far_fn)craft_op_728_check_smartcard, 0 },   /* 30aa */
-    { 0x02b0, 0x00, 0x012a, 0x012b, (far_fn)craft_op_out_of_service, 0 },   /* 30b5 */
-    { 0x0112, 0x00, 0x012d, 0x012e, (far_fn)craft_op_vfd_brightness, 0 },   /* 30c0 */
-    { 0x027c, 0x00, 0x012f, 0x0000, (far_fn)craft_op_check_memory, 0 },   /* 30cb */
-    { 0x016a, 0x01, 0x013b, 0x013a, (far_fn)craft_op_fix_ncc_number, 0 },   /* 30d6 */
-    { 0x02e1, 0x01, 0x0139, 0x013a, (far_fn)craft_op_fix_string, 0 },   /* 30e1 */
-    { 0x02e2, 0x01, 0x0146, 0x013a, (far_fn)craft_op_fix_amp, 0 },   /* 30ec */
-    { 0x00e0, 0x01, 0x0145, 0x0000, (far_fn)craft_op_output_debug, 0 },   /* 30f7 */
-    { 0x015d, 0x01, 0x0132, 0x013a, (far_fn)craft_op_fix_tel_number, 0 },   /* 3102 */
-    { 0x010b, 0x00, 0x0144, 0x0000, (far_fn)craft_op_answer_detection, 0 },   /* 310d */
-    { 0x018e, 0x00, 0x014a, 0x0123, (far_fn)craft_op_fw_version, 0 }    /* 3118 */
+/* 2ce0-2de7 (264 B) 24 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1003 (0x3eb) */
+const struct menu_rec menu_recs_grp1003[24] = {
+    { 0x02dc, 0x00, 0x0127, 0x0000, (far_fn)craft_op_run_shared, &craft_op_sub_recs[0] },   /* 2ce0 */
+    { 0x00e3, 0x00, 0x011d, 0x0000, (far_fn)craft_op_check_cardreader, 0 },   /* 2ceb */
+    { 0x0108, 0x00, 0x0136, 0x0000, (far_fn)craft_op_check_coin_unit, 0 },   /* 2cf6 */
+    { 0x0222, 0x00, 0x011e, 0x0000, (far_fn)craft_op_check_co_line, 0 },   /* 2d01 */
+    { 0x015b, 0x00, 0x011f, 0x0000, (far_fn)craft_op_check_display, 0 },   /* 2d0c */
+    { 0x021b, 0x00, 0x0120, 0x0118, (far_fn)craft_op_check_dialpad, 0 },   /* 2d17 */
+    { 0x00e1, 0x00, 0x0121, 0x0000, (far_fn)craft_op_make_answer_call, 0 },   /* 2d22 */
+    { 0x0343, 0x00, 0x0122, 0x0123, (far_fn)craft_tel_number_show, 0 },   /* 2d2d */
+    { 0x026e, 0x00, 0x0124, 0x0123, (far_fn)craft_ncc_number_show, 0 },   /* 2d38 */
+    { 0x02a1, 0x00, 0x0125, 0x0000, (far_fn)menu_node_opcode_number, 0 },   /* 2d43 */
+    { 0x0171, 0x00, 0x0126, 0x0114, (far_fn)craft_op_run_shared, &craft_op_sub_recs[3] },   /* 2d4e */
+    { 0x02d8, 0x00, 0x013d, 0x0000, (far_fn)craft_op_728_check_smartcard, 0 },   /* 2d59 */
+    { 0x02b0, 0x00, 0x012a, 0x012b, (far_fn)craft_op_out_of_service, 0 },   /* 2d64 */
+    { 0x0112, 0x00, 0x012d, 0x012e, (far_fn)craft_op_vfd_brightness, 0 },   /* 2d6f */
+    { 0x027c, 0x00, 0x012f, 0x0000, (far_fn)craft_op_check_memory, 0 },   /* 2d7a */
+    { 0x016a, 0x01, 0x013b, 0x013a, (far_fn)craft_op_fix_ncc_number, 0 },   /* 2d85 */
+    { 0x02e1, 0x01, 0x0139, 0x013a, (far_fn)craft_op_fix_string, 0 },   /* 2d90 */
+    { 0x02e2, 0x01, 0x0146, 0x013a, (far_fn)craft_op_fix_amp, 0 },   /* 2d9b */
+    { 0x0144, 0x01, 0x0145, 0x0000, (far_fn)craft_op_output_debug, 0 },   /* 2da6 */
+    { 0x015d, 0x01, 0x0132, 0x013a, (far_fn)craft_op_fix_tel_number, 0 },   /* 2db1 */
+    { 0x010b, 0x00, 0x0144, 0x0000, (far_fn)craft_op_answer_detection, 0 },   /* 2dbc */
+    { 0x018e, 0x00, 0x014a, 0x0123, (far_fn)craft_op_fw_version, 0 },   /* 2dc7 */
+    { 0x00fc, 0x00, 0x014b, 0x0000, (far_fn)craft_op_show_alarms, 0 },   /* 2dd2 */
+    { 0x00de, 0x00, 0x014c, 0x0000, (far_fn)craft_op_cash_box_amount, 0 }    /* 2ddd */
 };
 
-/* 3123-319b (121 B) 11 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1001 (0x3e9); 2.12 2de8 */
+/* 2de8-2e60 (121 B) 11 x 11-byte craft menu records {node code, flag, msg, msg2, handler, sub-record} of menu group 1001 (0x3e9) */
 const struct menu_rec menu_recs_grp1001[11] = {
-    { 0x03f3, 0x02, 0x0000, 0x0000, (far_fn)craft_op_check_co_line, 0 },   /* 3123 */
-    { 0x03f4, 0x02, 0x0000, 0x0000, (far_fn)craft_tel_number_write, 0 },   /* 312e */
-    { 0x03f5, 0x02, 0x0000, 0x0000, (far_fn)craft_serial_number_write, 0 },   /* 3139 */
-    { 0x03f6, 0x02, 0x0000, 0x0000, (far_fn)craft_ncc_number_write, 0 },   /* 3144 */
-    { 0x03f7, 0x02, 0x0000, 0x0000, (far_fn)craft_op_answer_detection, 0 },   /* 314f */
-    { 0x03f8, 0x02, 0x0000, 0x0114, (far_fn)craft_op_run_shared, &craft_op_sub_recs[4] },   /* 315a */
-    { 0x03f9, 0x02, 0x0000, 0x0118, (far_fn)craft_op_check_dialpad, 0 },   /* 3165 */
-    { 0x03fa, 0x02, 0x0000, 0x0000, (far_fn)craft_op_check_cardreader, 0 },   /* 3170 */
-    { 0x03fe, 0x00, 0x0000, 0x0000, (far_fn)craft_op_728_check_smartcard, 0 },   /* 317b */
-    { 0x03fb, 0x02, 0x0000, 0x0000, (far_fn)craft_op_check_coin_unit, 0 },   /* 3186 */
-    { 0x03fc, 0x02, 0x0000, 0x0000, (far_fn)craft_install_complete, 0 }    /* 3191 */
+    { 0x03f3, 0x02, 0x0000, 0x0000, (far_fn)craft_op_check_co_line, 0 },   /* 2de8 */
+    { 0x03f4, 0x02, 0x0000, 0x0000, (far_fn)craft_tel_number_write, 0 },   /* 2df3 */
+    { 0x03f5, 0x02, 0x0000, 0x0000, (far_fn)craft_serial_number_write, 0 },   /* 2dfe */
+    { 0x03f6, 0x02, 0x0000, 0x0000, (far_fn)craft_ncc_number_write, 0 },   /* 2e09 */
+    { 0x03f7, 0x02, 0x0000, 0x0000, (far_fn)craft_op_answer_detection, 0 },   /* 2e14 */
+    { 0x03f8, 0x02, 0x0000, 0x0114, (far_fn)craft_op_run_shared, &craft_op_sub_recs[4] },   /* 2e1f */
+    { 0x03f9, 0x02, 0x0000, 0x0118, (far_fn)craft_op_check_dialpad, 0 },   /* 2e2a */
+    { 0x03fa, 0x02, 0x0000, 0x0000, (far_fn)craft_op_check_cardreader, 0 },   /* 2e35 */
+    { 0x03fe, 0x00, 0x0000, 0x0000, (far_fn)craft_op_728_check_smartcard, 0 },   /* 2e40 */
+    { 0x03fb, 0x02, 0x0000, 0x0000, (far_fn)craft_op_check_coin_unit, 0 },   /* 2e4b */
+    { 0x03fc, 0x02, 0x0000, 0x0000, (far_fn)craft_install_complete, 0 }    /* 2e56 */
 };
 
-/* 319c-31e6 (75 B) 5 x 15-byte craft menu groups {group code, flags, timer cell, records, count, enter gate, done hook, leave hook} (0c config_table_find_by_id parses it bytewise); 2.12 2e61 */
+/* 2e61-2eab (75 B) 5 x 15-byte craft menu groups {group code, flags, timer cell, records, count, enter gate, done hook, leave hook} (09 config_table_find_by_id parses it bytewise); 2.11 319c */
 const struct menu_group menu_groups_raw[5] = {
-    { 0x03e8, 0x02, 0x00, &craft_task11_flag_arg, menu_recs_grp1000, 5, (menu_fn)menu_cb_ret_true, (menu_fn)menu_group_done_hook, (menu_fn)menu_cb_ret_true },   /* 319c */
-    { 0x03e9, 0x02, 0x01, &menu_tmo_default, menu_recs_grp1001, 11, (menu_fn)menu_gate_install, (menu_fn)menu_group_done_hook, (menu_fn)menu_leave_hook_install_maint },   /* 31ab */
-    { 0x03ea, 0x02, 0x01, &menu_tmo_short, menu_recs_grp1002, 1, (menu_fn)menu_cb_ret_true, (menu_fn)menu_group_done_hook, (menu_fn)menu_cb_ret_true },   /* 31ba */
-    { 0x03ec, 0x02, 0x01, &menu_tmo_default, menu_recs_grp1004, 1, (menu_fn)menu_cb_ret_true, (menu_fn)menu_group_done_hook, (menu_fn)menu_cb_ret_true },   /* 31c9 */
-    { 0x03eb, 0x01, 0x01, &menu_tmo_default, menu_recs_grp1003, 22, (menu_fn)menu_gate_maint_list, (menu_fn)menu_group_done_hook, (menu_fn)menu_leave_hook_install_maint }    /* 31d8 */
+    { 0x03e8, 0x02, 0x00, &craft_task11_flag_arg, menu_recs_grp1000, 5, (menu_fn)menu_cb_ret_true, (menu_fn)menu_group_done_hook, (menu_fn)menu_cb_ret_true },   /* 2e61 */
+    { 0x03e9, 0x02, 0x01, &menu_tmo_default, menu_recs_grp1001, 11, (menu_fn)menu_gate_install, (menu_fn)menu_group_done_hook, (menu_fn)menu_leave_hook_install_maint },   /* 2e70 */
+    { 0x03ea, 0x02, 0x01, &menu_tmo_short, menu_recs_grp1002, 1, (menu_fn)menu_cb_ret_true, (menu_fn)menu_group_done_hook, (menu_fn)menu_cb_ret_true },   /* 2e7f */
+    { 0x03ec, 0x02, 0x01, &menu_tmo_default, menu_recs_grp1004, 1, (menu_fn)menu_cb_ret_true, (menu_fn)menu_group_done_hook, (menu_fn)menu_cb_ret_true },   /* 2e8e */
+    { 0x03eb, 0x01, 0x01, &menu_tmo_default, menu_recs_grp1003, 24, (menu_fn)menu_gate_maint_list, (menu_fn)menu_group_done_hook, (menu_fn)menu_leave_hook_install_maint }    /* 2e9d */
 };
 
-/* 31e7-31e7 (1 B) number of menu groups (0c config_table_find_by_id loop bound); 2.12 2eac */
+/* 2eac-2eac (1 B) number of menu groups (09 config_table_find_by_id loop bound); 2.11 31e7 */
 const uint8_t menu_group_count = 5;
 

@@ -1,6 +1,13 @@
 /* HKSTATE.C -- Hook-state (807c) dispatch and hook count/compare handlers, startup state handler.
- * 6 C function(s).
+ * 10 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_dl_settings_commit
+	.public	_dl_settings_load_defaults
+	.public	_startup_state_handler
+#endasm
+
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
@@ -10,31 +17,32 @@ extern void config_blk_b2dc_init_cksum();
 extern void config_blk_b340_init_cksum();
 extern uint8_t periph_phase_request_push();
 extern uint8_t periph_cmd_start_by_bits();
-extern uint8_t periph_txq_put_char();
+extern uint8_t periph_txq_put_char(uint8_t ch);
 extern void cdr_summary_tmr_select();
-extern uint8_t config_block_rw(void *a, uint8_t b, uint16_t c);
+uint8_t config_block_rw(void *src, uint8_t off, uint16_t len);
 extern int16_t config_load();
 extern void stats_block_flush_if_dirty();
 extern uint16_t crc16_calc_buf_bank51();
 extern void dl_timer_cancel_reset(void);
-extern void dl_schedule_timer_arm(void);
+extern int dl_schedule_timer_arm();
 extern void config_sel_init_b();
 extern void config_sel_init_default();
 extern void config_apply_default_sel();
+extern void ncc_table5e_code_download(void);
 
 #include "TIMERREQ.H"
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
-#include "RAMVIEWS.H"
+#include "DT6.H"
 #include "CFGTYPE.H"
 #include "CDRRECT.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CDRSUM.H"
@@ -42,17 +50,18 @@ extern void config_apply_default_sel();
 #include "CFGPOLL.H"
 #include "CFGSEL.H"
 #include "DIASTR.H"
+#include "EEPCFGRW.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
+#include "HKSTATE.H"
 #include "KIPC.H"
 #include "KSCHED.H"
 #include "KUTIL.H"
 #include "PERLINK.H"
-#include "PERTXQ.H"
 #include "RNGREC.H"
 #include "STABLOCK.H"
-#include "TMRSLOT.H"
 #include "VFDDRV.H"
-/* prototypes from CFGEEP.H, HWBOOT.H, NCCSESS.H, which this module does not include (it declares one of
+/* prototypes from HWBOOT.H, NCCSESS.H, PERTXQ.H, SIONCC1.H, TMRSLOT.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void boot_nvram_restore_q_init(uint8_t warm);
 extern void stat_flags_update_by_op(uint8_t op, uint16_t val);
@@ -63,8 +72,12 @@ struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
 /* ---- functions this module calls ---- */
 
+extern uint8_t crc16_table_calc(uint16_t len, uint8_t *data, uint16_t *crc);
 extern uint8_t get_install_mode(void);
 extern uint8_t  ncc_queue_pending();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  periph_rx_frame_handle();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint8_t  rtc_epoch_to_datetime();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern uint8_t timer_slot_start(uint8_t task, uint16_t evbits, const uint16_t arg3, uint16_t ticks_or_ptr, uint16_t a5, uint32_t *a6);
 
 /* ---- functions defined in this module ---- */
 uint16_t startup_state_handler(void);
@@ -73,6 +86,10 @@ void hook_boot_stage_clr_check(void);
 void hook_count_match_event_flag(void);
 void hook_count_compare(void);
 void hook_count_done_reset_cfg(void);
+struct dt6 rtc_datetime_after(int16_t secs);
+void dl_settings_seal(void);
+void dl_settings_commit(void);
+void dl_settings_load_defaults(void);
 
 uint16_t startup_state_handler(void)
 {
@@ -114,7 +131,7 @@ uint16_t startup_state_handler(void)
             if (event_grp23.b.queue_events & 2) {
                 /* events&2: hard-restart cause */
                 task_clear_flags(TASK_STARTUP, 1);
-                periph_txq_put_char(0x3d);                  /* post event/error 0x3d (= periph_txq_put_char) */
+                periph_txq_put_char(0x3d);           /* post event/error 0x3d */
                 ring_flags.b.craft_error_flags |= 8;
                 ncc_dla_state_flags.b.lo |= 1;
                 boot_stage_flags |= BSF_RESET_HANDLED;
@@ -122,7 +139,7 @@ uint16_t startup_state_handler(void)
                 /* warm-start bookkeeping */
                 ui_cardslot_flags.b.lo &= 0xfe;
                 startup_state_flags = 1;
-                timer_now_adjust.l = 0;
+                *(unsigned long *)RA_timer_now_adjust = 0;
                 pm_902f.w = 0;
                 boot_stage_flags |= BSF_RESET_HANDLED;
             }
@@ -144,7 +161,7 @@ uint16_t startup_state_handler(void)
 
                 ring_header_init(1);                      /* opaque */
 
-                /* b2d4 invalid and flag 2 set -> call config_blk_b340_init_cksum (opaque, likely re-init) */
+                /* b2d4 invalid and flag 2 set -> re-initialise the b340 config block checksum */
                 if (call_stats_record_ptr.p == 0 && (ui_cardslot_flags.b.lo & 2))
                     config_blk_b340_init_cksum();                  /* no arg; A=2 from the &2 test */
                 ui_cardslot_flags.b.lo &= 0xfd;
@@ -167,7 +184,7 @@ uint16_t startup_state_handler(void)
                     boot_stage_flags |= 0x10;       /* ROM 6d93: 970a |= 0x10 (byte) */
                     ring_flags.b.craft_error_flags |= 0x40;
                 } else {
-                    nvram_time_window_ref.l = *(unsigned long *)0x0024;   /* R-U32 4-byte copy from the ROM long at 0024 */
+                    *(unsigned long *)RA_nvram_time_window_ref = *(unsigned long *)0x0024;   /* R-U32 4-byte copy 0024->c047 */
                 }
 
                 /* report the two stored records */
@@ -238,9 +255,9 @@ uint16_t startup_state_handler(void)
                 }
                 if (ui_cardslot_flags.b.ncc_call_req_flags & 4)
                     status = 0x1000;
-                if (ncc_queue_pending(0x9ae8, 0))
+                if (ncc_queue_pending(RA_ncc_alarm_queue, 0))
                     status |= 0x2800;
-                if (ncc_queue_pending(0x9b00, 0))
+                if (ncc_queue_pending(RA_ncc_maint_queue, 0))
                     status |= 0x40;
                 stat_flags_update_by_op(0x3f, 0);
                 hook_boot_stage_dispatch();
@@ -286,7 +303,7 @@ void hook_boot_stage_dispatch(void)
     case 5:
         if (config_hook_count != 0xff) {
             (config_hook_count)++;
-            dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
+            dl_block_check = crc16_calc_buf_bank51(dl_status_block, 0x7f);
         }
         hook_count_match_event_flag();
         hook_boot_stage_clr_check();
@@ -303,7 +320,7 @@ void hook_boot_stage_dispatch(void)
 void hook_boot_stage_clr_check(void)
 {
     boot_stage = 0;
-    dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
+    dl_block_check = crc16_calc_buf_bank51(dl_status_block, 0x7f);
 }
 
 void hook_count_match_event_flag(void)
@@ -333,5 +350,47 @@ void hook_count_done_reset_cfg(void)
     config_hook_count = 0;
     hook_count_nv_image = 0;
     config_block_rw(&hook_count_nv_image, 0x23, 1);
-    dl_block_check = crc16_calc_buf_bank51(dl_status_block.raw, 0x7f);
+    dl_block_check = crc16_calc_buf_bank51(dl_status_block, 0x7f);
+}
+
+/* dl_settings_defaults @ 06:6652-66b6: typed data at its ROM position (bank CODE) */
+#pragma SEG(DATA,CODE)
+#pragma SEG(CONST,CODE)
+const uint8_t dl_settings_defaults[100] = {
+    0x5e, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x26, 0x1a, 0x98, 0x20, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x02, 'N',  'L',  'A',  '1',  'X',  '0',  '5',  'V',  '1',  '.',  '3',  0x00, 0x03,
+    0xc8, 0x00, 0x0a, 0xc8, 0x02, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00,
+    0x04, 0x00, 0x00, 0x00, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00,
+};
+#pragma SEG(DATA,DATA)
+#pragma SEG(CONST,CONST)
+
+struct dt6 rtc_datetime_after(int16_t secs)
+{
+    struct dt6 dt;
+    uint32_t t;
+    t = dl_schedule_timer_arg.l + secs;
+    rtc_epoch_to_datetime(&t, &dt);
+    return dt;
+}
+
+void dl_settings_seal(void)
+{
+    *(struct dt6 *)dl_settings_block.sched_base_time = rtc_datetime_after(2);
+    crc16_table_calc(0x64, (uint8_t *)&dl_settings_block, &dl_settings_crc);
+}
+
+void dl_settings_commit(void)
+{
+    dl_settings_seal();
+    ncc_table5e_code_download();
+}
+
+void dl_settings_load_defaults(void)
+{
+    dl_settings_block = *(const struct dl_settings_blk *)dl_settings_defaults;
+    dl_settings_commit();
 }

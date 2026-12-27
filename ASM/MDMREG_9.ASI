@@ -1,4 +1,4 @@
-; MDMREG_9.ASI: modem_set_tx_var_c @ 03:63c6 (22 B) -- hand-written routine
+; MDMREG_9.ASI: modem_set_tx_var_c @ 03:58e6 (22 B) -- hand-written routine
 _MODEM_SET_TX_VAR_C::
 	ld	e,1bh
 	ld	l,0h

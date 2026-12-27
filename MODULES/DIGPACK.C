@@ -1,25 +1,32 @@
 /* DIGPACK.C -- Packed-digit and nibble helpers: unpack/append/copy/count/convert.
  * 10 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_packed_digit_code_convert
-	.public	_nibbles_unpack_count
-	.public	_nibble_insert_bounded
-#endasm
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+
+struct sm_rec {                     /* *sm_cba5 */
+    uint8_t  reply_task;    /* +0 */
+    uint16_t reply_mask;    /* +1 */
+    uint8_t  unk_03[3];
+    uint8_t  mode;          /* +6 */
+    uint8_t  unk_07;
+    uint8_t  asci_cfg;      /* +8 */
+    struct sm_cfg *prof;    /* +9 */
+    uint16_t pause_ticks;   /* +0xb */
+    uint8_t  seq_0d[3];     /* +0d  [1],[2] -> 926a/926b */
+    uint8_t  tx_10[3];      /* +10  [1],[2] -> 9262/9263 */
+};
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "DIGPACK.H"
 
 /* ---- functions this module calls ---- */
-extern uint8_t timer_slot_start(uint8_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e, uint32_t *f);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern uint8_t timer_slot_start(uint8_t, uint16_t, uint16_t, uint16_t, uint16_t, uint32_t *);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint8_t nibble_unpack(const uint8_t *src, uint8_t *dst, uint8_t n);
@@ -126,7 +133,7 @@ uint8_t packed_digits_append_bcd(uint8_t *d, uint8_t *s, uint8_t n)
             }
             d++;
         } else {
-            if ((uint16_t)(*d & 0xf0) == 0xe0) {
+            if ((*d & 0xf0) == 0xe0) {   /* 2.12: byte compare (2.11 widened to 16 bits) */
                 *d = *d & 0xf;
                 if (*s != 10)
                     *d = (*s << 4) | *d;
@@ -192,10 +199,10 @@ uint8_t nibble_append_bounded(uint8_t *dst, uint8_t dmax, uint8_t *src, uint8_t 
     uint8_t dn;
     uint8_t sn;
 
-    dn = nibble_count_to_terminator(dst, dmax, term);   /* nibble_count_to_terminator = nibble_count_to_terminator@0x55cd; in-window literal = portable across 52/53/54 overlap */
+    dn = nibble_count_to_terminator(dst, dmax, term);   /* 0x55cd; in-window literal = portable across the 52/53/54 overlap */
     sn = nibble_count_to_terminator(src, smax, term);
     if (dn + sn <= dmax) {
-        nibble_copy_range(dst, dn, src, 0, sn);   /* nibble_copy_range = nibble_copy_range@0x53cc */
+        nibble_copy_range(dst, dn, src, 0, sn);   /* 0x53cc */
         return 1;
     }
     return 0;

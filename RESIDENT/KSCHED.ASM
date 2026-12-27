@@ -1,6 +1,6 @@
 ; KSCHED.ASM -- kernel scheduler (resident, hand assembly)
 ;==============================================================================================
-; kern_sched.asm -- MTR2 (Nortel Millennium, Z180) NKA1X02 2.11 resident region
+; kern_sched.asm -- MTR2 (Nortel Millennium, Z180) NLA1X05 2.12 resident region
 ; cooperative scheduler, context stack, deadline checks, task-order sort, task-id / TCB address helpers
 ; Placement: CODE linked at 01c9h (ROM 0x01c9-0x04be, 758 B), logical == physical.
 ; Resident routine(s) at 01c9; the source of record, byte-exact against the ROM.
@@ -32,21 +32,25 @@
 	.extern	_sched_flags_c043
 	.extern	_sram_magic_cc86
 	.extern	_sram_magic_marker_d
+	.extern	_task_desc_table
+	.extern	_evt_bcast_pending
+	.extern	_sys_event_word
+	.extern	_sys_stack_top
 
 ;----------------------------------------------------------------------------------------------
-; scheduler_loop  (01c9h, 271 B)  non-preemptive scheduler: scan 54 TCBs, compute ready bits, dispatch first ready task (state bit 0x40); fragments continue at 02bf/039e
+; scheduler_loop  (01c9h, 271 B)  non-preemptive scheduler: scan 46 (0x2e) TCBs, compute ready bits, dispatch first ready task (state bit 0x40); fragments continue at 02bf/039e
 ;----------------------------------------------------------------------------------------------
 _scheduler_loop::
 	di
-	ld	sp,0d0d8h
-	ld	hl,0ba01h
+	ld	sp,_sys_stack_top
+	ld	hl,_ctx_stack_ptr+2		; context stack storage starts right after its pointer cell
 	ld	(_ctx_stack_ptr),hl
 	ei
 	ld	a,(_sched_flags_c043)
 	and	a
 	call	nz,_sched_rebuild_task_order
 L01db:
-	ld	a,(0c035h)
+	ld	a,(_evt_bcast_pending)
 	and	a
 	call	nz,_sysflag_c035_fanout_to_tasks
 	ld	hl,_task_table+23
@@ -205,7 +209,7 @@ _scheduler_loop_dispatch_return::
 	jp	z,_scheduler_loop
 
 ;----------------------------------------------------------------------------------------------
-; panic_dispatch  (0314h, 8 B)  fatal-panic entry: latch panic_code (b9f9), stop PRT, spin ~0xB00, then panic_fatal(10)
+; panic_dispatch  (0314h, 8 B)  fatal-panic entry: latch panic_code (b969), stop PRT, spin ~0xB00, then panic_fatal(10)
 ;----------------------------------------------------------------------------------------------
 _panic_dispatch::
 	ld	(_terminal_cond_msg_id),hl
@@ -213,21 +217,21 @@ _panic_dispatch::
 	jp	_rst_trap_common
 
 ;----------------------------------------------------------------------------------------------
-; sys_event_word_or_hl  (031ch, 14 B)  sys_event_word (c036/c037) |= HL (system event-flag word; context_push also borrows it as SP scratch)
+; sys_event_word_or_hl  (031ch, 14 B)  sys_event_word (bf38/bf39) |= HL (system event-flag word; context_push also borrows it as SP scratch)
 ;----------------------------------------------------------------------------------------------
-; c036/c037 = system event-flag word: this ORs HL in; the scheduler moves it to the event bytes c00b/c00c; context_push borrows the cell as SP scratch and zeroes it after
+; bf38/bf39 = system event-flag word: this ORs HL in; the scheduler moves it to the event bytes bebb/bebc; context_push borrows the cell as SP scratch and zeroes it after
 _sys_event_word_or_hl::
-	ld	a,(0c036h)
+	ld	a,(_sys_event_word)
 	or	l
 	ld	l,a
-	ld	a,(0c037h)
+	ld	a,(_sys_event_word+1)
 	or	h
 	ld	h,a
-	ld	(0c036h),hl
+	ld	(_sys_event_word),hl
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; context_push  (032ah, 116 B)  save cur ctx (c00b/c00d/b9fd/c00f) on ctx stack (b9ff), switch task id, nesting limit 4 else panic 0x182c
+; context_push  (032ah, 116 B)  save cur ctx (bebb/bebd/b96d/bebf) on ctx stack (b96f), switch task id, nesting limit 4 else panic 0x182c
 ;----------------------------------------------------------------------------------------------
 _context_push::
 	push	ix
@@ -252,7 +256,7 @@ _context_push::
 	ld	(_cur_task_id),a
 	ld	(_cur_tcb),ix
 	ld	(_event_grp23),de
-	ld	de,(0c036h)
+	ld	de,(_sys_event_word)
 	ld	(_event_grp0),de
 	ld	a,(_ctx_nest_level)
 	sub	4h
@@ -260,22 +264,22 @@ _context_push::
 	jp	nc,_panic_dispatch
 	di
 	ld	hl,(_ctx_stack_ptr)
-	ld	(0c036h),sp
-	ld	de,(0c036h)
+	ld	(_sys_event_word),sp
+	ld	de,(_sys_event_word)
 	ld	(hl),e
 	inc	hl
 	ld	(hl),d
 	inc	hl
 	ld	(_ctx_stack_ptr),hl
 	ld	de,0h
-	ld	(0c036h),de
+	ld	(_sys_event_word),de
 	push	bc
 	pop	de
 	ld	a,(_ctx_nest_level)
 	jp	_scheduler_loop_dispatch_return
 
 ;----------------------------------------------------------------------------------------------
-; ctx_restore_pop  (039eh, 36 B)  context pop: unwind ctx stack (b9ff) restoring c00b/c00d/b9fd/c00f (scheduler nested-return path)
+; ctx_restore_pop  (039eh, 36 B)  context pop: unwind ctx stack (b96f) restoring bebb/bebd/b96d/bebf (scheduler nested-return path)
 ;----------------------------------------------------------------------------------------------
 _ctx_restore_pop::
 	ld	hl,(_ctx_stack_ptr)
@@ -352,7 +356,7 @@ L0402:
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; sched_rebuild_task_order  (0409h, 55 B)  init 0x36-entry order table @bb01, then sort
+; sched_rebuild_task_order  (0409h, 55 B)  init 0x2e-entry order table @ba71, then sort
 ;----------------------------------------------------------------------------------------------
 _sched_rebuild_task_order::
 	push	ix
@@ -419,7 +423,7 @@ L0443:
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; task_swap_byte1  (0465h, 36 B)  validate id, swap TCB byte+1 with arg, return old; sets c043
+; task_swap_byte1  (0465h, 36 B)  validate id, swap TCB byte+1 with arg, return old; sets sched_flags_c043 (bf45)
 ;----------------------------------------------------------------------------------------------
 _task_swap_byte1::
 	push	ix
@@ -439,7 +443,7 @@ _task_swap_byte1::
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; task_id_valid  (0489h, 8 B)  A = (id < 0x36) predicate (L=id): LD A,L; CP 0x36; LD A,1; RET C ...
+; task_id_valid  (0489h, 8 B)  A = (id < 0x2e) predicate (L=id): LD A,L; CP 0x2e; LD A,1; RET C ...
 ;----------------------------------------------------------------------------------------------
 _task_id_valid::
 	ld	a,l
@@ -467,7 +471,7 @@ _task_check_id::
 	ld	a,l
 
 ;----------------------------------------------------------------------------------------------
-; tcb_addr_from_id  (049dh, 25 B)  IX = 0xBAEA + id*0x18 (MLT); panic 0x182d if id >= 0x36
+; tcb_addr_from_id  (049dh, 25 B)  IX = task_table (0xBA5A) + id*0x18 (MLT); panic 0x182d if id >= 0x2e
 ;----------------------------------------------------------------------------------------------
 _tcb_addr_from_id::
 	ld	ix,_task_table
@@ -487,10 +491,10 @@ L04a4:
 	jp	_panic_dispatch
 
 ;----------------------------------------------------------------------------------------------
-; task_check_ctx  (04b6h, 9 B)  validate id vs 8-byte ROM descriptor table @29ac (IX=29ac+id*8); panic if bad
+; task_check_ctx  (04b6h, 9 B)  validate id vs 8-byte ROM descriptor table @2a56 (IX=2a56+id*8); panic if bad
 ;----------------------------------------------------------------------------------------------
 _task_check_ctx::
-	ld	ix,29ach
+	ld	ix,_task_desc_table
 	push	hl
 	ld	h,8h
 	jr	L04a4

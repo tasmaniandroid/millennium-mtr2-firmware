@@ -1,4 +1,7 @@
-; SIOISR_4.ASI: asci_rx_hook_call @ 00:6ebc (4 B) -- hand-written routine
-_ASCI_RX_HOOK_CALL::
-	ld	hl,(_asci1_tx_vec_c054)
-	jp	(hl)
+; SIOISR_4.ASI: asci1_rx_active_handler @ 00:6f3c (8 B) -- hand-written routine: ROM: 00:6f3c -- rx vector body while uart1 is open: the RDR1 byte goes to the uart1 receive path
+; ROM: 00:6f3c -- rx vector body while uart1 is open: the RDR1 byte goes to the uart1 receive path
+_ASCI1_RX_ACTIVE_HANDLER::
+	in0	a,(9h)
+	ld	l,a
+	call	_asci1_rx_isr_byte
+	ret

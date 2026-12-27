@@ -8,22 +8,21 @@
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void card_t0_ctx_set_send_header();
-extern void card_t0_rx_byte_dispatch(struct card_ctx *c, uint8_t raw);
-extern uint16_t card_t0_tx_next_byte(struct card_ctx *c);
-extern void card_t1_start_exchange(struct card_ctx *c);
-extern void card_t1_rx_byte_dispatch_direct(struct card_ctx *c, uint8_t b);
-extern void card_t1_rx_byte_dispatch_inv(struct card_ctx *c, uint8_t b);
-extern void card_t1_tx_state_call(struct card_ctx *c);
-extern uint16_t card_t1_tx_state_call_inverse(struct card_ctx *c);
-extern void b5d_t0_tx_done_cb_5c76();
-extern uint16_t card_t1_tx_done(struct card_ctx *c);
+extern void card_t0_ctx_set_send_header(void);
+extern void  card_t0_rx_byte_dispatch();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t0_tx_next_byte();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t1_start_exchange();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t1_rx_byte_dispatch_direct();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t1_rx_byte_dispatch_inv();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t1_tx_state_call();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t1_tx_state_call_inverse();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t0_tx_done();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t1_tx_done();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void card_set_handler_table(struct card_slot *s, card_handler_fn h0, card_handler_fn h1, card_handler_fn h2, card_handler_fn h3, card_handler_fn h4);
 extern void card_asci0_disable(void);
 extern void card_asci0_rx_start(void);
@@ -32,15 +31,14 @@ uint8_t ret_1_if_ff_else_2(uint8_t a);
 extern void card_slot_init_dir_ts(struct card_slot *slot);
 extern void card_asci0_isr_dispatch(void);
 extern uint8_t card_event_post(struct card_slot *s, uint16_t ev);
-extern void card_t0_clear_rxlen_variant(struct card_ctx *c);
-extern void card_t1_timer_expiry_by_mode(struct card_ctx *p);
+extern void  card_t0_clear_rxlen_variant();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void  card_t1_timer_expiry_by_mode();   /* K&R: this module's ROM code passes default-promoted arguments */
 
 #include "GLOBALS.H"
 
 #include "CPUZ180.H"
 #include "CRDCALL.H"
 #include "CRDSLOT.H"
-#include "CRDT1.H"
 #include "KUTIL.H"
 #include "SLE4406.H"
 /* prototypes from KIPC.H, which this module does not include (it declares one of
@@ -54,7 +52,7 @@ extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KI
 
 struct card_htab { card_handler_fn rx, err, tx, done, abort; };  /* the slot+0x12 engine table */
 
-#define SLOT_HANDLER_58D6 0x58d6
+#define SLOT_HANDLER_PARKED ((uint16_t)(uintptr_t)card_slot_state_parked)
 
 struct q5a_cs {
     uint8_t id; uint8_t b1; uint8_t pad2[0x10]; uint16_t eng;    /* +0x12 engine table ptr */
@@ -72,8 +70,8 @@ void card_power_set(uint8_t idx);
 void card_slot_ctl_bit_set(uint8_t idx);
 void p43_clear_bit_by_index(uint8_t idx);
 void card_call_slot_cb_274(struct card_slot *s);
-void card_task_signal_23_evt4(void);
-void card_task_signal_25_evt4(void);
+void card_slot1_signal_evt4(void);
+void card_slot2_signal_evt4(void);
 void card_task_event_dispatch(struct card_ctx *c, uint8_t ev);
 void card_sel_proto_hdlr_dispatch(struct card_slot *s);
 void card_proto_h1(void);
@@ -148,9 +146,9 @@ void card_call_slot_cb_274(struct card_slot *s)
     (*(void (**)(void))((uint8_t *)s + 0x274))();
 }
 
-void card_task_signal_23_evt4(void) { task_signal(TASK_CARD_SLOT1, 4); }
+void card_slot1_signal_evt4(void) { task_signal(TASK_CARD_SLOT1, 4); }
 
-void card_task_signal_25_evt4(void) { task_signal(TASK_CARD_SLOT2, 4); }
+void card_slot2_signal_evt4(void) { task_signal(TASK_CARD_SLOT2, 4); }
 
 void card_task_event_dispatch(struct card_ctx *c, uint8_t ev)
 {
@@ -193,13 +191,16 @@ void card_sel_proto_hdlr_dispatch(struct card_slot *s)
 {
     switch (*((uint8_t *)s + 1 + 1)) {
     case 0:
-        card_set_handler_table(s, (card_handler_fn)card_t0_ctx_set_send_header, (card_handler_fn)card_t0_rx_byte_dispatch, (card_handler_fn)card_t0_tx_next_byte, (card_handler_fn)b5d_t0_tx_done_cb_5c76, (card_handler_fn)card_t0_clear_rxlen_variant);
+        card_set_handler_table(s, card_t0_ctx_set_send_header, card_t0_rx_byte_dispatch, card_t0_tx_next_byte,
+                               card_t0_tx_done, card_t0_clear_rxlen_variant);
         break;
     case 1:
         if (*((uint8_t *)s + 1 + 1 + 1) == 0x3b)
-            card_set_handler_table(s, (card_handler_fn)card_t1_start_exchange, (card_handler_fn)card_t1_rx_byte_dispatch_direct, (card_handler_fn)card_t1_tx_state_call, (card_handler_fn)card_t1_tx_done, (card_handler_fn)card_t1_timer_expiry_by_mode);
+            card_set_handler_table(s, card_t1_start_exchange, card_t1_rx_byte_dispatch_direct, card_t1_tx_state_call,
+                                   card_t1_tx_done, card_t1_timer_expiry_by_mode);
         else
-            card_set_handler_table(s, (card_handler_fn)card_t1_start_exchange, (card_handler_fn)card_t1_rx_byte_dispatch_inv, (card_handler_fn)card_t1_tx_state_call_inverse, (card_handler_fn)card_t1_tx_done, (card_handler_fn)card_t1_timer_expiry_by_mode);
+            card_set_handler_table(s, card_t1_start_exchange, card_t1_rx_byte_dispatch_inv, card_t1_tx_state_call_inverse,
+                                   card_t1_tx_done, card_t1_timer_expiry_by_mode);
         break;
     }
 }
@@ -208,7 +209,7 @@ void card_proto_h1(void)
 {
     card_asci0_disable();
     card_bus_set(3);
-    card_proto_handler_vector = (uint16_t)card_asci0_isr_dispatch;
+    card_proto_handler_vector = (uint16_t)(uintptr_t)card_asci0_isr_dispatch;
     task_signal(TASK_CARD_SLOT1, 2);
 }
 
@@ -253,7 +254,7 @@ void card_reset_seq_h1(void)
 {
     card_asci0_disable();
     card_bus_set(card_slot_select_index);
-    card_proto_handler_vector = (uint16_t)card_asci0_isr_dispatch;
+    card_proto_handler_vector = (uint16_t)(uintptr_t)card_asci0_isr_dispatch;
     task_signal(TASK_CARD_SLOT2, 2);
 }
 
@@ -418,7 +419,7 @@ uint8_t card_slot_set_idle_handler(void)
 void card_slot_finish_clear_busy(uint8_t *c)
 {
     card_slot_release(*c);
-    *(uint16_t *)(c + 0x276) = SLOT_HANDLER_58D6;
+    *(uint16_t *)(c + 0x276) = SLOT_HANDLER_PARKED;
     c[1] &= 0xfe;
     task_clear_flags(cur_task_id, 1);
     task_clear_flags(cur_task_id, 2);
@@ -427,7 +428,7 @@ void card_slot_finish_clear_busy(uint8_t *c)
 void card_slot_fin_reset_state(uint8_t *c)
 {
     card_slot_release(*c);
-    *(uint16_t *)(c + 0x276) = SLOT_HANDLER_58D6;
+    *(uint16_t *)(c + 0x276) = SLOT_HANDLER_PARKED;
     c[1] = 0;
     c[0x281] = 0;
     task_clear_flags(cur_task_id, 1);
@@ -503,23 +504,23 @@ uint16_t card_slot2_event_handler(uint16_t unused)
 void card_slot2_init(void)
 {
     card_cb_ctx.raw = 0;
-    card_op_status_slot.f.card_slot2_vec_b = SLOT_HANDLER_58D6;
+    card_op_status_slot.f.card_slot2_vec_b = SLOT_HANDLER_PARKED;
     card_op_status_slot.f.res0 = 1;
     card_slot2_init_byte_23 = TASK_CARD_SLOT1;
     card_op_status_slot.f.state = 0;
     card_slot2_init_flag = 0;
-    card_op_status_slot.f.card_slot2_buf_ptr = 0x8a09;
-    card_op_status_slot.f.card_slot2_vec_c = 0x5720;
-    card_op_status_slot.f.card_slot2_vec_a = 0x54a4;
-    card_slot_register(1, 0x56c5, 0x56e4, 4);
-    card_slot_a.card_slot2_vec_b = SLOT_HANDLER_58D6;
+    card_op_status_slot.f.card_slot2_buf_ptr = RA_ram_u8_8939;
+    card_op_status_slot.f.card_slot2_vec_c = (uint16_t)(uintptr_t)card_reset_seq_dispatch;
+    card_op_status_slot.f.card_slot2_vec_a = (uint16_t)(uintptr_t)card_slot1_signal_evt4;
+    card_slot_register(1, (uint16_t)(uintptr_t)card_proto_h1, (uint16_t)(uintptr_t)card_proto_h2, 4);
+    card_slot_a.card_slot2_vec_b = SLOT_HANDLER_PARKED;
     card_slot_a.res0 = 2;
     card_slot2_init_byte_b = TASK_CARD_SLOT2;
     card_slot_a.state = 0;
     card_slot2_init_byte_c = 0;
-    card_slot_a.card_slot2_buf_ptr = 0x8a09;
-    card_slot_a.card_slot2_vec_c = 0x57f0;
-    card_slot_a.card_slot2_vec_a = 0x54b2;
-    card_slot_register(2, 0x578b, 0x57ad, 4);
-    card_slot_register(3, 0x578b, 0x57ad, 4);
+    card_slot_a.card_slot2_buf_ptr = RA_ram_u8_8939;
+    card_slot_a.card_slot2_vec_c = (uint16_t)(uintptr_t)card_slot_hw_sequence;
+    card_slot_a.card_slot2_vec_a = (uint16_t)(uintptr_t)card_slot2_signal_evt4;
+    card_slot_register(2, (uint16_t)(uintptr_t)card_reset_seq_h1, (uint16_t)(uintptr_t)card_reset_seq_h2, 4);
+    card_slot_register(3, (uint16_t)(uintptr_t)card_reset_seq_h1, (uint16_t)(uintptr_t)card_reset_seq_h2, 4);
 }

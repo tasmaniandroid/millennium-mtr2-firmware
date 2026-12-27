@@ -8,5 +8,6 @@
 #include "CALL.H"
 
 void call_end_periph_ph_teardown(uint8_t unused);
+void ui_msg_request_4_a0_wrapper(void);
 
 #endif

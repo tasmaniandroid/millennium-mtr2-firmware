@@ -3,7 +3,6 @@
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
-#include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "DIALTYPE.H"
@@ -15,10 +14,11 @@
 #include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "CALFRIDL.H"
-#include "UISTATE.H"
 
 struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
+
+#include "CALFRIDL.H"
+#include "UISTATE.H"
 
 /* ---- functions this module calls ---- */
 extern void task_signal(uint16_t a, uint16_t b);
@@ -32,7 +32,7 @@ uint8_t call_forced_idle_signal(void)
 
     r = 1;
     if (!((call_class_a.w4 & 4) && call_class_a.status == 1)) {
-        if ((call_flags_9466 & 4) && (line_records.rec39[ui_call_screen_tab_index].sub.f & 1)) {
+        if ((call_flags_9466 & 4) && (line_records.rows[ui_call_screen_tab_index][0x37] & 1)) {
             r = 1;
         } else {
             call_route_hdr.call_state_9445 = 0x0b;

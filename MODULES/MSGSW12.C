@@ -5,15 +5,13 @@
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "KERNEL.H"
 #include "CARD.H"
+#include "APDU.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "LRCSTATE.H"
 
 /* ---- functions this module calls ---- */
-extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint8_t msg_reply_sw1_get(struct msg_reply_c72 *m);

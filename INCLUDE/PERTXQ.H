@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "PERIPH.H"
 
-void error_report(uint16_t err);   /* hand asm, ASM/PERTXQ.ASI */
 void periph_cmd_disp_large(uint8_t cmd);
 void periph_rx_frame_handle(uint8_t flags);
 void periph_rxq_drain(void);

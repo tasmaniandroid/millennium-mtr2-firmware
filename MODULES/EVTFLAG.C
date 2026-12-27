@@ -1,5 +1,5 @@
 /* EVTFLAG.C -- Event flags: set/clear/counted update, startup counters, RTC time sync apply.
- * 8 C function(s).
+ * 9 C function(s).
  */
 #include "TYPES.H"
 
@@ -17,8 +17,10 @@ extern uint8_t ui_dial_flag012_test();
 extern uint8_t ctl_table_scan_hij_flags();
 extern void ring_entry_rec_tail_write();
 extern void ring_entry_guard_write();
+extern void alarm_log_add(uint8_t idx);
 
 #include "BUFPOOL.H"
+#include "NCCRING.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "NCCRECS.H"
@@ -26,29 +28,30 @@ extern void ring_entry_guard_write();
 #include "CDRRECT.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "AUXDEV.H"
+#include "AUXSTAGE.H"
 #include "CALACCT.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
 #include "HWBOOT.H"
 #include "KUTIL.H"
 #include "OPCBUF.H"
-#include "PERTXQ.H"
 #include "RNGREC.H"
+#include "RTCCAL.H"
 #include "STABLOCK.H"
-/* prototypes from CALCLIDX.H, CRFMENU.H, KIPC.H, RTCCAL.H, TMRSLOT.H, which this module does not include (it declares one of
+
+#include <STRING.H>
+
+/* prototypes from ALMLOG.H, CALCLIDX.H, CRFMENU.H, KIPC.H, TMRSLOT.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void clock_adjust_and_reschedule(uint32_t *delta, uint8_t flag);
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern uint16_t timer_cancel(uint16_t id_sel, uint16_t key, uint16_t cls);
-
-#include <STRING.H>
 
 struct ptab;
 
@@ -56,8 +59,6 @@ struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
 /* ---- functions this module calls ---- */
 
-extern uint8_t rtc_datetime_to_epoch_alt2(uint8_t *key, uint32_t *out);
-extern uint8_t rtc_datetime_to_epoch(const uint8_t *src, uint32_t *dst);
 extern uint8_t timer_slot_start(uint8_t task, uint16_t evbits, const uint16_t arg3, uint16_t ticks_or_ptr, uint16_t a5, uint32_t *a6);
 
 /* ---- functions defined in this module ---- */
@@ -65,6 +66,7 @@ void rtc_time_sync_apply(uint16_t key, uint32_t *base);
 void startup_alarm_tmr_rearm(void);
 void startup_event_cnt_update(void);
 void event_flag_update(uint16_t code, uint8_t set, uint8_t extra);
+uint8_t event_code_in_clear_map(uint16_t code);
 uint8_t event_flag_set_counted(uint16_t code, uint8_t flag);
 void event_flag_clear(uint16_t code, uint8_t flag);
 void ncc_status_flags_merge(const uint8_t *rec);
@@ -75,7 +77,7 @@ void rtc_time_sync_apply(uint16_t key, uint32_t *base)
     uint32_t t;
     uint16_t f;
 
-    rtc_datetime_to_epoch_alt2(key, &t);
+    rtc_datetime_to_epoch(key, &t);
     if ((int32_t)t >= 0x259e9d80L) {
         t -= *base;
         f = ui_cardslot_flags.w;
@@ -105,7 +107,8 @@ void startup_event_cnt_update(void)
 {
     uint8_t b;
     uint8_t t[5];
-    if ((craft_session_active == 1 && (ring_flags.b.lo & 0x10)) || ui_dial_flag012_test()) {
+    uint8_t s;
+    if ((ring_flags.b.lo & 0x10) && (craft_session_active == 1 || ui_dial_flag012_test())) {
         if (ncc_dla_state_flags.b.lo & 8) {
             if (rec_b2d8_hdr.p)
                 sched_locked_copy4_inc_u32(rec_b2d8_hdr.p + 0x37, rec_b2d8_hdr.p);
@@ -116,10 +119,10 @@ void startup_event_cnt_update(void)
             call_tick_1s_countdown();
             if (call_stats_record_ptr.p) {
                 sched_locked_copy4_inc_u32(call_stats_record_ptr.p + 1 + 0x45, call_stats_record_ptr.p);
-                if (call_state == 0x0d)
+                if (call_state == 0x64)
                     sched_locked_copy4_inc_u32(call_stats_record_ptr.p + 1 + 0x41, call_stats_record_ptr.p);
             }
-            if (index_image_valid && call_state == 0x0d) {
+            if (index_image_valid && call_state == 0x64) {
                 call_class_idx_get(&b);
                 ring_entry_rec_tail_write(&t[1], b, 0);
                 ring_entry_guard_write(t, 0);
@@ -146,11 +149,16 @@ void startup_event_cnt_update(void)
             }
             event_flag_update(0x1d, hw_input_sense(3), 0);
         }
-        if (hw_input3_sense_level = hw_input_sense(3)) {
-            if (!(ui_cardslot_flags.b.ncc_call_req_flags & 0x20))
+        s = hw_input_sense(3);
+        if (hw_input3_sense_level != s) {
+            hw_input3_sense_level = s;
+            if (hw_input3_sense_level == 1) {
+                if (!timer_hw_input_sense_level)
+                    event_flag_update(0x1d, 1, 0);
                 stats_block_commit_to_backup();
-        } else if (!timer_hw_input_sense_level)
-            ui_cardslot_flags.b.ncc_call_req_flags &= 0xdf;
+            } else
+                event_flag_update(0x1d, 0, 0);
+        }
     }
 }
 
@@ -166,7 +174,7 @@ void event_flag_update(uint16_t code, uint8_t set, uint8_t extra)
         return;
     }
     if ((idx = (uint8_t)(code & 0x7f)) > 0x27) {
-        error_report(0x2030);                     /* error_report, returns */
+        error_report(0x2030);   /* returns */
         return;
     }
     bi   = (uint8_t)((idx & 0x7f) >> 3);
@@ -202,6 +210,15 @@ void event_flag_update(uint16_t code, uint8_t set, uint8_t extra)
     }
 }
 
+uint8_t event_code_in_clear_map(uint16_t code)
+{
+    uint8_t idx;
+    idx = (uint8_t)(code & 0x7f);
+    if (code == 0x63)
+        return 0;
+    return (event_clear_report_map[(uint16_t)idx >> 3] & (1 << (idx & 7))) ? 1 : 0;
+}
+
 uint8_t event_flag_set_counted(uint16_t code, uint8_t flag)
 {
     uint8_t bi;
@@ -224,8 +241,8 @@ uint8_t event_flag_set_counted(uint16_t code, uint8_t flag)
         if (code == 0x101)
             ncc_dla_state_flags.b.lo &= 0xfe;
         if (ui_cardslot_flags.b.lo & 8) {
-            if (code == 0x82 || code == 0x83 || code == 0x84 || code == 0x85 || code == 0x86 ||
-                code == 0x8b || code == 0xa5 || code == 0x16 || code == 0x94) {
+            if (code == 0x202 || code == 0x203 || code == 0x204 || code == 0x205 || code == 0x86 ||
+                code == 0x8b || code == 0xa5 || code == 0x16 || code == 0x294) {
                 ;
             } else {
                 if (code == 0x101) {
@@ -248,8 +265,9 @@ uint8_t event_flag_set_counted(uint16_t code, uint8_t flag)
             }
         }
         *p = *p | mask;
+        alarm_log_add(idx);
     }
-    for (q = (struct evrec *)&ring_big_buf[0xb0]; q < (struct evrec *)&ring_big_buf[0xb0] + 8; q = q + 1) {
+    for (q = (struct evrec *)ring_big_buf.ncc_alarm_slot_tbl; q < (struct evrec *)ring_big_buf.ncc_alarm_slot_tbl + 8; q = q + 1) {
         if (q->f & 0x80) {
             if (q->b[7] == idx)
                 return 1;
@@ -259,9 +277,19 @@ uint8_t event_flag_set_counted(uint16_t code, uint8_t flag)
         ui_cardslot_flags.b.ncc_call_req_flags |= 1;
     if (code & 0x100)
         ui_cardslot_flags.b.ncc_call_req_flags |= 2;
-    if (!(code & 0x200) && !(ncc_dla_state_flags.b.lo & 0x20) && code != 0x16 && !(ui_cardslot_flags.b.lo & 8)) {
+    if (!(code & 0x200)) {
+        if (!(ncc_dla_state_flags.b.lo & 0x20) && code != 0x16 && !(ui_cardslot_flags.b.lo & 8)) {
+            w = 0x800;
+            if (code == 0x294) {
+                w |= 0x1000;
+                craft_status_bytes.f.craft_status_flags_9843 |= 4;
+            }
+            task_signal(TASK_DLA, w);
+        }
+    } else if (!(ncc_dla_state_flags.b.lo & 0x20) && (ui_cardslot_flags.b.ncc_call_req_flags & 1) && code != 0x16 &&
+               !(ui_cardslot_flags.b.lo & 8) && !(dla_handoff_flags & 1)) {
         w = 0x800;
-        if (code == 0x94) {
+        if (code == 0x294) {
             w |= 0x1000;
             craft_status_bytes.f.craft_status_flags_9843 |= 4;
         }
@@ -272,6 +300,8 @@ uint8_t event_flag_set_counted(uint16_t code, uint8_t flag)
             error_report(0x303a);
         return 4;
     }
+    if (event_code_in_clear_map(code))
+        call_mode_flags_985c |= 4;
     q->b[7] = idx;
     memcpy(q->b + 1, rtc_date_time_bytes.raw, 6);
     ncc_queue_slot_finalize(ncc_alarm_queue.raw, q, 0);
@@ -358,8 +388,7 @@ uint8_t provision_flags_sync(uint8_t mode)
     uint8_t f;
     uint8_t rv;
     uint16_t s52, s50;
-    rv = 0;
-    f = ctl_table_scan_hij_flags();
+    f = ctl_table_scan_hij_flags(mode);
     s52 = term_fault_word_b.w;
     s50 = term_fault_word_a.w;
     if (f & 1)
@@ -374,8 +403,14 @@ uint8_t provision_flags_sync(uint8_t mode)
         term_fault_word_a.b.craft_oos_flags |= 1;
     else
         term_fault_word_a.b.craft_oos_flags &= 0xfe;
+    if (f & 8)
+        term_fault_word_a.b.lo |= 0x10;
+    else
+        term_fault_word_a.b.lo &= 0xef;
     ncc_dla_state_flags.b.craft_call_mode_flags &= 0xff7f;
-    if (term_fault_word_b.w != s52 || term_fault_word_a.w != s50 || (f && mode == 0))
+    if (term_fault_word_b.w != s52 || term_fault_word_a.w != s50 || ((f & 7) && !(mode & 1)))
         rv = 1;
+    else
+        rv = 0;
     return rv;
 }

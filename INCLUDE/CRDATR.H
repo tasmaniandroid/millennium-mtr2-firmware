@@ -9,9 +9,9 @@
 
 void card_op_status_post_event_8(void);
 uint16_t card_power_probe_clear_c2(void);
-void card_set_rate_table_ptr(struct card_slot *s, uint8_t idx);
+void card_slot1_task_signal(void);
+void card_slot_set_handler(struct card_slot *s, uint8_t idx);
 void card_slots_init(void);
-void card_task_signal_0x23(void);
 uint8_t slot_activate(struct card_slot *s);   /* hand asm, ASM/CRDATR.ASI */
 
 #endif

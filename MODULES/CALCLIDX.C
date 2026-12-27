@@ -6,16 +6,17 @@
 #include "CARDSLOT.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #define C72_FLAGS_A829 (ring_flags_a829)   /* a829: flags, bit5 = no class */
 
 #define C72_ROUTE_942E (call_mode_sel_code)   /* 942e */
 
 #define C72_CLSIDX_942B (call_mode_arg_942b)  /* 942b: call_mode_arg_942b */
-
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #include "CALCLIDX.H"
 #include "CDRSUM.H"

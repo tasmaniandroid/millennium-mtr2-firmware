@@ -10,10 +10,8 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "HW.H"
-
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BUFRING.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
 #include "HWBRDINI.H"
 #include "KTIME.H"
@@ -23,7 +21,9 @@
 /* prototypes from KIPC.H, SIOCSIO.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void csio_abort_reset(void);
-extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void sig929d_set_bits(uint16_t, uint16_t);   /* hand asm, ASM/SIOCSIO.ASI */
+extern void task_clear_evt_bits(uint8_t task, uint16_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_or_flags4_locked(uint16_t a, uint16_t b);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDENT/KIPC.ASM */
@@ -34,9 +34,7 @@ extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDE
 
 /* ---- functions this module calls ---- */
 extern void sig929d_clear_bits(uint8_t task, uint16_t v);
-extern void sig929d_set_bits(uint8_t a, uint8_t b);
-extern void task_clear_evt_bits(uint8_t task, uint16_t bits);
-extern void task_or_flags4_locked(uint8_t task, uint16_t bits);
+extern void task_clear_flags(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
 int periph_main_task_handler(uint16_t cmd);

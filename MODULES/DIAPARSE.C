@@ -9,6 +9,7 @@
 #include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "CALL.H"
+#include "CARD.H"
 #include "GLOBALS.H"
 
 struct sm_rec {                     /* *sm_cba5 */
@@ -24,16 +25,19 @@ struct sm_rec {                     /* *sm_cba5 */
     uint8_t  tx_10[3];      /* +10  [1],[2] -> 9262/9263 */
 };
 
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "DIAPARSE.H"
-#include "PERTXQ.H"
+#include "ERRCTR.H"
 
 /* ---- functions this module calls ---- */
+extern uint8_t timer_slot_start(uint8_t, uint16_t, uint16_t, uint16_t, uint16_t, uint32_t *);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 uint8_t msg_prio_compat_check_b51(uint8_t a, uint8_t b);
 uint8_t dialstr_parse_prefix(const uint8_t *cur);
 uint8_t dialstr_advance_node(const uint8_t **cur, uint8_t *res);
 uint8_t dialstr_pop_node(const uint8_t **cur, uint8_t *res);
+uint8_t dialstr_push_node_state(const uint8_t **cur, uint8_t *res);
 
 uint8_t msg_prio_compat_check_b51(uint8_t a, uint8_t b)
 {
@@ -99,7 +103,7 @@ uint8_t dialstr_advance_node(const uint8_t **cur, uint8_t *res)
     return r;
 }
 
-/* dialstr_push_node_state (51:6222): hand-written routine in ASM\DIAPARSE.ASI, given a C definition here so the
+/* dialstr_push_node_state (51:5234): hand-written routine in ASM\DIAPARSE.ASI, given a C definition here so the
  * calls in this module stay local (no far-call stub); the fragment holds its body without the final ret. */
 uint8_t dialstr_push_node_state()
 {
@@ -108,7 +112,7 @@ uint8_t dialstr_push_node_state()
 #endasm
 }
 
-/* dialstr_push_node_flags (51:62d7): bank 51, logical 62d7-63eb, 277 B) -- hand assembly, ASM\DIAPAR_2.ASI */
+/* dialstr_push_node_flags (51:52e9): bank 51, logical 62d7-63eb, 277 B) -- hand assembly, ASM\DIAPAR_2.ASI */
 #asm
 	.cseg
 	.include	"ASM\DIAPAR_2.ASI"

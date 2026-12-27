@@ -1,4 +1,4 @@
-; SIOCS_11.ASI: b03_gap_68a2 @ 03:68a2 (148 B) -- hand-written routine
+; SIOCS_11.ASI: b03_gap_68a2 @ 03:5dc2 (148 B) -- hand-written routine
 	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _B03_GAP_68A2::
 	ld	hl,_call_input_ringbuf
@@ -35,7 +35,7 @@ L098e0:
 	ld	(hl),2h
 	jr	L09935
 L098e7:
-	ld	hl,936ah
+	ld	hl,_ram_u8_926b
 	ld	a,e
 	dec	a
 	dec	a
@@ -44,7 +44,7 @@ L098e7:
 	ld	(hl),3h
 	jr	L09935
 L098f5:
-	ld	hl,936ah
+	ld	hl,_ram_u8_926b
 	dec	(hl)
 	jr	nz,L09935
 L098fb:
@@ -65,6 +65,7 @@ L0990e:
 	ld	hl,_ram_u8_9370
 	ld	(hl),6h
 	jr	L09935
+_CSIO_RX_FATAL_REPORT::
 	ld	hl,4042h
 	push	hl
 	call	_error_report
@@ -75,6 +76,7 @@ L0990e:
 	ld	hl,_ram_u8_9370
 	ld	(hl),6h
 L09935:
+_CSIO_RX_ISR_DONE::
 	ret
 	.extern	_ringbuf_push_byte
 	.extern	_task_block
@@ -84,3 +86,4 @@ L09935:
 	.extern	_ram_u8_936c
 	.extern	_ram_u8_9370
 	.extern	_call_input_pending_cnt
+	.extern	_ram_u8_926b

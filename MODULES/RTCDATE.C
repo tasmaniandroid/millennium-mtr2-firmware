@@ -1,36 +1,30 @@
 /* RTCDATE.C -- Warm-jump DLA, gap, RTC date compare and date-to-struct read.
- * 4 C function(s), 1 assembly routine(s).
+ * 3 C function(s).
  */
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
+#include "DT6.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "LRCSTATE.H"
 
 #include <STRING.H>
 
 /* ---- functions this module calls ---- */
-extern uint8_t  rtc_epoch_to_datetime();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
+extern uint8_t rtc_epoch_to_datetime(const uint32_t *epoch, struct dt6 *dt);
 
 /* ---- functions defined in this module ---- */
-void periph_empty_stub_e(void);
 uint8_t date_compare_vs_rtc_a(const uint16_t *d);
 uint8_t date_compare_vs_rtc_b(const uint16_t *d);
 uint8_t rtc_read_date_to_struct(struct w72_date *p);
-
-/* dla_warm_jump (72:6c17) -- hand assembly, ASM\RTCDATE.ASI */
-#asm
-	.cseg
-	.include	"ASM\RTCDATE.ASI"
-#endasm
-
-void periph_empty_stub_e(void) { }
 
 uint8_t date_compare_vs_rtc_a(const uint16_t *d)   /* 6c35 */
 {
@@ -58,7 +52,7 @@ uint8_t rtc_read_date_to_struct(struct w72_date *p)
 {
     uint8_t buf[6];
     uint8_t st;
-    st = rtc_epoch_to_datetime((uint32_t *)&dl_schedule_timer_arg, buf);
+    st = rtc_epoch_to_datetime((uint32_t *)&dl_schedule_timer_arg, (struct dt6 *)buf);
     p->year = buf[0] + 0x076c;
     memcpy(p->f, &buf[1], 5);
     return st;

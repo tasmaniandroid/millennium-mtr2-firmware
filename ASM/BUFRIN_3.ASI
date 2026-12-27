@@ -1,4 +1,4 @@
-; BUFRIN_3.ASI: ringbuf_push_byte_stkarg @ 03:62cb (16 B) -- hand-written routine
+; BUFRIN_3.ASI: ringbuf_push_byte_stkarg @ 03:57eb (16 B) -- hand-written routine
 _RINGBUF_PUSH_BYTE_STKARG::
 	push	ix
 	ld	ix,0h

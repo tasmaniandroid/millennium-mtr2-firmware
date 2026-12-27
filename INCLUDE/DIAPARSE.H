@@ -8,6 +8,5 @@
 #include "CALL.H"
 
 uint8_t dialstr_parse_prefix(const uint8_t *cur);
-uint8_t dialstr_push_node_state(const uint8_t **cur, uint8_t *res);
 
 #endif

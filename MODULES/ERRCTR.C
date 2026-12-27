@@ -1,5 +1,5 @@
 /* ERRCTR.C -- Error counters clear (split out of MSGREQ: diagnostics, not UI messaging).
- * 1 C function(s).
+ * 1 C function(s), 1 assembly routine(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
@@ -7,9 +7,6 @@
 #include "APDUFN.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "HW.H"
-
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "ERRCTR.H"
 #include "HWBOOT.H"
 #include "NCCSESS.H"
@@ -35,3 +32,9 @@ void error_counters_clear(uint8_t force)
     }
     cfg_ram_init_magic = 0xa55a;
 }
+
+/* error_report (24:76c5) -- hand assembly, ASM\ERRCTR.ASI */
+#asm
+	.cseg
+	.include	"ASM\ERRCTR.ASI"
+#endasm

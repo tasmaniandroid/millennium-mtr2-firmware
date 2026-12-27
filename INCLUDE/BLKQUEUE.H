@@ -13,6 +13,5 @@ uint32_t svc6_dequeue_head(uint8_t cls, uint16_t qid);
 void svc6_drain_queue(uint8_t cls, uint16_t qid);
 uint8_t svc6_enqueue_head(uint8_t cls, uint16_t qid, uint32_t h);
 uint8_t svc6_enqueue_tail(uint8_t cls, uint16_t qid, uint32_t h);
-uint16_t svc6_queue_create(uint8_t cls);
 
 #endif

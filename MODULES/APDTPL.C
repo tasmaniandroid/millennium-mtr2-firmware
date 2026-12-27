@@ -17,35 +17,31 @@
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
-#include "PERIPH.H"
-/* prototypes from APDTAB.H, APDTPL.H, CRDBCD.H, PERMSG.H, which this module does not include (it declares one of
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "PERMSG.H"
+/* prototypes from APDTAB.H, APDTPL.H, CRDBCD.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern uint16_t apdu_cmd_forward_to_ctx(void **msgp, const uint16_t *cell);
 extern const uint16_t *apdu_cur_handler_get(void);
 extern void apdu_handler_check(uint16_t arg);
 extern void apdu_proto_reset(uint16_t unused);
+extern void apdu_resp_send_wrap(void *buf, uint16_t status);
 extern void card_record_build_bcd_9x(const uint8_t *ctx, uint8_t *out);
-extern uint8_t card_sec_bm_even_inv_out(uint8_t *out);
 extern void card_sec_verify_cmp_large(const uint8_t *ctx, long units);
 extern uint16_t card_security_next_set_idx(void);
 extern int32_t card_value_decode_times(const uint8_t *ctx);
-extern void periph_msg_slot_release(void *msg);
-extern uint16_t periph_msg_transmit(void **msgp);
-extern void *periph_reply_alloc(uint8_t endpoint);
 
 /* ---- functions this module calls ---- */
 extern uint16_t apdu_ok_reply_if_sess4_far(apdu_frame_t *msg, uint8_t *out);
-extern void apdu_resp_send_wrap(void *buf, uint16_t status);
 extern void apdu_route_sel_token_by_sw(void *buf, uint16_t status);
 extern char card_rec_build_match_type(const uint8_t *ctx);
 extern char card_sec_bitmap_apply_cmp(const uint8_t *data13);
 extern char card_sec_bitmap_build(const uint8_t *ctx);
-extern char card_sec_bm_odd_inv_out(uint8_t *out5);
 extern uint16_t far_apdu_ok_reply_if_sess4(uint16_t arg);
 extern uint16_t far_apdu_session_clear_ctx(uint16_t a, uint16_t b);
 extern uint16_t far_apdu_session_proc_a(apdu_frame_t *msg, uint8_t *out);
 extern uint16_t far_apdu_session_proc_b(apdu_frame_t *msg, uint8_t *out);
-extern uint16_t swap_byte_pair(uint16_t v);
 
 /* ---- functions defined in this module ---- */
 void apdu_resp_status_build(apdu_status_rec_t *rec, uint8_t kind);
@@ -66,28 +62,28 @@ uint16_t apdu_session_step_4(void);
 
 #include <STRING.H>
 
-/* apdu_tpl_a @ 78:5818-5822: typed data at its ROM position (bank CODE) */
+/* apdu_tpl_a @ 78:642e-6438: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t apdu_tpl_a[10]  = { 0x08, 0x0c, 0x00, 0x05, 0x00, 0x80, 0xd4, 0x00, 0x00, 0x0d };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* apdu_tpl_d7 @ 78:5822-582d: typed data at its ROM position (bank CODE) */
+/* apdu_tpl_d7 @ 78:6438-6443: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t apdu_tpl_d7[11] = { 0x08, 0x0c, 0x00, 0x06, 0x00, 0x80, 0xd7, 0x00, 0x00, 0x01, 0x01 };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* apdu_tpl_b @ 78:582d-583d: typed data at its ROM position (bank CODE) */
+/* apdu_tpl_b @ 78:6443-6453: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t apdu_tpl_b[16]  = { 0x08, 0x0c, 0x00, 0x0b, 0x00, 0x80, 0xd5, 0x00, 0x08, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05 };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* apdu_tpl_c @ 78:583d-584d: typed data at its ROM position (bank CODE) */
+/* apdu_tpl_c @ 78:6453-6463: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t apdu_tpl_c[16]  = { 0x08, 0x0c, 0x00, 0x0b, 0x00, 0x80, 0xd6, 0x00, 0x08, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05 };
@@ -126,28 +122,14 @@ uint16_t apdu_step_copy_template_a(const apdu_frame_t *reply, uint8_t *out)
 
 uint16_t apdu_step_copy_template_b(const apdu_frame_t *reply, uint8_t *out)
 {
-    (void)reply;
-    if (apdu_step == 0) {
-        *(tpl16_t *)out = *(const tpl16_t *)apdu_tpl_b;
-        if (card_sec_bm_even_inv_out(out + 10)) {   /* 0x3400 -> 6f:61d0 */
-            apdu_step = apdu_step_copy_template_b;
-            return ST_SEND;
-        }
-    }
+    (void)reply; (void)out;
     apdu_step = 0;
     return ST_B_DONE;
 }
 
 uint16_t apdu_step_copy_template_c(const apdu_frame_t *reply, uint8_t *out)
 {
-    (void)reply;
-    if (apdu_step == 0) {
-        *(tpl16_t *)out = *(const tpl16_t *)apdu_tpl_c;               /* 16-byte ldir, as in template_b */
-        if (card_sec_bm_odd_inv_out(out + 10)) {
-            apdu_step = apdu_step_copy_template_c;
-            return ST_SEND;
-        }
-    }
+    (void)reply; (void)out;
     apdu_step = 0;
     return ST_C_DONE;
 }
@@ -157,9 +139,9 @@ uint16_t apdu_step_far6f_template(const apdu_frame_t *reply, uint8_t *out)
     uint16_t idx;
     if (apdu_step == 0)
         apdu_step = apdu_step_far6f_template;
-    if ((idx = card_security_next_set_idx()) != 0) {      /* far_b6f_627c */
+    if ((idx = card_security_next_set_idx()) != 0) {
         *(tpl11_t *)out = *(const tpl11_t *)apdu_tpl_d7;
-        ((uint16_t *)(out + 5))[1] = swap_byte_pair(idx);   /* swap_byte_pair, 1-arg value form */
+        ((uint16_t *)(out + 5))[1] = swap_byte_pair(idx);   /* 1-arg value form */
     } else {
         apdu_step = 0;
         return ST_D7_NONE;
@@ -171,6 +153,7 @@ uint16_t apdu_session_proc_a(apdu_frame_t *msg, uint8_t *out)
 {
     uint16_t r;                 /* first-declared -> ix-2 (matches ROM slot layout) */
     apdu_status_rec_t rec;
+    char ok;                    /* ix-0x13 */
     if (msg == 0) {
         apdu_step = 0;
         card_sec_verify_cmp_large(apdu_sess_ctx, apdu_u32_lo.l);        /* u32 at cc7b */
@@ -192,7 +175,9 @@ uint16_t apdu_session_proc_a(apdu_frame_t *msg, uint8_t *out)
             break;
         case ST_A_REPLY:
             apdu_resp_status_build(&rec, 9);
-            if (card_sec_bitmap_apply_cmp((const uint8_t *)msg + 5))
+            ok = card_sec_bitmap_apply_cmp((const uint8_t *)msg + 5);
+            ok = 1;             /* 2.12: the compare result is overridden -- the run always reports 0x9000 */
+            if (ok)
                 apdu_route_sel_token_by_sw(&rec, SW_OK);
             else
                 apdu_route_sel_token_by_sw(&rec, SW_FW_MISMATCH);
@@ -373,9 +358,9 @@ uint16_t apdu_session_step_4(void)       { return apdu_session_state_machine(SES
 #pragma SEG(DATA,CONST)
 #pragma SEG(CONST,CONST)
 /* ==================================================================================================================
- * @section TAIL 78  323c-324d  tail table(s) of the module holding apdu_session_state_machine (window 78); 2.12 owner 78
+ * @section TAIL 78  2ee7-30c8  tail table(s) of the module holding apdu_session_state_machine / dec125_step_* (window 78); 2.11 owner APDTAB
  * ================================================================================================================== */
-/* 323c-3243 (8 B) APDU session handler cells proc_b / proc_a / clear_ctx / ok_reply_if_sess4 (78 apdu_session_state_machine compares with 323e; far entries = veneers); 2.12 2ee7 */
+/* 2ee7-2eee (8 B) APDU session handler cells proc_b / proc_a / clear_ctx / ok_reply_if_sess4 (78 apdu_session_state_machine compares with 2ee9; far entries = veneers); 2.11 323c */
 const far_fn apdu_session_cells[4] = {   /* the users read the entries as words */
     (far_fn)far_apdu_session_proc_b,
     (far_fn)far_apdu_session_proc_a,
@@ -383,8 +368,70 @@ const far_fn apdu_session_cells[4] = {   /* the users read the entries as words 
     (far_fn)far_apdu_ok_reply_if_sess4
 };
 
-/* 3244-324d (10 B) 10 bytes 00 0b 00 05 00 00 d0 00 00 00 (unreferenced; last bytes of the pool, the same bytes end the 2.12 pool at 30bf); 2.12 30bf */
-const uint8_t pool_3244[10] = {
-    0x00, 0x0b, 0x00, 0x05, 0x00, 0x00, 0xd0, 0x00, 0x00, 0x00    /* 3244 .......... */
+/* 2eef-30be (464 B) 58 big-endian u64 entries 1, 2, 5, 10 .. 1e19 (78 dec125_step_first / _next; new in 2.12) */
+const uint8_t u64_dec125_tbl[58][8] = {
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01 },   /* 2eef */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02 },   /* 2ef7 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05 },   /* 2eff */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0a },   /* 2f07 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x14 },   /* 2f0f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x32 },   /* 2f17 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x64 },   /* 2f1f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xc8 },   /* 2f27 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0xf4 },   /* 2f2f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xe8 },   /* 2f37 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0xd0 },   /* 2f3f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x13, 0x88 },   /* 2f47 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x27, 0x10 },   /* 2f4f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x4e, 0x20 },   /* 2f57 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xc3, 0x50 },   /* 2f5f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x86, 0xa0 },   /* 2f67 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x0d, 0x40 },   /* 2f6f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0xa1, 0x20 },   /* 2f77 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x0f, 0x42, 0x40 },   /* 2f7f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x1e, 0x84, 0x80 },   /* 2f87 */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x4c, 0x4b, 0x40 },   /* 2f8f */
+    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x98, 0x96, 0x80 },   /* 2f97 */
+    { 0x00, 0x00, 0x00, 0x00, 0x01, 0x31, 0x2d, 0x00 },   /* 2f9f */
+    { 0x00, 0x00, 0x00, 0x00, 0x02, 0xfa, 0xf0, 0x80 },   /* 2fa7 */
+    { 0x00, 0x00, 0x00, 0x00, 0x05, 0xf5, 0xe1, 0x00 },   /* 2faf */
+    { 0x00, 0x00, 0x00, 0x00, 0x0b, 0xeb, 0xc2, 0x00 },   /* 2fb7 */
+    { 0x00, 0x00, 0x00, 0x00, 0x1d, 0xcd, 0x65, 0x00 },   /* 2fbf */
+    { 0x00, 0x00, 0x00, 0x00, 0x3b, 0x9a, 0xca, 0x00 },   /* 2fc7 */
+    { 0x00, 0x00, 0x00, 0x00, 0x77, 0x35, 0x94, 0x00 },   /* 2fcf */
+    { 0x00, 0x00, 0x00, 0x01, 0x2a, 0x05, 0xf2, 0x00 },   /* 2fd7 */
+    { 0x00, 0x00, 0x00, 0x02, 0x54, 0x0b, 0xe4, 0x00 },   /* 2fdf */
+    { 0x00, 0x00, 0x00, 0x04, 0xa8, 0x17, 0xc8, 0x00 },   /* 2fe7 */
+    { 0x00, 0x00, 0x00, 0x0b, 0xa4, 0x3b, 0x74, 0x00 },   /* 2fef */
+    { 0x00, 0x00, 0x00, 0x17, 0x48, 0x76, 0xe8, 0x00 },   /* 2ff7 */
+    { 0x00, 0x00, 0x00, 0x2e, 0x90, 0xed, 0xd0, 0x00 },   /* 2fff */
+    { 0x00, 0x00, 0x00, 0x74, 0x6a, 0x52, 0x88, 0x00 },   /* 3007 */
+    { 0x00, 0x00, 0x00, 0xe8, 0xd4, 0xa5, 0x10, 0x00 },   /* 300f */
+    { 0x00, 0x00, 0x01, 0xd1, 0xa9, 0x4a, 0x20, 0x00 },   /* 3017 */
+    { 0x00, 0x00, 0x04, 0x8c, 0x27, 0x39, 0x50, 0x00 },   /* 301f */
+    { 0x00, 0x00, 0x09, 0x18, 0x4e, 0x72, 0xa0, 0x00 },   /* 3027 */
+    { 0x00, 0x00, 0x12, 0x30, 0x9c, 0xe5, 0x40, 0x00 },   /* 302f */
+    { 0x00, 0x00, 0x2d, 0x79, 0x88, 0x3d, 0x20, 0x00 },   /* 3037 */
+    { 0x00, 0x00, 0x5a, 0xf3, 0x10, 0x7a, 0x40, 0x00 },   /* 303f */
+    { 0x00, 0x00, 0xb5, 0xe6, 0x20, 0xf4, 0x80, 0x00 },   /* 3047 */
+    { 0x00, 0x01, 0xc6, 0xbf, 0x52, 0x63, 0x40, 0x00 },   /* 304f */
+    { 0x00, 0x03, 0x8d, 0x7e, 0xa4, 0xc6, 0x80, 0x00 },   /* 3057 */
+    { 0x00, 0x07, 0x1a, 0xfd, 0x49, 0x8d, 0x00, 0x00 },   /* 305f */
+    { 0x00, 0x11, 0xc3, 0x79, 0x37, 0xe0, 0x80, 0x00 },   /* 3067 */
+    { 0x00, 0x23, 0x86, 0xf2, 0x6f, 0xc1, 0x00, 0x00 },   /* 306f */
+    { 0x00, 0x47, 0x0d, 0xe4, 0xdf, 0x82, 0x00, 0x00 },   /* 3077 */
+    { 0x00, 0xb1, 0xa2, 0xbc, 0x2e, 0xc5, 0x00, 0x00 },   /* 307f */
+    { 0x01, 0x63, 0x45, 0x78, 0x5d, 0x8a, 0x00, 0x00 },   /* 3087 */
+    { 0x02, 0xc6, 0x8a, 0xf0, 0xbb, 0x14, 0x00, 0x00 },   /* 308f */
+    { 0x06, 0xf0, 0x5b, 0x59, 0xd3, 0xb2, 0x00, 0x00 },   /* 3097 */
+    { 0x0d, 0xe0, 0xb6, 0xb3, 0xa7, 0x64, 0x00, 0x00 },   /* 309f */
+    { 0x1b, 0xc1, 0x6d, 0x67, 0x4e, 0xc8, 0x00, 0x00 },   /* 30a7 */
+    { 0x45, 0x63, 0x91, 0x82, 0x44, 0xf4, 0x00, 0x00 },   /* 30af */
+    { 0x8a, 0xc7, 0x23, 0x04, 0x89, 0xe8, 0x00, 0x00 }    /* 30b7 */
+};
+
+/* 30bf-30c8 (10 B) 10 bytes 00 0b 00 05 00 00 d0 00 00 00 (unreferenced; the same bytes end the 2.11 pool at 3244); 2.11 3244 */
+const uint8_t pool_30bf[10] = {
+    0x00, 0x0b, 0x00, 0x05, 0x00, 0x00, 0xd0, 0x00, 0x00, 0x00    /* 30bf .......... */
 };
 #pragma SEG(DATA,DATA)

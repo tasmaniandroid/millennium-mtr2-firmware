@@ -1,32 +1,27 @@
 /* CRDEXPRY.C -- Card expiry compare against RTC, plus card type table find by prefix (card_type_find_by_prefix).
  * 5 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_card_type_tbl_find_prefix
-	.public	_expiry_compare_rtc
-#endasm
-
 #include "TYPES.H"
-
-/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern uint8_t bcd_luhn_check_digit(uint8_t *a, uint8_t b, uint8_t c);
-
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
-#include "KERNEL.H"
+#include "CARD.H"
+#include "APDU.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 
 #include "CRDEXPRY.H"
 #include "SWPTRK2.H"
 
 /* ---- functions this module calls ---- */
+extern uint8_t bcd_luhn_check_digit(uint8_t *a, uint8_t b, uint8_t c);
 
 /* ---- functions defined in this module ---- */
 uint8_t expiry_compare_rtc(uint8_t *t, uint8_t n, uint8_t m, uint8_t *o);

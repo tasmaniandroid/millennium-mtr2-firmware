@@ -1,5 +1,5 @@
 /* APDSEND.C -- APDU send/build/get-response/select and slot request build.
- * 6 C function(s).
+ * 7 C function(s).
  */
 
 #include "TYPES.H"
@@ -7,7 +7,6 @@
 #include "RAMBLKS.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "CARD.H"
 #include "APDU.H"
 #include "GLOBALS.H"
@@ -33,6 +32,7 @@ uint8_t card_slot_request_build(struct card_slot *s, uint8_t b0, uint8_t b1, uin
 void card_apdu_get_response(uint16_t a, uint16_t b);
 uint8_t card_apdu_hdr_build_c0(uint8_t *c, uint8_t p1, uint8_t p2);
 uint8_t card_apdu_select(struct card_slot *s, uint8_t p1, uint8_t p2, uint16_t lc, const uint8_t *data, uint16_t le);
+void card_apdu_noop_stub(void);
 
 uint8_t card_apdu_send(struct card_slot *s, uint8_t cla, uint8_t ins, uint8_t p1, uint8_t p2, uint16_t lc, const uint8_t *data, uint16_t le)
 {
@@ -105,4 +105,8 @@ uint8_t card_apdu_hdr_build_c0(uint8_t *c, uint8_t p1, uint8_t p2)
 uint8_t card_apdu_select(struct card_slot *s, uint8_t p1, uint8_t p2, uint16_t lc, const uint8_t *data, uint16_t le)
 {
     return card_apdu_send(s, 0, 0xa4, p1, p2, lc, data, le);
+}
+
+void card_apdu_noop_stub(void)
+{
 }

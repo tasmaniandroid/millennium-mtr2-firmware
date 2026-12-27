@@ -7,7 +7,7 @@
 #include "TYPES.H"
 #include "CALL.H"
 
-uint8_t call_alloc_wrapper(uint8_t a);
+uint8_t call_alloc_wrapper(void);
 void call_class_prefix_redecode(void);
 
 #endif

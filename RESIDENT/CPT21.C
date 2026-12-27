@@ -1,0 +1,136 @@
+/* CPT21.C -- CONST pool: const-only object (segment CONST); its tables' far-entry words
+ * are function names (each resolves to the function's far-call stub) */
+/* const_tables.c -- the resident CONST pool of FW 2.12 NLA1X05 (FLASH0 0x19E1-0x30F2, 5906 B) as typed const definitions.
+ *
+ * Every object of the pool, in address order: laid down one after another from 0x19E1 they reproduce the pool byte for
+ * byte (tools/constpool_gate_212.sh compiles each section with SC180 and links the objects at 0x19E1). The CONST pool is the
+ * resident CONST segment of the whole-image link; the split follows the 2.11 model:
+ *   CPHEAD  19e1-2bc5   const-only object (NCC audit rows, firmware ident, defaults, NCC record tables, task descriptors)
+ *   CPMID   2bc6-2eac   const-only object (key/coin chars, card tables, config selection, menu timers, craft menu)
+ *   tails   2ead-30f2   tables defined at the end of their owner modules (one section per owner; @section TAIL <window>)
+ * labels/constpool-212.tsv lists every object with its address, size, type, owner and 2.11 address.
+ * Words that are far entries (veneers) or pool addresses are written as symbols: a function name resolves to the far-call
+ * veneer of that function (every referencing module is outside the function's window), far_bBB_TTTT spells the veneer of
+ * BB:TTTT where the owner module itself is in that window, and pool-internal pointers are &object[index]. RAM references
+ * inside the NCC record descriptors stay numeric (RAM block addresses, as the 2.12 ROM holds them).
+ * Objects with no reader in the code keep an address name (pool_*, *_<addr>). Sections are marked `@section`; each section
+ * compiles on its own after the shared part above the first marker. */
+#include "TYPES.H"
+#include "POOLTIDS.H"
+#include "POOLPRMT.H"
+#include "CONST_TA.H"
+#include "CARDSLOT.H"   /* struct card_slot: parameter type of the card slot callbacks the tables point at */
+#include "APDU_FRA.H" /* apdu_frame_t: parameter type of the APDU session procedures the tables point at */
+#pragma SEG(DATA,CONST)
+
+/* far entries and objects the tables point at (only their addresses are taken; each function carries its definition's
+ * prototype, as the link checks extern against public types with their complete parameter types; the two
+ * hand-assembly entries have none) */
+extern const struct prompt_tbl prompt_en_tbl;   /* the window prompt table (its far-entry veneer is the pointer) */
+extern const struct prompt_tbl prompt_fr_tbl;   /* the window prompt table (its far-entry veneer is the pointer) */
+extern uint16_t idle_task_entry();
+extern void uptime_tick_service();
+extern int16_t ram_table_audit_step(void);
+extern uint16_t startup_state_handler(void);
+extern uint16_t ncc_l2_task_step_main(void);
+extern uint16_t ncc_session_task(void);
+extern uint16_t line_call_step(uint8_t unused);
+extern int dla_handoff_check(uint16_t unused);
+extern uint16_t call_state_machine(uint16_t key);
+extern uint16_t call_input_event_loop(void);
+extern int periph_main_task_handler(uint16_t cmd);
+extern uint16_t dtmf_sess_poll(uint8_t unused);
+extern uint16_t line_relay_seq_9129_release(uint16_t unused);
+extern uint16_t line_relay_seq_912a_engage(uint16_t unused);
+extern uint16_t line_relay_seq_9128_release(uint16_t unused);
+extern uint16_t ui_call_screen_main_handler(uint16_t p);
+extern int menu_task_handler(void);
+extern int craft_co_answer_test_task(uint16_t arg);
+extern int ui_task_handler(int unused);
+extern int periph_ui_event_handler_task14(uint16_t unused);
+extern int terminal_status_commit(void);
+extern uint16_t swipe_state_idle(uint16_t unused);
+extern uint16_t dtmf_event_handler(uint8_t unused);
+extern uint16_t call_tone_step_event_handler(uint16_t ev);
+extern int ui_input_event_handler_large(int unused);
+extern int ui_call_screen_event_hdlr(int unused);
+extern int periph_poll_main_handler(int unused);
+extern uint16_t call_ui_events_disp_substate(void);
+extern int ui_call_screen_input_hdlr(int unused);
+extern int rate_msg_display_handler_large(uint8_t unused_arg);
+extern int call_state_input_flags_dispatch(int unused);
+extern uint16_t card_msg_task(void);
+extern int peripheral_cmd_result_handler(int unused);
+extern uint16_t card_slot1_event_handler(uint16_t unused);
+extern uint16_t card_op_return_zero(uint16_t arg);
+extern uint16_t card_slot2_event_handler(uint16_t unused);
+extern uint16_t call_state_event_handler_large(uint16_t arg);
+extern uint16_t card_async_sess_event_hdlr(uint16_t unused);
+extern uint16_t dialstr_state_machine(void);
+extern uint16_t cdr_summary_event_handler(uint16_t unused);
+extern int cardslot_event_handler(uint16_t unused);
+extern uint16_t pchan_mgr_stub_ret0(uint16_t param_1);
+extern uint16_t desc_pool_expire_sweep(void);
+extern uint16_t pchan_a_task_main(void);
+extern int uart1_event_handler(int unused);
+extern uint16_t pchan_b_task_main(void);
+extern uint8_t cdr_list_pending_poll(void);
+extern uint8_t menu_node_opcode_number(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_run_shared(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t menu_node_access_code(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t menu_node_pin_entry(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t menu_node_keywait(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t menu_node_home(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_check_cardreader(uint8_t op, uint8_t fl, uint8_t *out);
+extern uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out);
+extern uint8_t craft_op_check_co_line(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_check_display(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_check_dialpad(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_make_answer_call(uint8_t op, uint8_t key, uint8_t *out);
+extern void craft_tel_number_show(uint8_t a, uint8_t b, uint8_t *c);
+extern void craft_ncc_number_show(uint8_t a, uint8_t b, uint8_t *c);
+extern uint8_t craft_op_728_check_smartcard(uint8_t op, uint8_t arg, uint8_t *out);
+extern uint8_t craft_op_out_of_service(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_vfd_brightness(uint8_t op, uint8_t key);
+extern uint8_t craft_op_check_memory(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_fix_ncc_number(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_fix_string(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_fix_amp(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_output_debug(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_fix_tel_number(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_answer_detection(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_fw_version(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_show_alarms(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_op_cash_box_amount(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t craft_tel_number_write(uint8_t a, uint8_t b, uint16_t p);
+extern uint8_t craft_serial_number_write(uint8_t a, uint8_t b, uint8_t *c);
+extern uint8_t craft_ncc_number_write(uint8_t a, uint8_t b, uint8_t *c);
+extern uint8_t craft_install_complete(uint8_t op, uint8_t key, uint8_t *out);
+extern uint8_t menu_group_done_hook(uint8_t op, uint8_t key);
+extern uint8_t menu_gate_install(void);
+extern uint8_t menu_leave_hook_install_maint(void);
+extern uint8_t menu_gate_maint_list(void);
+extern uint8_t dialstr_check_and_flag(uint16_t fl, const uint8_t *str);
+extern uint8_t dialstr_input_event_decode(uint16_t fl, const uint8_t *str);
+extern uint8_t dialstr_input_event_encode(uint16_t fl, const uint8_t *str);
+extern uint8_t dialstr_stack_top_check(uint16_t flags, uint16_t arg);
+extern uint8_t far_card_call_op_cb_27c_c(struct card_slot *s, uint16_t other);
+extern uint8_t far_card_call_op_cb_27c_b(struct card_slot *s, uint16_t other);
+extern uint8_t far_card_call_op_cb_27c_b_b6f(struct card_slot *s, uint16_t other);
+extern uint8_t card_call_op_cb_27c_a(struct card_slot *s, uint16_t other);
+extern uint8_t card_slot_activate_a0_13_a(struct card_slot *s, uint16_t mask);
+extern uint8_t card_slot_activate_a0_13_b(struct card_slot *s, uint16_t mask);
+extern uint16_t far_apdu_session_proc_b(apdu_frame_t *msg, uint8_t *out);
+extern uint16_t far_apdu_session_proc_a(apdu_frame_t *msg, uint8_t *out);
+extern uint16_t far_apdu_session_clear_ctx(uint16_t a, uint16_t b);
+extern uint16_t far_apdu_ok_reply_if_sess4(uint16_t arg);
+extern uint16_t craft_task11_flag_arg;   /* 8f81: RAM timer cell of menu group 1000 */
+
+/* ==================================================================================================================
+ * @section TAIL 21  30c9-30f2  tail table(s) of the module holding dl_schedule_timer_arm / dl_timer_cancel_reset (window 21); 2.11 owner -
+ * ================================================================================================================== */
+/* 30c9-30dd (21 B) prompt "Set timer for DL    " (21 dl_schedule_timer_arm -> display_write_line_20_chars; new in 2.12) */
+const char str_set_timer_for_dl[21] = "Set timer for DL    ";   /* + NUL */
+
+/* 30de-30f2 (21 B) prompt "Delete all DL timers" (21 dl_timer_cancel_reset; new in 2.12; last bytes of the pool) */
+const char str_delete_all_dl_timers[21] = "Delete all DL timers";   /* + NUL */

@@ -9,8 +9,8 @@
 
 void asci1_set_rate_cfg(uint8_t on);   /* hand asm, ASM/SIONCC_6.ASI */
 void asci1_tx_int_enable(void);
-uint8_t crc16_table_calc(uint16_t len, uint8_t *data, uint16_t *crc);   /* hand asm, ASM/SIONCC_8.ASI */
-uint8_t crc16_table_calc_accum(int16_t len, uint8_t *buf, uint16_t *crc);   /* hand asm, ASM/SIONCC_8.ASI */
+uint8_t crc16_table_calc(uint16_t len, const uint8_t *data, uint8_t *out2);   /* hand asm, ASM/SIONCC_8.ASI */
+uint8_t crc16_table_calc_accum(uint16_t n, uint8_t *buf, uint16_t *crc);   /* hand asm, ASM/SIONCC_8.ASI */
 void modem_asci1_tx_next_byte(void);   /* hand asm, ASM/SIONCC_2.ASI */
 
 #endif

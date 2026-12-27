@@ -4,10 +4,6 @@
 
 #include "TYPES.H"
 
-/* constants moved from vfd.c for the allocator extractor */
-#define VFD_COLS   20            /* columns per row                                              */
-#define VFD_CLEAR  0x0c          /* clear-and-home command byte                                  */
-
 #define MSGQ_FLAG_PUT_NOW   0x01   /* feed flag bit0: after queuing, post the buffer (stub 3eec)           */
 #define MSGQ_FLAG_PTR_ONLY  0x02   /* feed flag bit1: merge the caller's string directly, do not copy 1 byte */
 #define MSGQ_STATE_RESET    0x80   /* 90e6 bit7: buffer was flushed, re-init cursor + restart at 90c6        */
@@ -27,10 +23,8 @@
 #define CF_ST_WAITCODE 3
 #define CF_ST_CODEBUSY 4
 
-/* ---- data declared by more than one module (one declaration each) ---- */
-extern uint8_t *tab_7a43[2];
-extern const char ui_msg_en_62d1[75][40];
-extern const char ui_msg_fr_6e89[75][40];
-extern const char ui_msg_fr_tail_7a41[2];
+/* constants moved from vfd.c for the allocator extractor */
+#define VFD_COLS   20            /* columns per row                                              */
+#define VFD_CLEAR  0x0c          /* clear-and-home command byte                                  */
 
 #endif

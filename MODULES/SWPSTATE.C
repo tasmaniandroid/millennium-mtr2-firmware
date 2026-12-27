@@ -1,6 +1,12 @@
 /* SWPSTATE.C -- Swipe state machine: run/idle/transition/clear and buffer checks.
- * 26 C function(s).
+ * 25 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_swipe_sensors_read
+	.public	_swipe_state_idle
+#endasm
+
 #include "TYPES.H"
 
 #include "BUFPOOL.H"
@@ -8,36 +14,34 @@
 #include "CARDSLOT.H"
 #include "RAMVIEWS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
 #include "CPUZ180.H"
-#include "CMDTAB.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "SWPTRK2.H"
 #include "CRDEXPRY.H"
+#include "CMDTAB.H"
+#include "BUFRING.H"
 #include "CALMODCH.H"
 #include "KIPC.H"
 #include "KTIME.H"
+#include "LRCSTATE.H"
 #include "SWPCTL.H"
 #include "SWPSTATE.H"
 
 #include <STRING.H>
 
-/* prototypes from BUFRING.H, EVTFLAG.H, LRCSTATE.H, which this module does not include (it declares one of
+/* prototypes from EVTFLAG.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void event_flag_update(uint16_t code, uint8_t set, uint8_t extra);
-extern void io_port_store_byte(uint16_t port, uint8_t v);   /* hand asm, ASM/BUFRIN_5.ASI */
-extern void lrec_clear(void);
-extern uint8_t lrec_cur_id_if_source_is_1(void);
-extern uint8_t lrec_get(void);
 
 /* ---- functions this module calls ---- */
 
 extern void __ei_keep(void);
-extern uint8_t port_in(uint16_t a);
-extern uint8_t slot_find_first_active(void);
 
 /* ---- functions defined in this module ---- */
 void swipe_state_run_if_active(void);
@@ -62,7 +66,6 @@ uint16_t track2_symbol_accept(uint8_t mode, uint8_t clear);
 void track2_symbol_validate(uint8_t mode);
 uint16_t track2_parity_check(uint8_t x);
 uint16_t track2_classify_event(uint8_t mode);
-int16_t track2_single_bit_repair(uint8_t idx, uint8_t a, uint8_t b);
 void swipe_reset_restart_dma(void);
 void line_current_loss_cnt_tick(void);
 void track2_collect_compare(uint16_t c);
@@ -74,6 +77,12 @@ uint16_t swipe_state_idle(uint16_t unused)
     if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x04)) {
         swipe_sensors_read();
         return 0;
+    }
+    if (!(dla_handoff_flags & 1)) {                 /* 2.12: mirror a swipe sensor into dla handoff bit4 */
+        if (swipe_sensor_any)
+            dla_handoff_flags |= 0x10;
+        else
+            dla_handoff_flags &= 0xef;
     }
     if (event_grp23.b.queue_events & 0x08) {
         if (call_input_mode == 1)
@@ -114,7 +123,7 @@ uint16_t swipe_state_idle(uint16_t unused)
 uint16_t swipe_state_machine(void)
 {
     uint8_t cls;
-    if (!(ncc_dla_state_flags.b.craft_call_mode_flags & 0x04)) {
+    if (!(ncc_dla_state_flags.w & 0x0400)) {        /* 2.12: word test (same bit as craft_call_mode_flags bit2) */
         swipe_sensors_read();
         return 0;
     }
@@ -147,6 +156,11 @@ uint16_t swipe_state_machine(void)
         if (swipe_rx_event_class != cls) {
             track2_collect_compare(cls);
             swipe_rx_event_class = cls;
+            if (cls == 5 && swipe_rx_err_bits) {    /* 2.12: with receive errors collect again in direction mode 3 */
+                swipe_rx_dir_mode = 3;
+                swipe_rx_err_bits = 0;
+                track2_collect_compare(cls);
+            }
             task_signal(TASK_SWIPE, 8);
             task_signal(TASK_CARDSLOT, 8);
         }
@@ -175,7 +189,7 @@ uint8_t swipe_buffer_empty_check(void)
         else
             r = 0;
     } else {
-        for (i = 1; i < 255; i++) {
+        for (i = 1; i < 0x200; i++) {          /* 2.12: 0x200-B sample buffer (2.11 255) */
             if (swipe_sample_buf[i]) {
                 f = 0;
                 break;
@@ -339,12 +353,12 @@ void swipe_dma0_setup(void)
     out0(0x21, 0);
     out0(0x22, 0);
     p = 0x23;
-    swipe_sample_setup(0x95ec);
+    swipe_sample_setup(RA_swipe_sample_buf);
     i = 0;
     while (i < 3)
         io_port_store_byte(p++, ((uint8_t *)&swipe_dma_phys_addr_acc.v)[i++]);
-    out0(0x26, 0xff);
-    out0(0x27, 0);
+    out0(0x26, 0);                      /* 2.12: byte count 0x200 (2.11 0xff) */
+    out0(0x27, 2);
     out0(0x31, 0x0c);
     out0(0x32, 0x74);
 }
@@ -356,12 +370,12 @@ void swipe_dma1_setup(void)
     out0(0x2b, 0x40);
     out0(0x2c, 0);
     p = 0x28;
-    swipe_sample_setup(0x95ec);
+    swipe_sample_setup(RA_swipe_sample_buf);
     i = 0;
     while (i < 3)
         io_port_store_byte(p++, ((uint8_t *)&swipe_dma_phys_addr_acc.v)[i++]);
-    out0(0x2e, 0xff);
-    out0(0x2f, 0);
+    out0(0x2e, 0);                      /* 2.12: byte count 0x200 (2.11 0xff) */
+    out0(0x2f, 2);
     irq_disable();
     out0(0x32, in0(0x32) | 0x7a);
     __ei_keep();
@@ -418,34 +432,30 @@ uint16_t track2_symbol_accept(uint8_t mode, uint8_t clear)
     uint8_t sym;
     uint8_t lrc;
     uint8_t done;
-    uint8_t cnt;
-    uint8_t tmp;
     uint8_t pcnt;
-    uint8_t last;
-    int16_t r;
+    int16_t cnt;
+    uint16_t tmp;
     cnt = 0;
     if (mode == 1) {
         swipe_sample_rd_ptr = swipe_sample_buf;
-        while (!(*swipe_sample_rd_ptr & 1) && cnt < 0xff) {
+        while (!(*swipe_sample_rd_ptr & 1) && cnt < 0x200) {
             swipe_sample_rd_ptr++;
             cnt++;
         }
     }
     if (mode == 3) {
-        tmp = 0xff - port_in(0x26);
-        swipe_sample_rd_ptr = swipe_sample_buf + tmp;
-        while (!(*swipe_sample_rd_ptr & 1) && cnt < 0xff) {
+        swipe_sample_rd_ptr = swipe_sample_buf + 0x1ff;
+        while (!(*swipe_sample_rd_ptr & 1) && cnt < 0x200) {
             swipe_sample_rd_ptr--;
             cnt++;
         }
     }
-    if (cnt == 0xff) {
+    if (cnt == 0x200) {
         swipe_rx_err_bits |= 0x08;
         return 0;
     }
     swipe_char_wr_ptr = swipe_char_buf;
     swipe_rx_fs_idx = 0;
-    last = 0;
     done = 0;
     cnt = 0;
     lrc = 0;
@@ -453,11 +463,9 @@ uint16_t track2_symbol_accept(uint8_t mode, uint8_t clear)
     while (done == 0 && cnt <= 0x28) {
         track2_symbol_validate(mode);
         sym = *swipe_char_wr_ptr++;
-        tmp = track2_parity_check(sym);
-        if (tmp) {
-            last = cnt;
+        tmp = (uint8_t)track2_parity_check(sym);
+        if (tmp)
             pcnt++;
-        }
         if (cnt++ >= 0x28)
             swipe_rx_err_bits |= 0x08;
         if (cnt == 1 && sym != 0x0b)
@@ -479,19 +487,12 @@ uint16_t track2_symbol_accept(uint8_t mode, uint8_t clear)
     track2_symbol_validate(mode);
     sym = *swipe_char_wr_ptr++;
     pcnt += (uint8_t)track2_parity_check(sym);
-    if (pcnt == 1) {
-        r = track2_single_bit_repair(last, lrc, sym);
-        if (r >= 0) {
-            pcnt = 0;
-            lrc = r;
-        }
-    }
     if (pcnt)
         swipe_rx_err_bits |= 0x01;
     if ((lrc & 0x0f) != (sym & 0x0f))
         swipe_rx_err_bits |= 0x02;
     if (clear)
-        memset(swipe_sample_buf, 0, 0xff);
+        memset(swipe_sample_buf, 0, 0x200);
     return 0;
 }
 
@@ -556,10 +557,9 @@ uint16_t track2_classify_event(uint8_t mode)
                 if (swipe_rx_event_class == 2)
                     ret = 5;
                 else if (swipe_rx_event_class == 5) {
+                    ret = swipe_rx_event_class;     /* 2.12: class read back, 3 after more than 4 agreeing reads */
                     if (++swipe_same_count_agree > 4)
                         ret = 3;
-                    else
-                        ret = 5;
                 } else
                     ret = 3;
             } else {
@@ -592,30 +592,6 @@ uint16_t track2_classify_event(uint8_t mode)
     return ret;
 }
 
-int16_t track2_single_bit_repair(uint8_t idx, uint8_t a, uint8_t b)
-{
-    uint8_t d;
-    uint8_t t;
-    int16_t ret;
-    ret = 0;
-    swipe_sample_rd_ptr = swipe_char_buf + idx;
-    d = (a ^ b) & 0x0f;
-    if (d == 0) {
-        *swipe_sample_rd_ptr ^= 0x10;
-        ret = a;
-    } else {
-        t = d;
-        while (!(t & 1))
-            t >>= 1;
-        if (t == 1) {
-            *swipe_sample_rd_ptr ^= d;
-            ret = a ^ d;
-        } else
-            ret = -1;
-    }
-    return ret;
-}
-
 void swipe_reset_restart_dma(void)
 {
     dial_pack_state_9582 = 0;
@@ -630,7 +606,7 @@ void line_current_loss_cnt_tick(void)
     extern void event_flag_update(uint16_t code, uint8_t a, uint8_t b);   /* event_flag_update (3-arg) @4930 */
 
     if (!((craft_session_active == 0 || call_state == 0x11) && (ui_cardslot_flags.b.lo & 8) == 0 &&
-          call_state != 0x0D && line_current_loss_limit > 0))
+          call_state != 0x64 && line_current_loss_limit > 0))       /* 2.12: answered state 0x64 (2.11 0x0d) */
         return;
 
     if (lrec_cur_id_if_source_is_1() != 0 && (ncc_dla_state_flags.b.craft_call_mode_flags & 4)) {

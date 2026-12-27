@@ -17,7 +17,6 @@ void rtc_field_to_epoch_2(const uint8_t *f, uint32_t *out);
 void rtc_field_to_epoch_3(const uint8_t *f, uint32_t *out);
 void rtc_field_to_epoch_5(const uint8_t *f, uint32_t *out);
 void rtc_round_down_to_unit_u32(uint32_t *out, uint32_t *in);
-uint32_t rtc_year_leap_bits(uint8_t year);
 void seconds_to_duration3(const uint32_t *secs, uint8_t *d3);
 
 #endif

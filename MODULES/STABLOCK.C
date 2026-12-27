@@ -1,19 +1,6 @@
 /* STABLOCK.C -- Stats block rebuild/commit/flush, alarm LED update, counter add.
  * 9 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_stats_blk86a4_set_adj_sum
-	.public	_stats_blk_scratch_clear
-	.public	_stats_counter_add_by_index
-	.public	_stats_blk_accum_and_commit
-	.public	_stats_block_flush_if_dirty
-	.public	_stats_report_block_rebuild
-	.public	_stats_record_clear_and_seal
-	.public	_stats_alarm_leds_update
-	.public	_stats_block_commit_to_backup
-#endasm
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
@@ -27,18 +14,19 @@
 #include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
+
+#include "EVTFLAG.H"
 #include "KTIME.H"
 #include "KUTIL.H"
 #include "PERTXQ.H"
 
-#include <STRING.H>   /* memcpy: library calls */
-
-struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 extern void *_memcpy();
 extern void *_memset();
-extern void event_flag_update(uint16_t a, uint8_t b, uint8_t c);
 extern void task_signal(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */

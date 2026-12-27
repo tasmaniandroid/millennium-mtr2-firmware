@@ -1,35 +1,91 @@
-; CRDT1_6.ASI: card_t1_xchg_done_clr_ctx30 @ 5d:5daa (46 B) -- hand-written routine: bank 5d 5daa-5dd7, 46 B)  hand-asm, transcribed the transcription step
-;------------------------------------------------------------------------------
-; card_t1_xchg_done_clr_ctx30  (bank 5d 5daa-5dd7, 46 B)  hand-asm, transcribed the transcription step
-; Local labels L5d<addr> = branch targets; calls resolve via the labels tables.
-;------------------------------------------------------------------------------
-; (entry label _card_t1_xchg_done_clr_ctx30:: and the final ret come from the C wrapper)
+; CRDT1_6.ASI: card_t1_tx_byte @ 60:5fd4 (144 B) -- hand-written routine: _card_t1_tx_byte (2.12 60:5fd4, 144 B): T=1 tx state 1 -- prologue bytes (NAD/PCB/LEN) with checksum
+; _card_t1_tx_byte (2.12 60:5fd4, 144 B): T=1 tx state 1 -- prologue bytes (NAD/PCB/LEN) with checksum;
+; at the end of the prologue switch the tx state to card_t1_tx_inf_byte or card_t1_tx_epilogue_byte (2.11 5d:5fd7)
+; (entry label _card_t1_tx_byte:: and the final ret come from the C wrapper)
+	ld	hl,0ffffh
+	call	__fent
 	ld	hl,(_card_t1_ctx)
-	ld	de,30h
+	ld	de,10h
 	add	hl,de
-	ld	de,0h
-	ld	(hl),e
-	inc	hl
-	ld	(hl),d
-	ld	hl,4h
 	push	hl
-	ld	hl,(_card_t1_ctx)
-	push	hl
-	call	_card_task_event_dispatch_alt
-	pop	hl
-	pop	hl
-	ld	hl,(_card_t1_ctx)
-	inc	hl
-	inc	hl
-	inc	hl
 	ld	e,(hl)
 	inc	hl
 	ld	d,(hl)
-	ld	hl,7h
+	inc	de
+	pop	hl
+	ld	(hl),e
+	inc	hl
+	ld	(hl),d
+	dec	de
+	ld	a,(de)
+	ld	(ix-1h),a
+	ld	l,a
+	ld	h,0h
+	push	hl
+	call	_card_t1_checksum_update
+	pop	hl
+	ld	hl,(_card_t1_ctx)
+	ld	de,12h
 	add	hl,de
 	push	hl
 	ld	a,(hl)
-	or	1h
+	dec	a
 	pop	hl
 	ld	(hl),a
-	.extern	_card_task_event_dispatch_alt
+	or	a,a
+	jr	nz,L6305c
+	ld	hl,(_card_t1_ctx)
+	ld	de,1bh
+	add	hl,de
+	inc	hl
+	inc	hl
+	ld	a,(hl)
+	or	a,a
+	jr	nz,L6303a
+	ld	hl,(_card_t1_ctx)
+	ld	de,16h
+	add	hl,de
+	ld	de,_CARD_T1_TX_EPILOGUE_BYTE
+	ld	(hl),e
+	inc	hl
+	ld	(hl),d
+	call	_card_t1_epilogue_is_crc
+	cp	a,1h
+	jr	nz,L6302e
+	ld	a,2h
+	jr	L63030
+L6302e:
+	ld	a,1h
+L63030:
+	ld	hl,(_card_t1_ctx)
+	ld	de,12h
+	add	hl,de
+	ld	(hl),a
+	jr	L6305c
+L6303a:
+	ld	hl,(_card_t1_ctx)
+	ld	de,16h
+	add	hl,de
+	ld	de,_CARD_T1_TX_INF_BYTE
+	ld	(hl),e
+	inc	hl
+	ld	(hl),d
+	ld	hl,(_card_t1_ctx)
+	ld	de,1bh
+	add	hl,de
+	inc	hl
+	inc	hl
+	ld	de,(_card_t1_ctx)
+	ld	c,l
+	ld	b,h
+	ld	hl,12h
+	add	hl,de
+	ld	a,(bc)
+	ld	(hl),a
+L6305c:
+	ld	a,(ix-1h)
+	ld	l,a
+	ld	h,0h
+	ld	sp,ix
+	pop	ix
+	.extern	__fent

@@ -13,16 +13,14 @@
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "AUXDEV.H"
-#include "CALSHOW.H"
+#include "AUXSTAGE.H"
+#include "LRCSTATE.H"
 #include "RATMSG.H"
 #include "UIDISP.H"
-/* prototypes from KIPC.H, LRCSTATE.H, VFDDRV.H, which this module does not include (it declares one of
+#include "VFDDRV.H"
+/* prototypes from CALSHOW.H, KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void vfd_clear_line(uint8_t row);
-extern void vfd_ctrl_cmd(uint8_t code, uint8_t arg);
-extern void vfd_put_char(uint8_t ch);
 
 #define RM_ENT(i) (rate_msg_entries + (uint16_t)(i) * 24 + 4)
 
@@ -32,12 +30,11 @@ extern void vfd_put_char(uint8_t ch);
 
 /* ---- functions this module calls ---- */
 extern void *_memset();
+extern void call_credit_ui_select();
 extern uint8_t  rtc_epoch_to_datetime();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern uint8_t slot_find_first_active();
 extern void task_clear_flags();
 extern void task_clear_flags4_locked(uint16_t task, uint16_t bits);
 extern void task_set_flags();
-extern void vfd_set_cursor(uint8_t);
 
 /* ---- functions defined in this module ---- */
 uint8_t *rate_msg_next_index(void);
@@ -180,12 +177,12 @@ S:
     rate_msg_start(0);
     if (call_flags_a & 0x40)
         goto done;
-    call_stat_via_tariff_lkup(1, 0);
+    call_credit_ui_select(1, 0);
     goto done;
 Y:
     if (event_grp23.w & 0x20) {
         if (rate_msg_option_flags & 2) {
-            call_stat_via_tariff_lkup(0, 0);
+            call_credit_ui_select(0, 0);
             rate_msg_start(0);
             goto done;
         }
@@ -194,7 +191,7 @@ Y:
         goto done;
     if (rate_msg_option_flags & 4)
         goto done;
-    call_stat_via_tariff_lkup(0, 0);
+    call_credit_ui_select(0, 0);
     goto done;
 SW:
     switch (rate_msg_display_state) {
@@ -419,7 +416,7 @@ void rate_msg_format_amount_line(void)
 
 void msgq_init_buf_set_cursor(uint8_t col)
 {
-    ram_90e8 = (struct mnode *)(route_entry_pool.raw + 180);
+    ram_90e8 = (struct mnode *)(RA_route_entry_pool + 180);
     dial_digits_merge_flags = 0;
     dial_digits_merge_tab_index  = 0;
     _memset(dial_digits_merge_out_ptr = msgq_buf, 0, MSGQ_LEN);

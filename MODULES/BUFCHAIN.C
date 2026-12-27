@@ -7,6 +7,8 @@
 #include "DESCBLK.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
+#include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "BLKQUEUE.H"
@@ -15,7 +17,7 @@
 #include "KTIME.H"
 #include "TBLCOPY.H"
 
-#include <STRING.H>
+#include <STRING.H>    /* memcpy: the 2.12 session-context copies are library calls */
 
 #ifdef BANK42_SRC_ALIASES
 
@@ -24,9 +26,7 @@
 struct ctx_b42 { uint8_t *p1; uint16_t p2; struct t3_b42 x; struct t3_b42 y; };
 
 /* ---- functions this module calls ---- */
-extern void  desc_slot_table_clear();   /* K&R: this module's ROM code passes default-promoted arguments */
-extern void dma_block_copy_farmem(uint32_t dst, uint32_t src, uint32_t len);
-extern void event_log_post(uint8_t a, uint8_t b, uint8_t c, const void *d);
+extern void event_log_post(uint16_t a, uint16_t b, uint16_t c, void *d);
 
 /* ---- functions defined in this module ---- */
 uint16_t bufchain_segment_copy_bounded(uint8_t cls, struct chain_desc *d, uint16_t off, int16_t len, uint8_t errbase, uint8_t flag);
@@ -102,7 +102,7 @@ void bufchain_seek_cursor(struct chain_desc *d, struct chain_cur *cur, uint16_t 
     uint16_t inblk = off % 100;
     cur->node = d->head;
     while (skip--) cur->node = desc_pool_table.desc_node_next[cur->node];
-    cur->addr = (uint16_t)(0x87d0 + (uint16_t)cur->node * (uint16_t)100 + inblk);
+    cur->addr = (uint16_t)(RA_desc_pool_nodes + (uint16_t)cur->node * (uint16_t)100 + inblk);
     cur->left = 100 - inblk;
     cur->chunk = (len > cur->left) ? cur->left : len;
 }
@@ -114,7 +114,7 @@ uint16_t bufchain_advance_next_blk(struct chain_cur *cur, uint16_t done, uint16_
     if (done < total) {
         rest = total - done;
         cur->node = desc_pool_table.desc_node_next[cur->node];
-        cur->addr = (uint16_t)(0x87d0 + (uint16_t)cur->node * (uint16_t)100);
+        cur->addr = (uint16_t)(RA_desc_pool_nodes + (uint16_t)cur->node * (uint16_t)100);
         cur->chunk = (rest > 100) ? (int8_t)100 : rest;
     }
     return done;
@@ -194,20 +194,20 @@ uint8_t bufchain_fill_bytes(uint8_t cls, uint32_t h, uint16_t off, uint8_t val, 
     bufchain_seek_cursor(d, &cur, off, n);
     memset(bufchain_scratch_buf, val, (n > 100) ? (int8_t)100 : n);
     for (done = 0; done < n; done = bufchain_advance_next_blk(&cur, done, n))
-        dma_block_copy_farmem((uint32_t)cur.addr + phys_base_ram, phys_ram_base + (uint32_t)0xc890, (uint32_t)cur.chunk);
+        dma_block_copy_farmem((uint32_t)cur.addr + phys_base_ram, phys_ram_base + (uint32_t)RA_bufchain_scratch_buf, (uint32_t)cur.chunk);
     bufchain_note_write_end(d, off, n);
     return 1;
 }
 
 void bufchain_cursor_step_bytes(struct chain_curp *cur, uint16_t total, uint16_t n)
 {
-    if ((uint16_t)(cur->addr + n) < (uint16_t)(0x87d0 + (uint16_t)cur->node * (uint16_t)100 + 100)) {
+    if ((uint16_t)(cur->addr + n) < (uint16_t)(RA_desc_pool_nodes + (uint16_t)cur->node * (uint16_t)100 + 100)) {
         cur->addr += n;
     } else {
         cur->node = desc_pool_table.desc_node_next[cur->node];
         cur->addr = (uint8_t *)(desc_pool_nodes + (uint16_t)cur->node * (uint16_t)100);
     }
-    cur->left = (uint16_t)(0x87d0 + (uint16_t)cur->node * (uint16_t)100 + 100) - (uint16_t)cur->addr;
+    cur->left = (uint16_t)(RA_desc_pool_nodes + (uint16_t)cur->node * (uint16_t)100 + 100) - (uint16_t)cur->addr;
     cur->chunk = (total > cur->left) ? cur->left : total;
 }
 
@@ -282,7 +282,7 @@ uint8_t bufchain_read_via_callback(uint8_t cls, uint32_t h, uint16_t off, int16_
     done = 0;
     desc_pool_lock = 1;
     while (done < n) {
-        dma_block_copy_farmem(phys_ram_base + (uint32_t)0xc890, (uint32_t)cur.addr + phys_base_ram, (uint32_t)cur.chunk);
+        dma_block_copy_farmem(phys_ram_base + (uint32_t)RA_bufchain_scratch_buf, (uint32_t)cur.addr + phys_base_ram, (uint32_t)cur.chunk);
         r = fn(ctx, bufchain_scratch_buf, cur.chunk);
         if (r) break;
         done = bufchain_advance_next_blk(&cur, done, n);

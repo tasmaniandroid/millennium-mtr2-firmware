@@ -8,15 +8,12 @@
 #include "APDUFN.H"
 #include "KERNEL.H"
 #include "CARD.H"
-#include "PROMPT.H"
 #include "GLOBALS.H"
 
-#include "CPUZ180.H"
-
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "TBLCOPY.H"
 
-struct prompt_tbl;
+#include "CPUZ180.H"
+#include "TBLCOPY.H"
 
 /* ---- functions this module calls ---- */
 
@@ -78,11 +75,7 @@ void dma_block_copy_farmem(uint32_t dst, uint32_t src, uint32_t len)
     }
 }
 
-/* ---- natural boundary: the table far-copy DMA setup above, the 256-byte pad, BCD compare range and line flags below.  Not split into two modules: the part above
-   (569 bytes) would have fitted the 1070-byte free tail of window 60, so SLINK's next-fit would
-   have placed it there; the ROM keeps it here, which one object explains without a bank break. ---- */
-
-/* b63_pad_5239 @ 63:5239-5339: typed data at its ROM position (bank CODE) */
+/* b63_pad_5239 @ 66:5239-5339: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t b63_pad_5239[256] = { 0 };

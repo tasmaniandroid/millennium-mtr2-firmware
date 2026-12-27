@@ -9,19 +9,20 @@
 #include "DIALTYPE.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
+#include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
-#include "AUXDEV.H"
+#include "AUXSTAGE.H"
 #include "CALCLIDX.H"
 #include "CALPHNRM.H"
 #include "CALPHVAL.H"
 #include "CDRSUM.H"
+#include "ERRCTR.H"
 #include "KUTIL.H"
-#include "PERTXQ.H"
 /* prototypes from RNGREC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void ring_entry_rec_tbl_write(uint8_t *p, uint8_t idx, uint8_t wr);
@@ -96,7 +97,12 @@ uint8_t call_phase_nibble_validate(uint8_t a, uint8_t b2)
         case 3: inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x19)), call_stats_record_ptr.w); break;
         case 8: inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x1b)), call_stats_record_ptr.w); break;
         case 14: inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x1d)), call_stats_record_ptr.w); break;
-        case 15: inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x1f)), call_stats_record_ptr.w); break;
+        case 15:
+            if (call_class_a.flags & 1)
+                inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x1f)), call_stats_record_ptr.w);
+            else
+                inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x4d)), call_stats_record_ptr.w);   /* 2.12 */
+            break;
         case 6: inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x21)), call_stats_record_ptr.w); break;
         case 5: inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x25)), call_stats_record_ptr.w); break;
         case 9: inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x23)), call_stats_record_ptr.w); break;
@@ -125,7 +131,7 @@ uint8_t call_phase_nibble_validate(uint8_t a, uint8_t b2)
         }
         if (ui_dial_flag0_test()) {
             inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x4b)), call_stats_record_ptr.w);
-            if (call_aux_stage == 5)
+            if (ui_dial_flags & 0x40)    /* 2.11: call_aux_stage == 5 */
                 inc_u16_at((uint16_t *)((uint8_t *)call_stats_record_ptr.w + 1 + (0x4f)), call_stats_record_ptr.w);
             ui_dial_flags |= 0x8000;
         }

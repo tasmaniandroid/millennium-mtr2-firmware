@@ -1,8 +1,8 @@
 ; KISR.ASM -- kernel interrupt service routines (resident, hand assembly)
 ;==============================================================================================
-; kern_isr.asm -- MTR2 (Nortel Millennium, Z180) NKA1X02 2.11 resident region
+; kern_isr.asm -- MTR2 (Nortel Millennium, Z180) NLA1X05 2.12 resident region
 ; PRT0 tick ISR and INT2 ISR (sub-tick / periodic task wake)
-; Placement: CODE linked at 04bfh (ROM 0x04bf-0x0608, 330 B), logical == physical.
+; Placement: CODE linked at 04bfh (ROM 0x04bf-0x0602, 324 B), logical == physical.
 ; Resident routine(s) at 04bf; the source of record, byte-exact against the ROM.
 ; Hand-written assembly (no SC180 codegen shapes: entries share tails / fall through into the next
 ; entry, IX frames are popped right after fetching stack args). C-callable entries follow the SC180
@@ -15,17 +15,12 @@
 	.extern	_ncc_rx_timeout_reset_state
 	.extern	_line_signal_poll_p41_bit7
 	.extern	_line_signal_poll_p41_2c
-	.extern	_dtmf_timeout_poll_b
 	.extern	_dtmf_code_poll
 	.extern	_swipe_state_machine
 	.extern	_csio_peer_link_fsm
 	.extern	_modem_signal_debounce_tick
-	.extern	_hook_countdown_call
 	.extern	_asci_hook_countdown_call
-	.extern	_hook_noop_isr_asci_tail
-	.extern	_hook_noop_isr_dtmf_poll
 	.extern	_card_asci0_timeout_tick
-	.extern	_dtmf_timeout_poll_a
 	.extern	_coin_uart_periodic_check
 	.extern	_asci1_b03_tx_cur
 	.extern	_ring_flags
@@ -42,9 +37,15 @@
 	.extern	_ram_811c
 	.extern	_ram_947b
 	.extern	_ram_96fe
+	.extern	_ram_u8_cab6
+	.extern	_call_0d_line_poll
+	.extern	_int2_active
+	.extern	_itc_shadow
+	.extern	_prt0_prescale
+	.extern	_tick100_count
 
 ;----------------------------------------------------------------------------------------------
-; prt0_tick_isr  (04bfh, 78 B)  PRT0 ISR: clear TIF0, call 49c6/49ea fan-outs, /8 prescaler, os_tick (c03d) / 32-bit tick (c03f/c041)++
+; prt0_tick_isr  (04bfh, 78 B)  PRT0 ISR: clear TIF0, call csio_peer_link_fsm / card_asci0_timeout_tick, /8 prescaler, os_tick (bf3f) / 32-bit tick (bf41/bf43)++
 ;----------------------------------------------------------------------------------------------
 _prt0_tick_isr::
 	call	_isr_enter_save_regs
@@ -53,20 +54,20 @@ _prt0_tick_isr::
 	in0	a,(0dh)
 	call	_csio_peer_link_fsm
 	call	_card_asci0_timeout_tick
-	ld	a,(0c03ah)
+	ld	a,(_prt0_prescale)
 	inc	a
 	cp	8h
 	jp	c,L0508
 	in0	a,(34h)
 	or	4h
-	ld	(0c04ch),a
+	ld	(_itc_shadow),a
 	ld	b,a
-	ld	a,(0c039h)
+	ld	a,(_int2_active)
 	and	a
 	jp	nz,L04ed
 	out0	(34h),b
 L04ed:
-	ld	hl,0c03bh
+	ld	hl,_tick100_count
 	inc	(hl)
 	ld	hl,(_os_tick32)
 	ld	de,1h
@@ -80,11 +81,11 @@ L04ed:
 L0507:
 	xor	a
 L0508:
-	ld	(0c03ah),a
+	ld	(_prt0_prescale),a
 	jp	_isr_exit_restore_regs
 
 ;----------------------------------------------------------------------------------------------
-; int_int2_isr  (050eh, 251 B)  INT2 ISR (vector 0x0102): 100-count sub-tick (c03b/c03c) setting TCB flag 0x40 on tasks bb02/baea, per-N-tick service fan-outs 49a2..49f6, tone_seq_tick, task_post_evt_
+; int_int2_isr  (050eh, 245 B)  INT2 ISR (vector 0x0102): 100-count sub-tick (bf3d/bf3e) setting TCB flag 0x40 on tasks 1/0, per-N-tick service fan-outs (veneers 485f..4895), the call-state-0x0d line poll (cab6), tone_seq_tick, task_post_evt_
 ;----------------------------------------------------------------------------------------------
 _int_int2_isr::
 	di
@@ -103,12 +104,12 @@ _int_int2_isr::
 	ld	a,(_ring_flags)
 	or	4h
 	ld	(_ring_flags),a
-	ld	(0c039h),a
+	ld	(_int2_active),a
 	in0	a,(34h)
 	and	0fbh
 	out0	(34h),a
-	ld	(0c04ch),a
-	ld	hl,0c03bh
+	ld	(_itc_shadow),a
+	ld	hl,_tick100_count
 	ld	a,(hl)
 	and	7fh
 	cp	64h
@@ -173,10 +174,11 @@ L05aa:
 	jr	nz,L05c6
 	call	_line_signal_poll_p41_bit7
 	call	_line_signal_poll_p41_2c
-	call	_dtmf_timeout_poll_b
-	call	_hook_noop_isr_dtmf_poll
 	call	_dtmf_code_poll
-	call	_dtmf_timeout_poll_a
+	ld	a,(_ram_u8_cab6)
+	and	a
+	jr	z,L05c6
+	call	_call_0d_line_poll
 L05c6:
 	ld	a,(_ram_96fe)
 	inc	a
@@ -188,14 +190,12 @@ L05d3:
 	ld	(_ram_96fe),a
 	call	_tone_seq_tick
 	call	_modem_signal_debounce_tick
-	call	_hook_countdown_call
 	call	_asci_hook_countdown_call
-	call	_hook_noop_isr_asci_tail
 	call	_coin_uart_periodic_check
 	di
 	xor	a
-	ld	(0c039h),a
-	ld	a,(0c04ch)
+	ld	(_int2_active),a
+	ld	a,(_itc_shadow)
 	and	4h
 	in0	b,(34h)
 	or	b

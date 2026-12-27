@@ -1,4 +1,4 @@
-; DMASTOP.ASI: dma0_stop @ 03:6936 (14 B) -- hand-written routine
+; DMASTOP.ASI: dma0_stop @ 03:5e56 (14 B) -- hand-written routine
 _DMA0_STOP::
 	call	_isr_enter_save_regs
 	in0	a,(30h)

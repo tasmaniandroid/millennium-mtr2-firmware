@@ -5,12 +5,13 @@
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 
-#define C72_MODE_C655 (alt_digit_mode_flag)    /* c655 */
-
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#define C72_MODE_C655 (alt_digit_mode_flag)    /* c655 */
 
 #include "CDRSUM.H"
 #include "DIGBUF.H"

@@ -9,8 +9,8 @@
 
 void io_port_store_byte(uint16_t port, uint8_t v);   /* hand asm, ASM/BUFRIN_5.ASI */
 uint8_t port_in(uint8_t io_addr);   /* hand asm, ASM/BUFRIN_6.ASI */
-uint16_t ring_has_room_u8(uint16_t a, uint16_t b);   /* hand asm, ASM/BUFRING.ASI */
+uint16_t ring_has_room_u8(uint16_t q, uint8_t n);   /* hand asm, ASM/BUFRING.ASI */
 uint16_t ringbuf_pop_byte(uint8_t *q);   /* hand asm, ASM/BUFRIN_2.ASI */
-void ringbuf_push_byte_stkarg(void *q, uint16_t c);   /* hand asm, ASM/BUFRIN_3.ASI */
+void ringbuf_push_byte_stkarg(uint16_t q, uint8_t b);   /* hand asm, ASM/BUFRIN_3.ASI */
 
 #endif

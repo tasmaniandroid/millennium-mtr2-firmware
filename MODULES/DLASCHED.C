@@ -8,8 +8,6 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-
-#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "KIPC.H"
 #include "NCCSESS.H"
 

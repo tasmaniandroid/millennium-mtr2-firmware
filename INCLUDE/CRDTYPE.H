@@ -9,5 +9,6 @@
 
 uint8_t card_type_match_lookup(uint8_t *p, uint8_t *v);
 void scard_des_key_cache_clear(void);
+void ui_credit_snapshot_reset(void);
 
 #endif

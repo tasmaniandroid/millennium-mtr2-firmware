@@ -19,8 +19,7 @@ struct cdr_open_record_buf_s {            /* 0x3b bytes */
     uint8_t cdr_open_card_digits[0xa];  /* +0e */
     uint32_t cdr_open_charge_acc_a;  /* +18 */
     uint32_t cdr_open_charge_acc_b;  /* +1c */
-    uint16_t cdr_open_charge_seq;  /* +20  call_charge_seq_counter at open */
-    uint8_t cdr_open_date_time[6];  /* +22  rtc_date_time_bytes at open */
+    uint8_t raw_20[8];  /* +20 */
     uint8_t cdr_open_duration3[3];  /* +28 */
     uint8_t cdr_open_call_type;  /* +2b */
     uint8_t cdr_open_auth_stage[8];  /* +2c */

@@ -9,8 +9,12 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
+#define F4936() timer_slot_start(TASK_MENU, 2, 0x108, menu_tmo_default, 0, 0)
+
 #include "CRFCMD.H"
 #include "CRFMENU.H"
 #include "CRFOPS.H"
@@ -22,16 +26,14 @@
 #include "VFDDRV.H"
 /* prototypes from KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
+extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_clr_ev_bits_by_id_exit(uint16_t a, uint16_t b);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void tcb_or_flags4_by_id_locked(uint16_t a, uint16_t b);   /* hand asm, RESIDENT/KIPC.ASM */
-
-#define F4936() timer_slot_start(TASK_MENU, 2, 0x108, menu_tmo_default, 0, 0)
 
 /* ---- functions this module calls ---- */
 extern void cur_tcb_clear_all_flags6(uint16_t a);
-extern void task_clear_flags(uint16_t a, uint16_t b);
 extern void task_clear_flags4_locked(uint16_t a, uint16_t b);
-extern void task_set_flags(uint8_t task, uint16_t val, uint16_t deadline);
 extern void tcb_clear_bits_ix9_by_id(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
@@ -292,7 +294,7 @@ uint8_t craft_op_check_coin_unit(uint8_t a, uint8_t b, uint8_t *out)
         }
         break;
     case 18:
-        if (a == 3) return 1;
+        if (a == 3 || (a == 1 && b == 0x36)) return 1;
         break;
     }
     return 0;

@@ -1,4 +1,4 @@
-; MDMREG_4.ASI: modem_write_cr0_1b @ 03:6382 (8 B) -- hand-written routine
+; MDMREG_4.ASI: modem_write_cr0_1b @ 03:58a2 (8 B) -- hand-written routine
 _MODEM_WRITE_CR0_1B::
 	ld	e,1bh
 	ld	l,0h

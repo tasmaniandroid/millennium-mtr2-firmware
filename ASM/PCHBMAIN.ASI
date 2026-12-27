@@ -1,11 +1,10 @@
-; PCHBMAIN.ASI: b4b_gap_5062 @ 4b:5062 (179 B) -- hand-written routine: bank 4b, logical 5062-5114, 179 B)
-; b4b_gap_5062  (bank 4b, logical 5062-5114, 179 B)
+; PCHBMAIN.ASI: pchan_b_drain_rx_queue @ 4b:5062 (179 B) -- hand-written routine: bank 4b, logical 5062-5114, 179 B)
+; pchan_b_drain_rx_queue  (bank 4b, logical 5062-5114, 179 B)
 ; hand-asm transcribed by the build tools (ROM = decode source only); stack-ABI IX-frame code,
 ; args at (ix+4h).., locals at (ix-1h)..; label L_xxxx = row-frame address of the target.
 	.extern	__fent
 	.extern	__lsub
-	.extern	_far_b3f_6995
-; (entry label _b4b_gap_5062:: and the final ret come from the C wrapper)
+; (entry label _pchan_b_drain_rx_queue:: and the final ret come from the C wrapper)
 	ld	hl,0fff3h
 	call	__fent
 L_5068:
@@ -80,7 +79,7 @@ L_5068:
 	push	hl
 	ld	hl,9h
 	push	hl
-	call	_far_b3f_6995
+	call	_desc_pool_release
 	pop	hl
 	pop	hl
 L_50ff:
@@ -89,7 +88,7 @@ L_50ff:
 	push	hl
 	ld	hl,9h
 	push	hl
-	call	_far_b3f_6995
+	call	_desc_pool_release
 	pop	hl
 	pop	hl
 	jp	L_5068

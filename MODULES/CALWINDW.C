@@ -11,18 +11,21 @@
 #include "CARD.H"
 #include "GLOBALS.H"
 #include "CALL.H"
-#include "HW.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
-#include "CALWINDW.H"
-#include "HWBOOT.H"
-#include "RTCCAL.H"
-#include "TMRSLOT.H"
-#include "UISTATE.H"
 
 struct stats_blk { uint8_t sum; struct stats_sub sub; uint16_t cnt; };
 
+#include "CALWINDW.H"
+#include "HWBOOT.H"
+#include "TMRSLOT.H"
+#include "UISTATE.H"
+/* prototypes from KIPC.H, RTCCAL.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern void rtc_round_down_to_unit_u32(uint32_t *out, uint32_t *in);
+
 /* ---- functions this module calls ---- */
+extern void rtc_field_to_epoch_3(uint8_t *p, uint32_t *out);
 extern void task_signal(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
@@ -31,12 +34,12 @@ void timer20_window_arm_wrapper(void);
 void task20_signal_window_ok(void);
 void task20_signal_window_fail(void);
 uint8_t time_window_clip_u32_pairs(uint8_t *p1, uint8_t *p2, uint32_t *out1, uint32_t *out2);
-void clear_90f5_if_c00b_bit2(void);
+void call_event_hold_clear_nop(void);
 
 int call_state_input_flags_dispatch(int unused)
 {
     if (event_grp0.b.ctl_events & 1) {
-        if (call_state != 0x0d && call_state != 0x12) {
+        if (call_state != 0x64 && call_state != 0x12) {
             ui_swipe_stat_screen_sel();
             return 0;
         }
@@ -50,19 +53,19 @@ int call_state_input_flags_dispatch(int unused)
             call_input_mode = call_input_mode_src;
             call_input_flag_987d = 0;
             if (call_input_mode > 4) call_input_mode = 0;
-            if (call_state != 0x12) ui_mode_start_dispatch(0x40);
+            if (ram_u8_9804 != 0x80) ui_mode_start_dispatch(0x40);
         }
     } else if (event_grp23.w & 2) {
         call_input_mode = 0;
         call_input_flag_987d = 0;
         if (!craft_session_active) {
-            if (call_state != 0x12) ui_mode_start_dispatch(0x40);
+            if (ram_u8_9804 != 0x80) ui_mode_start_dispatch(0x40);
         }
     } else if (event_grp23.w & 4) {
         if (!hw_input_sense(0)) timer20_window_arm_wrapper();
         else { call_input_mode = 0; call_input_flag_987d = 0; }
     }
-    clear_90f5_if_c00b_bit2();
+    call_event_hold_clear_nop();
     return 0;
 }
 
@@ -137,8 +140,6 @@ uint8_t time_window_clip_u32_pairs(uint8_t *p1, uint8_t *p2, uint32_t *out1, uin
     return r;
 }
 
-void clear_90f5_if_c00b_bit2(void)
+void call_event_hold_clear_nop(void)
 {
-    if (event_grp0.b.ctl_events & 4)
-        call_event_hold_flag = 0;
 }

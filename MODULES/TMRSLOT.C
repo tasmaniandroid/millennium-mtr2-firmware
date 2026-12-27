@@ -20,21 +20,23 @@ uint8_t date_leap_year_offset(uint8_t year);
 #include "DT6.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 
 #include "CFGW2DC.H"
+#include "ERRCTR.H"
 #include "KTIME.H"
 #include "KUTIL.H"
-#include "PERTXQ.H"
 #include "RTCCAL.H"
 #include "TMRSLOT.H"
 
 #define TIMER_TABLE_BASE   ((struct timer_entry *)timer_table_base)
 
-#define TIMER_TABLE_END    ((struct timer_entry *)task_table)   /* the timer table ends where the TCB table begins */
+#define TIMER_TABLE_END    ((struct timer_entry *)RA_task_table)   /* == task_table */
 
 #define TF_ENABLED         0x20     /* ring_flags: timer table live                         */
 

@@ -1,41 +1,27 @@
-/* VFDDRV.C -- VFD low-level driver: byte write, status read, put char/int, cursor, clear screen.
- * 10 C function(s), 4 assembly routine(s).
+/* VFDDRV.C -- VFD text output: put char/int/nibble glyph, cursor set, column save/restore, clear screen/line, control commands.
+ * 10 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_vfd_put_char
-	.public	_vfd_put_int_base
-	.public	_put_nibble_glyph
-	.public	_vfd_set_cursor
-	.public	_vfd_col_save
-	.public	_vfd_col_restore
-	.public	_vfd_clear_screen
-	.public	_vfd_clear_line
-	.public	_vfd_last_char_reset
-	.public	_vfd_ctrl_cmd
-	.public	_VFD_WRITE_BYTE
-	.public	_VFD_WRITE_CURSOR
-	.public	_VFD_STATUS_READ
-#endasm
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "UI.H"
 #include "CARD.H"
+#include "EEPROM.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "ERRCTR.H"
 #include "KUTIL.H"
-#include "PERTXQ.H"
 #include "VFDDRV.H"
+#include "VFDPORT.H"
+
+struct ptab;
+
+struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
 /* ---- functions this module calls ---- */
 extern void delay_loop_alt();
-void vfd_write_byte_alt2(uint8_t b);
-extern void vfd_write_byte(uint16_t v);
 
 /* ---- functions defined in this module ---- */
 void vfd_put_char(uint8_t ch);
@@ -48,30 +34,6 @@ void vfd_clear_screen(void);
 void vfd_clear_line(uint8_t row);
 void vfd_last_char_reset(void);
 void vfd_ctrl_cmd(uint8_t code, uint8_t arg);
-
-/* vfd_write_byte_alt2 (03:6a34) -- hand assembly, ASM\VFDDRV.ASI */
-#asm
-	.cseg
-	.include	"ASM\VFDDRV.ASI"
-#endasm
-
-/* vfd_write_cursor (03:6a47) -- hand assembly, ASM\VFDDRV_2.ASI */
-#asm
-	.cseg
-	.include	"ASM\VFDDRV_2.ASI"
-#endasm
-
-/* vfd_status_read (03:6a5a) -- hand assembly, ASM\VFDDRV_3.ASI */
-#asm
-	.cseg
-	.include	"ASM\VFDDRV_3.ASI"
-#endasm
-
-/* mem_fill_20_from_first (03:6a6e): ROM: 03:6a6e (was b03_gap_6a6e) -- hand assembly, ASM\VFDDRV_4.ASI */
-#asm
-	.cseg
-	.include	"ASM\VFDDRV_4.ASI"
-#endasm
 
 void vfd_put_char(uint8_t ch)
 {
@@ -137,7 +99,7 @@ void vfd_col_restore(void)
 
 void vfd_clear_screen(void)
 {
-    vfd_write_byte_alt2(VFD_CLEAR);
+    vfd_write_byte(VFD_CLEAR);
     delay_loop_alt(0x38);
     vfd_set_cursor(0);
 }
@@ -157,13 +119,13 @@ void vfd_ctrl_cmd(uint8_t code, uint8_t arg)
 {
     if (vfd_last_cmd != code || code == 0x16) {
         /* fold the store into the call arg so code (in A) is reused, not reloaded from (ix+4) */
-        vfd_write_byte_alt2(vfd_last_cmd = code);
+        vfd_write_byte(vfd_last_cmd = code);
         switch (code) {
         case 0x11: case 0x12: delay_loop_alt(0x0c); break;
         case 0x13: case 0x14: delay_loop_alt(0x0a); break;
         case 0x16:                                   /* two-byte command */
             delay_loop_alt(9);
-            vfd_write_byte_alt2(arg);
+            vfd_write_byte(arg);
             delay_loop_alt(7);
             break;
         case 0x15: case 0x17: delay_loop_alt(9); break;

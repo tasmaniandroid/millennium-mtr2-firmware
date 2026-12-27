@@ -1,20 +1,6 @@
 /* CFGSEL.C -- Config selection tables: lookup, pick effective, current code, advance.
  * 26 C function(s).
  */
-/* public names in the order the ROM's far-call table lists them */
-#asm
-	.public	_config_sel_needs_advance
-	.public	_config_sel_aabd_validate
-	.public	_config_sel_table_rebuild
-	.public	_config_sel_refresh_state
-	.public	_config_sel_load_default
-	.public	_config_sel_cycle_next_sel0
-	.public	_config_sel_index_lt4
-	.public	_config_sel_count_validate
-	.public	_config_apply_default_sel
-	.public	_config_sel_init_default
-#endasm
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"

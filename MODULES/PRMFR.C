@@ -1,4 +1,4 @@
-/* PRMFR.C -- French prompt table plus 20x20 entry and bounded range copy helpers.
+/* PRMFR.C -- French prompt table, record copy and bounded range copy.
  * 2 C function(s).
  */
 #include "TYPES.H"
@@ -11,10 +11,10 @@
 /* ---- functions this module calls ---- */
 
 /* ---- functions defined in this module ---- */
-void table_entry_copy_20x20(uint8_t *dst, uint16_t idx);
+void prompt_fr_record_copy(uint8_t *dst, uint16_t idx);
 uint8_t table_range_copy_bounded(int16_t start, int16_t len, uint8_t *dst);
 
-/* prompt_fr_tbl @ 66:5000-6f41: typed data at its ROM position (bank CODE) */
+/* prompt_fr_tbl @ 69:5000-6f41: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const struct prompt_tbl prompt_fr_tbl = {
@@ -117,7 +117,7 @@ const struct prompt_tbl prompt_fr_tbl = {
         "     Carte sans     ",   /* 94 */
         "acc\245s \241 ce r\246seau   ",   /* 95 */
         "Probl\246me temporaire ",   /* 96 */
-        " Utilizer une carte ",   /* 97 */
+        "    Recommencez     ",   /* 97 */
         "Probl\246me temporaire ",   /* 98 */
         "    Recommencez     ",   /* 99 */
         "Frais hors capaciter",   /* 100 */
@@ -172,10 +172,10 @@ const struct prompt_tbl prompt_fr_tbl = {
         "     Raccrochez     ",   /* 149 */
         "                    ",   /* 150 */
         "Prise donn\246es active",   /* 151 */
-        "Ins\246rez vorte carte ",   /* 152 */
+        "Ins\246rez votre carte ",   /* 152 */
         "                    ",   /* 153 */
-        "Please lift receiver",   /* 154 */
-        "     off hook       ",   /* 155 */
+        "D\246crocher r\246cepteur ",   /* 154 */
+        "                    ",   /* 155 */
         "                    ",   /* 156 */
         "                    ",   /* 157 */
         "                    ",   /* 158 */
@@ -364,44 +364,44 @@ const struct prompt_tbl prompt_fr_tbl = {
         "                    ",   /* 341 */
         "Prem.     min       ",   /* 342 */
         "Suppl     min       ",   /* 343 */
-        "                    ",   /* 344 */
+        "Entrer code s\246curit\246",   /* 344 */
         "                    ",   /* 345 */
         "                    ",   /* 346 */
-        "                    ",   /* 347 */
-        "                    ",   /* 348 */
-        "                    ",   /* 349 */
-        "                    ",   /* 350 */
-        "                    ",   /* 351 */
-        "                    ",   /* 352 */
-        "                    ",   /* 353 */
-        "                    ",   /* 354 */
+        "Num\246ro non valide   ",   /* 347 */
+        "Service d'entr\246e des",   /* 348 */
+        "donn\246es non libre   ",   /* 349 */
+        "D\246gager la borne    ",   /* 350 */
+        "d'entr\246e des donn\246es",   /* 351 */
+        "Pour devis des      ",   /* 352 */
+        "tarifs,appuyer sur 0",   /* 353 */
+        "Presser * pour aide ",   /* 354 */
         "                    ",   /* 355 */
-        "                    ",   /* 356 */
-        "                    ",   /* 357 */
-        "                    ",   /* 358 */
-        "                    ",   /* 359 */
-        "                    ",   /* 360 */
-        "                    ",   /* 361 */
-        "                    ",   /* 362 */
-        "                    ",   /* 363 */
-        "                    ",   /* 364 */
-        "                    ",   /* 365 */
-        "                    ",   /* 366 */
-        "                    ",   /* 367 */
-        "                    ",   /* 368 */
+        "Choisir type d'appel",   /* 356 */
+        "* :voix, # :donn\246es ",   /* 357 */
+        "Soulever r\246cepteur  ",   /* 358 */
+        "Suivre les consignes",   /* 359 */
+        "Brancher \241 la borne ",   /* 360 */
+        "d'entr\246e des donn\246es",   /* 361 */
+        "Composer le num\246ro  ",   /* 362 */
+        "sur l'ordinateur    ",   /* 363 */
+        "Composer le num\246ro  ",   /* 364 */
+        "depuis l'ordinateur ",   /* 365 */
+        "Veuillez d\246crocher  ",   /* 366 */
+        "Cr\246dit:             ",   /* 367 */
+        "Refaire le num\246ro   ",   /* 368 */
         "                    ",   /* 369 */
-        "                    ",   /* 370 */
-        "                    ",   /* 371 */
-        "                    ",   /* 372 */
-        "                    ",   /* 373 */
-        "                    ",   /* 374 */
-        "                    ",   /* 375 */
-        "                    ",   /* 376 */
-        "                    ",   /* 377 */
-        "                    ",   /* 378 */
-        "                    ",   /* 379 */
-        "                    ",   /* 380 */
-        "                    ",   /* 381 */
+        "Entrer date \246ch\246ance",   /* 370 */
+        "       Mo/An        ",   /* 371 */
+        "ou entrer num\246ro de ",   /* 372 */
+        "carte de cr\246dit.    ",   /* 373 */
+        "Mode maintenance    ",   /* 374 */
+        "Credit:             ",   /* 375 */
+        "Vous avez           ",   /* 376 */
+        ", pour nouv. carte  ",   /* 377 */
+        "Vous avez           ",   /* 378 */
+        "D\246biter en cours    ",   /* 379 */
+        "Vous avez           ",   /* 380 */
+        "carte n'a acun fond ",   /* 381 */
         "                    ",   /* 382 */
         "                    ",   /* 383 */
         "                    ",   /* 384 */
@@ -425,9 +425,9 @@ const struct prompt_tbl prompt_fr_tbl = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-void table_entry_copy_20x20(uint8_t *dst, uint16_t idx)
+void prompt_fr_record_copy(uint8_t *dst, uint16_t idx)
 {
-    memcpy(dst, m66_tbl_5001 + idx * 20, 20);
+    memcpy(dst, prompt_tbl_recs + idx * 20, 20);
 }
 
 uint8_t table_range_copy_bounded(int16_t start, int16_t len, uint8_t *dst)

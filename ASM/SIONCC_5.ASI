@@ -8,8 +8,7 @@ _NCC_RX_ERR_POST_CODE7::
 	ld	a,7h
 	ld	(_ncc_rx_error_code),a
 	ld	b,80h
-	jp	X50f4
+	jp	_NCC_RX_STATE_STORE
 	ret
 	.extern	_task_post_data_noevt
 	.extern	_ncc_rx_error_code
-	.extern	X50f4

@@ -30,7 +30,7 @@ struct q5a_cs {
 
 /* ---- functions defined in this module ---- */
 void prt1_start_period(uint8_t a, uint16_t b);
-void prt1_stop_b5a(void);
+void prt1_stop_b5d(void);
 uint8_t ret_1_if_ff_else_2(uint8_t a);
 uint16_t card_calc_rate_fi_di(uint8_t fi, uint8_t di);
 uint16_t card_pow2_tab_mul80_plus1(uint8_t n);
@@ -39,7 +39,7 @@ uint16_t card_dx_tab_scale_div_rate(uint8_t wi, uint8_t di, uint16_t rate);
 uint8_t card_byte_inverse_convert(uint8_t conv, uint8_t byte);
 void card_set_handler_table(struct card_slot *s, card_handler_fn h0, card_handler_fn h1, card_handler_fn h2, card_handler_fn h3, card_handler_fn h4);
 
-/* card_pow2_tab @ 5a:605f-607f: typed data at its ROM position (bank CODE) */
+/* card_pow2_tab @ 5d:605f-607f: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint16_t card_pow2_tab[16] = {
@@ -49,7 +49,7 @@ const uint16_t card_pow2_tab[16] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* card_inv_tab_607f @ 5a:607f-617f: typed data at its ROM position (bank CODE) */
+/* card_inv_tab_607f @ 5d:607f-617f: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t card_inv_tab_607f[256] = {
@@ -73,7 +73,7 @@ const uint8_t card_inv_tab_607f[256] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* card_dx64_tab_617f @ 5a:617f-619f: typed data at its ROM position (bank CODE) */
+/* card_dx64_tab_617f @ 5d:617f-619f: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint16_t card_dx64_tab_617f[16] = {
@@ -83,7 +83,7 @@ const uint16_t card_dx64_tab_617f[16] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* card_fbaud_tab @ 5a:619f-61bf: typed data at its ROM position (bank CODE) */
+/* card_fbaud_tab @ 5d:619f-61bf: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint16_t card_fbaud_tab[16] = {
@@ -103,7 +103,7 @@ void prt1_start_period(uint8_t a, uint16_t b)
     out0(0x10, in0(0x10) | 0x22);
 }
 
-void prt1_stop_b5a(void)
+void prt1_stop_b5d(void)
 {
     IO_AND(TCR, 0x1d);
 }

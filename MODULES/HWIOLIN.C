@@ -10,12 +10,10 @@
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "EVTFLAG.H"
-#include "LRCSTATE.H"
 #include "SATINC.H"
 
 /* ---- functions this module calls ---- */
 extern void event_log_post(uint8_t subsys, uint8_t code, uint8_t a, void *b);
-extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 void io_lines_86_8b_ctl_by_mode(uint8_t *p, uint8_t *q1, uint8_t *q2);

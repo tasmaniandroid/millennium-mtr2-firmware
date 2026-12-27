@@ -1,4 +1,4 @@
-; MDMRE_22.ASI: modem_signal_debounce_tick @ 03:653b (158 B) -- hand-written routine
+; MDMRE_22.ASI: modem_signal_debounce_tick @ 03:5a5b (158 B) -- hand-written routine
 _MODEM_SIGNAL_DEBOUNCE_TICK::
 	ld	a,(_slot_any_armed_flag)
 	or	a,a

@@ -11,26 +11,26 @@
 #include "CARD.H"
 #include "PROMPT.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
 #include "CALACCT.H"
-#include "CALCDRPF.H"
+#include "CALEV44.H"
 #include "CALPHNRM.H"
 #include "KTIME.H"
+#include "LRCSTATE.H"
 #include "PERLINK.H"
 #include "RNGCHK.H"
-
-#include <STRING.H>
-
-/* prototypes from KIPC.H, LRCSTATE.H, which this module does not include (it declares one of
+/* prototypes from KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
-extern uint8_t lrec_current_differs_prev(void);
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void tcb_or_flags4_by_id_locked(uint16_t a, uint16_t b);   /* hand asm, RESIDENT/KIPC.ASM */
 
+#include <STRING.H>    /* memcpy (lib 129b) */
+
 /* ---- functions this module calls ---- */
-extern uint8_t cardslot_tstamp_validate(int32_t v, uint8_t f);
 extern void task_flags_reset_clr_slots(uint16_t a);
 extern void task_or_byte6(uint16_t a, uint16_t b);
 
@@ -40,8 +40,6 @@ void call_accounting_reset_full(void);
 void call_tick_1s_countdown(void);
 void prompt_en_record_copy(uint8_t *dst, uint16_t idx);
 uint8_t prompt_en_region_read(uint16_t off, uint16_t len, uint8_t *dst);
-
-struct prompt_tbl;
 
 void call_acct_reset_partial(void)
 {
@@ -85,7 +83,7 @@ void call_tick_1s_countdown(void)
     uint8_t res;
     uint8_t flag;
 
-    if (call_sub_state != 0x12 && call_sub_state != 0x23 && call_sub_state != 0x36)
+    if (call_sub_state != 0x13 && call_sub_state != 0x24 && call_sub_state != 0x36)
         return;
     if ((ui_prompt_mode_flags & 0x10) == 0) {
         sched_lock();
@@ -106,38 +104,38 @@ void call_tick_1s_countdown(void)
                 if (call_wait_event_retry_3x() == 0)
                     call_phase_epilogue();
             }
-        } else if (call_phase == 0x10) {
+        }
+        if (call_phase == 0x10) {
             if (call_msg_remaining_i16 <= 0) {
                 if (ui_prompt_elapsed.sl > 0 || (ui_prompt_mode_flags & 0x20) != 0) {
                     if (lrec_current_differs_prev() != 0) {
                         snapshot_save_or_restore();
-                        cdr_flags_98c8 |= 8;
+                        cdr_flags_98c8 |= 0x18;
                     }
-                    if (call_period_timer_armed != 0)
-                        return;
-                    if (call_mode_flags_bits4_5_any() == 1)
-                        flag = 0;
-                    else
-                        flag = 1;
-                    res = cardslot_tstamp_validate(((int32_t)call_charge_pending), flag);
-                    if (res == 2) {
-                        call_phase_epilogue();
-                        return;
-                    }
-                    if (res == 1) {
-                        call_period_timer_armed = 1;
-                        call_msg_digit_buf.call_tick_snapshot_u32 = dl_schedule_timer_arg.sl;
-                        task_set_flags(TASK_CALL_UI_EVENTS, 2, 0x2bc);
+                    if (call_period_timer_armed == 0) {
+                        if (call_mode_flags_bits4_5_any() == 1)
+                            flag = 0;
+                        else
+                            flag = 1;
+                        res = cardslot_tstamp_validate(call_charge_pending, flag);
+                        if ((cdr_flags_98c8 & 0x10) != 0)
+                            cdr_active_rec_ts_capture();
+                        if (res == 2)
+                            call_phase_epilogue();
+                        else if (res == 1) {
+                            call_period_timer_armed = 1;
+                            call_msg_digit_buf.call_tick_snapshot_u32 = dl_schedule_timer_arg.sl;
+                            task_set_flags(TASK_CALL_UI_EVENTS, 2, 0x2bc);
+                        }
                     }
                 } else {
                     task_signal(TASK_CALL_UI_EVENTS, 0x40);
-                    cardslot_time_rounded = ((int32_t)cdr_call_record_buf.f.cardslot_timestamp_seconds);
-                    if (cardslot_time_rounded % 60 != 0)
-                        cardslot_time_rounded = (((int32_t)cdr_call_record_buf.f.cardslot_timestamp_seconds) / 60) * 60;
+                    cardslot_time_rounded = cdr_call_record_buf.f.cardslot_timestamp_seconds;
                     cdr_flags_98c8 |= 0x10;
                 }
             }
-        } else if (call_phase == 1) {
+        }
+        if (call_phase == 1) {
             if (call_wait_event_retry_3x() == 0)
                 call_phase_epilogue();
         }
@@ -147,7 +145,7 @@ void call_tick_1s_countdown(void)
     }
 }
 
-/* prompt_en_tbl @ 63:5b3a-7a7b: typed data at its ROM position (bank CODE) */
+/* prompt_en_tbl @ 66:5b0f-7a50: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const struct prompt_tbl prompt_en_tbl = {
@@ -497,44 +495,44 @@ const struct prompt_tbl prompt_en_tbl = {
         "     was denied     ",   /* 341 */
         "First     min       ",   /* 342 */
         "Add'l     min       ",   /* 343 */
-        "                    ",   /* 344 */
+        "Enter Security Code ",   /* 344 */
         "                    ",   /* 345 */
         "                    ",   /* 346 */
-        "                    ",   /* 347 */
-        "                    ",   /* 348 */
-        "                    ",   /* 349 */
-        "                    ",   /* 350 */
-        "                    ",   /* 351 */
-        "                    ",   /* 352 */
-        "                    ",   /* 353 */
-        "                    ",   /* 354 */
+        "Invalid phone number",   /* 347 */
+        " Data port service  ",   /* 348 */
+        "   not available    ",   /* 349 */
+        "    Please clear    ",   /* 350 */
+        "     data port      ",   /* 351 */
+        "For a rate quote,   ",   /* 352 */
+        "Press 0             ",   /* 353 */
+        "Press * for help    ",   /* 354 */
         "                    ",   /* 355 */
-        "                    ",   /* 356 */
-        "                    ",   /* 357 */
-        "                    ",   /* 358 */
-        "                    ",   /* 359 */
-        "                    ",   /* 360 */
-        "                    ",   /* 361 */
-        "                    ",   /* 362 */
-        "                    ",   /* 363 */
-        "                    ",   /* 364 */
-        "                    ",   /* 365 */
-        "                    ",   /* 366 */
-        "                    ",   /* 367 */
-        "                    ",   /* 368 */
+        "Select call type    ",   /* 356 */
+        "* = voice, # = data ",   /* 357 */
+        "Please lift receiver",   /* 358 */
+        "Follow instructions ",   /* 359 */
+        "Connect device to   ",   /* 360 */
+        "data port           ",   /* 361 */
+        "Setup phone number  ",   /* 362 */
+        "on device           ",   /* 363 */
+        "Dial number from    ",   /* 364 */
+        "device              ",   /* 365 */
+        "Please lift receiver",   /* 366 */
+        "Credit:             ",   /* 367 */
+        "Redial the number as",   /* 368 */
         "                    ",   /* 369 */
-        "                    ",   /* 370 */
-        "                    ",   /* 371 */
-        "                    ",   /* 372 */
-        "                    ",   /* 373 */
-        "                    ",   /* 374 */
-        "                    ",   /* 375 */
-        "                    ",   /* 376 */
-        "                    ",   /* 377 */
-        "                    ",   /* 378 */
-        "                    ",   /* 379 */
-        "                    ",   /* 380 */
-        "                    ",   /* 381 */
+        " Enter expiry date  ",   /* 370 */
+        "       MM/YY        ",   /* 371 */
+        "or enter credit card",   /* 372 */
+        "number              ",   /* 373 */
+        "Maintenance Mode    ",   /* 374 */
+        "Credit:             ",   /* 375 */
+        "Time for call       ",   /* 376 */
+        "Use , to change card",   /* 377 */
+        "Time for call       ",   /* 378 */
+        "Card is being debit ",   /* 379 */
+        "Time for call       ",   /* 380 */
+        "   Card is empty    ",   /* 381 */
         "                    ",   /* 382 */
         "                    ",   /* 383 */
         "                    ",   /* 384 */
@@ -560,7 +558,7 @@ const struct prompt_tbl prompt_en_tbl = {
 
 void prompt_en_record_copy(uint8_t *dst, uint16_t idx)
 {
-    memcpy(dst, m63_prompt_tbl_5b3b + idx * 20, 20);
+    memcpy(dst, (const uint8_t *)prompt_en_tbl.rec + idx * 20, 20);
 }
 
 uint8_t prompt_en_region_read(uint16_t off, uint16_t len, uint8_t *dst)

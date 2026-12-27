@@ -8,9 +8,9 @@
 #include "UI.H"
 
 void periph_task14_clear_notify(void);
+void ui_msg_request(uint8_t m, uint16_t word);
 void ui_slot_ctl(uint8_t flags, uint8_t id, uint16_t word);
 void ui_slot_ctl_post_0x11(uint16_t word);
 void speech_prompt_state_reset(void);
-void ui_msg_request(uint8_t m, uint16_t word);
 
 #endif

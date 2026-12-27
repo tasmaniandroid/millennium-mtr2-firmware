@@ -1,22 +1,24 @@
 /* BYTECVT.C -- BCD unpack to ASCII/digit bytes, Luhn check digit, digit count; heap free-and-clear; big/little-endian 2/3/4-byte <-> u32 conversions; u32 to packed BCD and BCD digit accumulate step.
  * 19 C function(s).
  */
-
 #include "TYPES.H"
 #include "BUFPOOL.H"
 #include "CARDSLOT.H"
 #include "APDUFN.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "BYTECVT.H"
+#include "LRCSTATE.H"
 #include "SATINC.H"
 
 #include <STRING.H>
 
 /* ---- functions this module calls ---- */
 extern void free(void *);
+extern void lrec_state_reset(uint8_t unused);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 
 /* ---- functions defined in this module ---- */
 void bcd_unpack_to_ascii(const uint8_t *src, uint8_t *dst, uint8_t n);

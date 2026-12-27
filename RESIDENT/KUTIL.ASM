@@ -1,9 +1,9 @@
 ; KUTIL.ASM -- kernel utility routines (resident, hand assembly)
 ;==============================================================================================
-; kern_util.asm -- MTR2 (Nortel Millennium, Z180) NKA1X02 2.11 resident region
+; kern_util.asm -- MTR2 (Nortel Millennium, Z180) NLA1X05 2.12 resident region
 ; scheduler-locked counter/snapshot helpers, checksum, busy delays
-; Placement: CODE linked at 09eeh (ROM 0x09ee-0x0b73, 390 B), logical == physical.
-; Resident routine(s) at 09ee; the source of record, byte-exact against the ROM.
+; Placement: CODE linked at 09e8h (ROM 0x09e8-0x0b6d, 390 B), logical == physical.
+; Resident routine(s) at 09e8; the source of record, byte-exact against the ROM.
 ; Hand-written assembly (no SC180 codegen shapes: entries share tails / fall through into the next
 ; entry, IX frames are popped right after fetching stack args). C-callable entries follow the SC180
 ; ABI as observed here: arg1 in HL (its stack slot (ix+4) is not re-read), arg2.. at (ix+6),(ix+8);
@@ -16,7 +16,7 @@
 	.extern	_sched_unlock
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_copy4_inc_u32  (09eeh, 60 B)  4-byte counter +1 snapshot into c005, copied back under sched_lock (batch3)
+; sched_locked_copy4_inc_u32  (09e8h, 60 B)  4-byte counter +1 snapshot into timer_now (beb5), copied back under sched_lock (batch3)
 ;----------------------------------------------------------------------------------------------
 _sched_locked_copy4_inc_u32::
 	push	ix
@@ -26,10 +26,10 @@ _sched_locked_copy4_inc_u32::
 	ld	d,(ix+7h)
 	pop	ix
 	ld	a,4h
-	jr	L0a14
+	jr	L0a0e
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_copy3_inc_u32_alt  (0a02h, 58 B)  3-byte variant of 09ee
+; sched_locked_copy3_inc_u32_alt  (09fch, 58 B)  3-byte variant of 09e8
 ;----------------------------------------------------------------------------------------------
 _sched_locked_copy3_inc_u32_alt::
 	push	ix
@@ -39,7 +39,7 @@ _sched_locked_copy3_inc_u32_alt::
 	ld	d,(ix+7h)
 	pop	ix
 	ld	a,3h
-L0a14:
+L0a0e:
 	push	ix
 	push	hl
 	pop	ix
@@ -57,10 +57,10 @@ L0a14:
 	pop	hl
 	pop	ix
 	ld	b,a
-	jr	L0a76
+	jr	L0a70
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_snapshot4  (0a3ch, 20 B)  delay loops then copy 4 bytes from c005 under sched_lock (timer helper) (batch3)
+; sched_locked_snapshot4  (0a36h, 20 B)  delay loops then copy 4 bytes from timer_now (beb5) under sched_lock (timer helper) (batch3)
 ;----------------------------------------------------------------------------------------------
 _sched_locked_snapshot4::
 	push	ix
@@ -70,10 +70,10 @@ _sched_locked_snapshot4::
 	ld	d,(ix+7h)
 	pop	ix
 	ld	b,4h
-	jr	L0a76
+	jr	L0a70
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_snapshot3  (0a50h, 20 B)  3-byte variant of 0a3c (batch3)
+; sched_locked_snapshot3  (0a4ah, 20 B)  3-byte variant of 0a36 (batch3)
 ;----------------------------------------------------------------------------------------------
 _sched_locked_snapshot3::
 	push	ix
@@ -83,10 +83,10 @@ _sched_locked_snapshot3::
 	ld	d,(ix+7h)
 	pop	ix
 	ld	b,3h
-	jr	L0a76
+	jr	L0a70
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_snapshot2  (0a64h, 67 B)  2-byte variant of 0a3c (batch3)
+; sched_locked_snapshot2  (0a5eh, 67 B)  2-byte variant of 0a36 (batch3)
 ;----------------------------------------------------------------------------------------------
 _sched_locked_snapshot2::
 	push	ix
@@ -96,7 +96,7 @@ _sched_locked_snapshot2::
 	ld	d,(ix+7h)
 	pop	ix
 	ld	b,2h
-L0a76:
+L0a70:
 	ld	a,(de)
 	push	de
 	ld	d,h
@@ -115,24 +115,24 @@ L0a76:
 	pop	bc
 	call	_sched_lock
 	ld	(bc),a
-	jr	L0a96
+	jr	L0a90
 	; --- unreachable here, no direct call/jp to it anywhere in the ROM (dead entry or data; kept as ROM content) ---
 	call	_sched_lock
-L0a96:
+L0a90:
 	ld	c,e
 	ld	b,0h
 	ld	de,_timer_now
 	ex	de,hl
 	ld	a,c
 	and	a
-	jr	nz,L0aa2
+	jr	nz,L0a9c
 	nop
-L0aa2:
+L0a9c:
 	ldir
 	jp	_sched_unlock
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_store8_clear_u16  (0aa7h, 37 B)  store byte, clear u16 at p4 under sched_lock (batch3)
+; sched_locked_store8_clear_u16  (0aa1h, 37 B)  store byte, clear u16 at p4 under sched_lock (batch3)
 ;----------------------------------------------------------------------------------------------
 _sched_locked_store8_clear_u16::
 	push	ix
@@ -147,16 +147,16 @@ _sched_locked_store8_clear_u16::
 	ld	(hl),e
 	ld	a,c
 	or	b
-	jr	z,L0ac9
+	jr	z,L0ac3
 	xor	a
 	ld	(bc),a
 	inc	bc
 	ld	(bc),a
-L0ac9:
+L0ac3:
 	jp	_sched_unlock
 
 ;----------------------------------------------------------------------------------------------
-; inc_u16_at  (0acch, 36 B)  16-bit increment of word at ptr, under sched_lock (stat counters) (~87) [tentative]
+; inc_u16_at  (0ac6h, 36 B)  16-bit increment of word at ptr, under sched_lock (stat counters) (~87) [tentative]
 ;----------------------------------------------------------------------------------------------
 _inc_u16_at::
 	push	ix
@@ -183,7 +183,7 @@ _inc_u16_at::
 	jp	_sched_unlock
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_delta_update  (0af0h, 34 B)  sched_lock; *p3 = (*p3-*HL)+p4; *HL=p4 (batch3)
+; sched_locked_delta_update  (0aeah, 34 B)  sched_lock; *p3 = (*p3-*HL)+p4; *HL=p4 (batch3)
 ;----------------------------------------------------------------------------------------------
 _sched_locked_delta_update::
 	push	ix
@@ -204,7 +204,7 @@ _sched_locked_delta_update::
 	jp	_sched_unlock
 
 ;----------------------------------------------------------------------------------------------
-; sum8_buf  (0b12h, 26 B)  8-bit additive checksum over a buffer (~20) [tentative]
+; sum8_buf  (0b0ch, 26 B)  8-bit additive checksum over a buffer (~20) [tentative]
 ;----------------------------------------------------------------------------------------------
 _sum8_buf::
 	push	ix
@@ -222,7 +222,7 @@ _sum8_buf::
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; delay_then_store_byte  (0b2ch, 31 B)  read *p, delay via 0b57, store back; returns byte
+; delay_then_store_byte  (0b26h, 31 B)  read *p, delay via 0b51, store back; returns byte
 ;----------------------------------------------------------------------------------------------
 _delay_then_store_byte::
 	push	ix
@@ -241,11 +241,11 @@ _delay_then_store_byte::
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; busy_delay_loop_a  (0b4bh, 12 B)  decrement-to-zero spin loop (batch3)
+; busy_delay_loop_a  (0b45h, 12 B)  decrement-to-zero spin loop (batch3)
 ;----------------------------------------------------------------------------------------------
 _busy_delay_loop_a::
 	push	de
-L0b4c:
+L0b46:
 	sub	(hl)
 	inc	hl
 	dec	bc
@@ -253,16 +253,16 @@ L0b4c:
 	ld	a,b
 	or	c
 	ld	a,e
-	jr	nz,L0b4c
+	jr	nz,L0b46
 	pop	de
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; busy_delay_loop_b  (0b57h, 12 B)  decrement-to-zero spin loop (batch3)
+; busy_delay_loop_b  (0b51h, 12 B)  decrement-to-zero spin loop (batch3)
 ;----------------------------------------------------------------------------------------------
 _busy_delay_loop_b::
 	push	de
-L0b58:
+L0b52:
 	add	a,(hl)
 	inc	hl
 	dec	bc
@@ -270,12 +270,12 @@ L0b58:
 	ld	a,b
 	or	c
 	ld	a,e
-	jr	nz,L0b58
+	jr	nz,L0b52
 	pop	de
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; delay_loop  (0b63h, 17 B)  busy-wait timing loop (HL=count; VFD bus timing) (~15)
+; delay_loop  (0b5dh, 17 B)  busy-wait timing loop (HL=count; VFD bus timing) (~15)
 ;----------------------------------------------------------------------------------------------
 _delay_loop::
 	nop

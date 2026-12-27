@@ -5,15 +5,15 @@
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
    code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern uint8_t line_cfg_b2_get();
-extern void call_gate_dispatch_check();
-extern uint8_t call_event_flag_gate();
+extern void call_gate_dispatch_check(uint8_t a);
+extern uint8_t call_event_flag_gate(void);
 extern uint8_t call_flag_bit_test();
 extern uint8_t call_route_copy_digits();
 extern void call_route_rebuild_string();
-extern uint8_t coin_vend_threshold_check();
-extern uint8_t cdr_flag_filter(uint8_t k);
+extern uint8_t coin_vend_threshold_check(void);
+extern uint8_t cdr_flag_filter();
 extern uint8_t call_route_select_index();
+extern uint8_t line_cfg_b2_get();
 
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -21,33 +21,32 @@ extern uint8_t call_route_select_index();
 #include "RAMVIEWS.H"
 #include "DIALTYPE.H"
 #include "CDRRECT.H"
+#include "CALLBUFS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "AUXDEV.H"
+#include "CALL.H"
 #include "CALACT.H"
+#include "CALALLOC.H"
 #include "CALCLTBL.H"
 #include "CALDIAL.H"
 #include "CALDIGCP.H"
 #include "CALEVENT.H"
-#include "CALGATE.H"
 #include "CALMODCH.H"
-#include "CALPHNRM.H"
 #include "CALROUTE.H"
+#include "CALSTATE.H"
 #include "CALTONE.H"
+#include "CDRRESET.H"
 #include "CMDTAB.H"
 #include "KSCHED.H"
-#include "UIDISP.H"
+#include "LRCSTATE.H"
 
-#include <STRING.H>   /* memcpy, memset: library calls */
+#include <STRING.H>
 
 /* ---- functions this module calls ---- */
 
-extern uint8_t call_alloc_wrapper(void);
-extern void call_state_step(uint16_t mode);
-extern uint8_t lrec_cur_id_if_source_is_1(void);
-extern uint8_t slot_find_first_active(void);
+extern void call_phase_update_by_event(uint8_t *a, const uint8_t *b, uint8_t n);
 
 /* ---- functions defined in this module ---- */
 void call_flag_mode_unrouted(void);
@@ -72,15 +71,20 @@ void call_flag_mode_unrouted(void)
     uint8_t r;
     r = call_route_select_index(call_class_a.type);
     if (cdr_flag_filter(call_class_a.type)) {
-        if (r == 0 || r == 0xff)
+        if (r == 0 || r == 0xff || r == rate_triple_2[1])
             call_flags_a |= 2;
     }
 }
 
 void call_dial_start_dispatch(void)
 {
+    uint8_t k;
     if ((call_phase == 2 || call_phase == 1) && (dial_option_flags_aab6 & 1)
         && (call_class_a.type & 0x0f) == 8) {
+        if (!(call_mode_flags_9464 & 2) && !(call_flags_a & 8)) {
+            k = dial_class_variant == 2 ? 2 : 1;
+            call_save_dial_buf_by_type(k);
+        }
         call_dial_sel_rate_mode_start();
         return;
     }
@@ -113,10 +117,7 @@ void call_dial_start_dispatch(void)
         return;
     }
     context_push(TASK_UI_CALL_SCREEN, 0x80, 0);
-    if (!ui_dial_flag0_test() || (call_dial_flags_aab9 & 2) || !(ui_prompt_mode_flags & 2))
-        call_mode_set_bit2_dispatch();
-    else
-        ui_state_set(0x3c);
+    call_mode_set_bit2_dispatch();
     call_state = 4;
 }
 
@@ -138,28 +139,9 @@ uint8_t call_setup_dialed_number(void)
 
 void call_commit_dialed_number(void)
 {
-    uint8_t a;
-    uint8_t b;
-    if (!(call_flags_a & 8) && dial_class_variant == 0 && (dial_option_flags_aab6 & 0x20) && (call_class_a.type & 0x0f) != 7) {
+    if (!(call_flags_a & 8) && dial_class_variant == 0 && (dial_option_flags_aab6 & 0x20) &&
+        (call_class_a.type & 0x0f) != 7 && (call_class_a.type & 0x0f) != 9 && (call_class_a.type & 0x0f) != 0x0a)
         call_save_dial_buf_by_type(0);
-        switch (call_phase) {
-        case 3:
-            if (call_commit_flag)
-                memcpy(dial_class_entry_buf, dial_digit_buf, 0x34);
-            call_class_a.type = 0x33;
-            break;
-        case 0x10:
-            a = slot_find_first_active();
-            b = line_cfg_b2_get(a);
-            call_class_a.type = b | 3;
-            break;
-        case 1:
-            if ((call_class_a.type & 0x0f) == 8)
-                memcpy(dial_class_entry_buf, dial_digit_buf, 0x34);
-            call_class_a.type = 0x43;
-            break;
-        }
-    }
 }
 
 void call_dial_sel_rate_mode_start(void)
@@ -197,6 +179,8 @@ void call_save_dial_buf_by_type(uint8_t kind)
     uint8_t buf[52];
     uint8_t i;
     uint8_t n;
+    uint8_t slot;
+    uint8_t cls;
     memset(buf, 0, 0x34);
     dial_digit_cursor = dial_digit_buf;
     w = buf;
@@ -209,9 +193,12 @@ void call_save_dial_buf_by_type(uint8_t kind)
     case 0:
         if (call_class_a.status == 1 || (call_class_a.type & 0x0f) == 0x0b)
             break;
+        if (tariff_code_word != 0 && ((tariff_load_flags & 1) || (call_dial_flags_aab9 & 0x80)))
+            break;
         if (*dial_digit_cursor == 1 || *dial_digit_cursor == 0x0a)
             *dial_digit_cursor++;
-        if (call_dial_buf_saved_flag == 0 && (dial_option_flags_aab6 & 0x80)) {
+        if (call_dial_buf_saved_flag == 0 && (dial_option_flags_aab6 & 0x80) &&
+            (call_msg_digit_buf.line_flags_93cc & 2)) {
             for (i = 0; i < 3; i++)
                 *dial_digit_cursor++;
         }
@@ -219,8 +206,23 @@ void call_save_dial_buf_by_type(uint8_t kind)
             *w++ = *dial_digit_cursor++;
         *w++ = 0;
         memcpy(dial_digit_buf, buf, 0x34);
+        call_mode_flags_9464 &= 0xdf;
+        switch (call_phase) {
+        case 3:
+            call_class_a.type = 0x33;
+            break;
+        case 0x10:
+            slot = slot_find_first_active();
+            cls = line_cfg_b2_get(slot);
+            call_class_a.type = cls | 3;
+            break;
+        case 1:
+            call_class_a.type = 0x43;
+            break;
+        }
         break;
     case 1:
+    case 2:
         if (*dial_digit_cursor != 1 && *dial_digit_cursor != 0x0a)
             *w++ = 0x0a;
         if (*dial_digit_cursor == 0x0a)
@@ -229,7 +231,7 @@ void call_save_dial_buf_by_type(uint8_t kind)
             *dial_digit_cursor++;
             *w++ = 0x0a;
         }
-        if (call_dial_buf_saved_flag != 0 && !(dial_pack_flags_aab5 & 8)) {
+        if (call_dial_buf_saved_flag != 0 && !(dial_pack_flags_aab5 & 8) && kind == 1) {
             call_dial_buf_saved_flag = 0;
             *w++ = (dial_digits.raw[0] & 0xf0) >> 4;
             if ((dial_digits.raw[0] & 0x0f) == 0)
@@ -245,6 +247,7 @@ void call_save_dial_buf_by_type(uint8_t kind)
             *w++ = *dial_digit_cursor++;
         *w++ = 0;
         memcpy(dial_digit_buf, buf, 0x34);
+        call_mode_flags_9464 |= 0x20;
         memcpy(dial_class_entry_buf, dial_digit_buf, 0x34);
         call_class_a.type = (call_class_a.type & 0xf0) | 8;
         break;
@@ -257,6 +260,7 @@ void call_dial_complete_route(void)
         if (dial_option_flags_aab6 & 1) {
             if (!(call_mode_flags_9464 & 2))
                 call_save_dial_buf_by_type(1);
+            call_mode_clear_bit2_revert();
             call_dial_compare_step2();
         } else {
             call_setup_commit_and_route();
@@ -273,6 +277,7 @@ void call_dial_complete_route(void)
                 && ((dial_pack_flags_9586 & 0x80) || (cdr_list_ring.f.stored.s >= cdr_list_ring.f.capacity.s))) {
                 if (!(call_mode_flags_9464 & 2))
                     call_save_dial_buf_by_type(1);
+                call_mode_clear_bit2_revert();
                 call_dial_compare_step2();
             } else {
                 call_setup_commit_and_route();
@@ -281,6 +286,7 @@ void call_dial_complete_route(void)
             if (!(dial_class_flags_942c & 0x20) && (dial_option_flags_aab6 & 1)) {
                 if (!(call_mode_flags_9464 & 2))
                     call_save_dial_buf_by_type(1);
+                call_mode_clear_bit2_revert();
                 call_dial_compare_step2();
             } else {
                 call_setup_commit_and_route();
@@ -292,6 +298,7 @@ void call_dial_complete_route(void)
             && ((dial_pack_flags_9586 & 0x80) || (cdr_list_ring.f.stored.s >= cdr_list_ring.f.capacity.s))) {
             if (!(call_mode_flags_9464 & 2))
                 call_save_dial_buf_by_type(1);
+            call_mode_clear_bit2_revert();
             call_dial_compare_step2();
         } else {
             call_setup_commit_and_route();

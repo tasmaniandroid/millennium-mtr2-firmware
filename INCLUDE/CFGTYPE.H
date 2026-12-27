@@ -4,7 +4,7 @@
 
 #include "TYPES.H"
 
-#define CONFIG_SIZE        0x9c      /* 156 bytes; RAM image `config_image` @ 0x970c            */
+#define CONFIG_SIZE        0x9c      /* 156 bytes; RAM image `config_image` @ 0x96d0            */
 /* The 156-byte provisioning image. Anchors now pinned (magic, two signatures, install_mode,
  * sel_count); the bulk is still TODO and maps to mm_manager Table 0x15/0x49 fields (our number,
  * NCC#s, call-in schedule, CDR threshold, rate table).

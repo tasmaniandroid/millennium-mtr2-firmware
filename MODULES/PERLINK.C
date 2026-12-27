@@ -10,9 +10,10 @@ extern void stats_counter_add_by_index();
 extern void stats_blk_scratch_clear();
 extern void call_wait_tmr_poll_tariff();
 extern void stats_blk86a4_set_adj_sum();
+extern void call_event_entry_not_st12();
 extern void periph_task_a_start_tmr_4b();
 extern void call_mode_chg_by_new_mode();
-extern void call_event_entry_not_st12();
+extern void call_timers_sub_rec_seconds();
 
 #include "TIMERREQ.H"
 #include "BUFPOOL.H"
@@ -23,32 +24,35 @@ extern void call_event_entry_not_st12();
 #include "COINUART.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
+#include "CPUZ180.H"
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "AUXSTAGE.H"
+#include "BUFRING.H"
 #include "CALEVENT.H"
 #include "CALMODCH.H"
+#include "CALPHNRM.H"
 #include "CALWTMR.H"
 #include "CNUART.H"
 #include "CNUART16.H"
 #include "CRFMENU.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
 #include "KTIME.H"
 #include "PERLINK.H"
 #include "PERTXQ.H"
+#include "SIONCC1.H"
 #include "STABLOCK.H"
 #include "TMRSLOT.H"
 
 #include <STRING.H>
 
-/* prototypes from BUFRING.H, KIPC.H, SIONCC1.H, which this module does not include (it declares one of
+/* prototypes from KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void cur_task_clr_ev_bits_exit(uint16_t a);   /* hand asm, RESIDENT/KIPC.ASM */
-extern void io_port_store_byte(uint16_t port, uint8_t v);   /* hand asm, ASM/BUFRIN_5.ASI */
-extern uint16_t ringbuf_pop_byte(uint8_t *q);   /* hand asm, ASM/BUFRIN_2.ASI */
 extern void task_clear_byte6(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_set_flag40(uint8_t task);   /* hand asm, RESIDENT/KIPC.ASM */
@@ -59,15 +63,10 @@ extern void task_signal_grp(uint8_t task, uint16_t flags);   /* hand asm, RESIDE
 /* ---- functions this module calls ---- */
 
 extern void __di(void);
-extern uint8_t crc16_table_calc(uint16_t len, const uint8_t *data, uint8_t *out2);
 extern void evt_bcast_pending_set(uint16_t a);
 extern uint8_t periph_cmd_arg_dispatch_alt(uint8_t cmd);
-extern uint16_t ring_has_room_u8(uint16_t a, uint8_t b);
-extern void ringbuf_push_byte_stkarg(uint16_t a, uint8_t b);
 extern void task_clear_evt_bits(uint16_t a, uint16_t b);
 extern void task_or_flags4_locked(uint8_t task, uint16_t bits);
-extern void task_set_flags_alt(uint16_t a, uint16_t b, uint16_t c);
-extern void task_signal_alt(uint16_t a, uint16_t b);
 
 /* ---- functions defined in this module ---- */
 void periph_link_reset(void);
@@ -111,12 +110,12 @@ uint8_t periph_tx_bytes(const uint8_t *p, uint8_t n)
 {
     if (*p == 'a' && (call_input_mode == 2 || call_input_mode == 1))
         return 3;
-    if (ring_has_room_u8(0x8ffb, n) == 0xff) {
+    if (ring_has_room_u8((RA_coin_uart_soft_state + 43), n) == 0xff) {
         error_report(0x204c);
         return 1;
     }
     while (n-- > 0)
-        ringbuf_push_byte_stkarg(0x8ffb, *p++);
+        ringbuf_push_byte_stkarg((RA_coin_uart_soft_state + 43), *p++);
     __di();
     coin_uart_tx_irq_enable();
     crit_exit_keep_ix();
@@ -126,7 +125,7 @@ uint8_t periph_tx_bytes(const uint8_t *p, uint8_t n)
 void periph_cmd_arg_dispatch(uint8_t arg)
 {
     if (arg == 0x67 || arg == 0x72)
-        task_set_flags_alt(TASK_PERIPH_POLL, 3, 0xfa);
+        task_set_flags(TASK_PERIPH_POLL, 3, 0xfa);
     else if (arg == 0x7a)
         periph_mode_flag = 0;
     else if (arg == 0x61)
@@ -142,18 +141,14 @@ void periph_state_clear3(void)
 
 uint8_t periph_phase_request_push(uint8_t arg)
 {
-    if (ring_has_room_u8(0x8fdb, 1) == 0xff) {
+    if (ring_has_room_u8((RA_coin_uart_soft_state + 11), 1) == 0xff) {
         error_report(0x204d);
         return 1;
     }
-    ringbuf_push_byte_stkarg(0x8fdb, arg);
-    task_signal_alt(TASK_PERIPH_POLL, 2);
+    ringbuf_push_byte_stkarg((RA_coin_uart_soft_state + 11), arg);
+    task_signal(TASK_PERIPH_POLL, 2);
     return 2;
 }
-
-/* ---- natural boundary: the link layer (reset, tx bytes, command dispatch, phase push) above, the coin/escrow and handshake protocol below.  Not split into two modules: the part above
-   (358 bytes) would have fitted the 4351-byte free tail of window 1b, so SLINK's next-fit would
-   have placed it there; the ROM keeps it here, which one object explains without a bank break. ---- */
 
 /* coin_enable_table_send_next: a coin routine between periph routines -- the ROM places it here (link order kept) */
 
@@ -428,7 +423,8 @@ void periph_coin_event(uint8_t arg)
             if (call_event_flags & 0x20)
                 call_mode_chg_by_new_mode(0x30);
             evt_bcast_pending_set(0x20);
-            task_signal_alt(TASK_UI_CALL_EVENT, 0x4000);
+            if (!ui_dial_flag0_test())
+                task_signal(TASK_UI_CALL_EVENT, 0x4000);
         } else {
             periph_phase_request_push(3);
         }
@@ -652,7 +648,7 @@ void periph_handshake_reset_evt(void)
     periph_link_phase = 0;
     task_clear_evt_bits(TASK_PERIPH_POLL, 6);
     if (((uint8_t *)&coin_uart_soft_state)[13] > 0)
-        task_signal_alt(TASK_PERIPH_POLL, 2);
+        task_signal(TASK_PERIPH_POLL, 2);
     else
         cur_task_clr_ev_bits_exit(2);
 }
@@ -683,7 +679,8 @@ void periph_link_phase_dispatch(void)
             periph_phase_request_push(3);
             periph_phase_request_push(1);
         } else {
-            call_charge_work = call_credit_snapshot.l = 0;
+            if (call_end_keep_acct_flag == 0)
+                call_charge_work = call_credit_snapshot.l = 0;
             periph_cmd_arg_dispatch_alt(0x61);
         }
         periph_handshake_reset_evt();
@@ -733,8 +730,10 @@ void periph_link_phase_dispatch(void)
             periph_cmd_substep = 1;
             stats_commit_state = 1;
             periph_link_phase = 5;
-            if (call_sub_state == 0x11)
-                call_sub_state = 0x12;
+            if (call_sub_state == 0x11) {
+                call_sub_state = 0x13;
+                call_timers_sub_rec_seconds();
+            }
             sched_unlock();
         }
         if (coin_escrow_collect_seq_step() == 0) {
@@ -953,7 +952,7 @@ void coin_accept_mode_update(void)
         periph_phase_request_push(3);
         if (call_state != 0 && call_state != 0x0e && call_state != 0x11 && call_state != 0x12) {
             if (call_phase == 3) {
-                if (call_state == 0x0d && call_sub_state == 0x12) {
+                if (call_state == 0x64 && call_sub_state == 0x13) {
                     if (ui_prompt_mode_flags & 0x20) {
                         di();
                         coin_task_flag &= 0xf3;
@@ -1019,7 +1018,7 @@ void coin_accept_mode_update(void)
 void periph_charge_credit_update(void)
 {
     if (call_phase == 3 && charge_delta > 0) {
-        if (call_state != 0x0d) {
+        if (call_state != 0x64) {
             call_charge_step_acc.l = 0;
         } else {
             if (call_charge_work == 0) {
@@ -1040,7 +1039,7 @@ void periph_charge_credit_update(void)
                         call_charge_step_acc.l = tariff_step_work_blk.tcur_97f8.m.tariff_rate_amount;
                     }
                 } else {
-                    if (call_state != 0x0d)
+                    if (call_state != 0x64)
                         call_charge_step_acc.l = 0;
                     else
                         call_charge_step_acc.l = tariff_step_work_blk.tcur_97f8.m.tariff_rate_amount;
@@ -1048,7 +1047,7 @@ void periph_charge_credit_update(void)
                 }
             }
         }
-        if (call_state == 0x0d) {
+        if (call_state == 0x64) {
             task_signal(TASK_UI_CALL_EVENT, 0x80);
             task_signal_grp(TASK_UI, 0x80);
         }

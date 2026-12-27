@@ -1,4 +1,4 @@
-; CNUART_4.ASI: coin_uart_periodic_check @ 03:69b5 (127 B) -- hand-written routine
+; CNUART_4.ASI: coin_uart_periodic_check @ 03:5ed5 (127 B) -- hand-written routine
 	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _COIN_UART_PERIODIC_CHECK::
 	ld	a,(_coin_task_flag)

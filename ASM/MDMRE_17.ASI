@@ -1,4 +1,4 @@
-; MDMRE_17.ASI: modem_cr3_keep_hi_cr0_clear @ 03:643e (29 B) -- hand-written routine
+; MDMRE_17.ASI: modem_cr3_keep_hi_cr0_clear @ 03:595e (29 B) -- hand-written routine
 _MODEM_CR3_KEEP_HI_CR0_CLEAR::
 	ld	l,3h
 	call	_MODEM_REG_READ

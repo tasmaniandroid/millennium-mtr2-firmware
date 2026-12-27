@@ -1,4 +1,4 @@
-; MDMREG_5.ASI: modem_set_receive @ 03:638a (8 B) -- hand-written routine
+; MDMREG_5.ASI: modem_set_receive @ 03:58aa (8 B) -- hand-written routine
 _MODEM_SET_RECEIVE::
 	ld	e,19h
 	ld	l,0h

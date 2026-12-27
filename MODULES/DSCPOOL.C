@@ -10,27 +10,17 @@
 #include "RAMVIEWS.H"
 #include "APDUFN.H"
 #include "KERNEL.H"
+#include "CALL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
-#include "BLKQUEUE.H"
-#include "DSCPOOL.H"
-/* prototypes from EVTLOG.H, KIPC.H, KTIME.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
-extern uint16_t tick_get(void);   /* hand asm, RESIDENT/KTIME.ASM */
-extern void wdog_strobe(void);   /* hand asm, RESIDENT/KTIME.ASM */
 
 struct o3f_ce2 { uint8_t pinned; uint8_t id; o3f_s20 img; };
-
-#define desc_backing_addr(id) (phys_base_ram + (uint32_t)(uintptr_t)&((struct desc *)0x8000U)[id])
 
 /* ---- functions this module calls ---- */
 
 extern void desc_stamp_now_alt2(uint8_t *dst);
 extern void desc_stamp_now(void *dst_u32);
-extern void dma_block_copy_farmem_far(uint32_t dst, uint32_t src, uint32_t len);
-extern void event_log_post(uint8_t first, ...);
-extern void task_set_flags(uint8_t task, uint8_t mask, ...);
+extern void event_log_post(uint8_t code, ...);
 
 /* ---- functions defined in this module ---- */
 struct desc *find_slot_by_id(uint8_t id, uint8_t *out_idx);
@@ -53,25 +43,37 @@ uint8_t desc_set_payload(uint8_t cls, uint32_t h, const uint8_t *src, uint8_t le
 uint8_t desc_index_valid_check(uint8_t cls, uint32_t h, uint8_t *dst, uint8_t len);
 uint16_t desc_pool_expire_sweep(void);
 
-/* desc_template @ 3f:5f6f-5f83: typed data at its ROM position (bank CODE) */
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "BLKQUEUE.H"
+#include "DSCPOOL.H"
+#include "KIPC.H"
+#include "TBLCOPY.H"
+/* prototypes from EVLOGPST.H, KTIME.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern uint16_t tick_get(void);   /* hand asm, RESIDENT/KTIME.ASM */
+extern void wdog_strobe(void);   /* hand asm, RESIDENT/KTIME.ASM */
+
+#define desc_backing_addr(id) (phys_base_ram + (uint32_t)(uintptr_t)&((struct desc *)0x8000U)[id])
+
+/* desc_template @ 3f:6aa9-6abd: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const o3f_s20 desc_template = { { 0x0f, 0x00, 0x00, 0x00,  0x00, 0x00, 0x00, 0x00,  0x00, 0x00, 0x00, 0x00,
+const o3f_s20 desc_template = { { 0x10, 0x00, 0x00, 0x00,  0x00, 0x00, 0x00, 0x00,  0x00, 0x00, 0x00, 0x00,
                                        0x00, 0x00, 0x00, 0x00,  0x00, 0x14, 0xfa, 0x00 } };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* class_rec2_tmpl @ 3f:5f83-5f85: typed data at its ROM position (bank CODE) */
+/* class_rec2_tmpl @ 3f:6abd-6abf: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const o3f_s2 class_rec2_tmpl = { { 0x0f, 0x00 } };
+const o3f_s2 class_rec2_tmpl = { { 0x10, 0x00 } };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* class_rec4_tmpl @ 3f:5f85-5f89: typed data at its ROM position (bank CODE) */
+/* class_rec4_tmpl @ 3f:6abf-6ac3: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
-const o3f_s4 class_rec4_tmpl = { { 0x0f, 0x00, 0x64, 0x64 } };
+const o3f_s4 class_rec4_tmpl = { { 0x10, 0x00, 0x64, 0x64 } };
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
@@ -94,13 +96,13 @@ struct desc *find_slot_by_id(uint8_t id, uint8_t *out_idx)
     if (empty == 2 && ((i = rr) != 2 || (i = any) != 2)) {
         /* evicting a live entry: bump the round-robin hint, flush it to the backing store */
         if (++desc_cache_victim_rr > 1) desc_cache_victim_rr = 0;
-        dma_block_copy_farmem_far(desc_backing_addr(DESC_CACHE[i].id),
+        dma_block_copy_farmem(desc_backing_addr(DESC_CACHE[i].id),
                     ((uint32_t)(uintptr_t)&DESC_CACHE[i].d + phys_ram_base), sizeof(struct desc));
         empty = i;
     }
     if ((i = empty) != 2) {                         /* a usable slot (empty or evicted): load it */
         e = &DESC_CACHE[i];
-        dma_block_copy_farmem_far(((uint32_t)(uintptr_t)&e->d + phys_ram_base), desc_backing_addr(id), sizeof(struct desc));
+        dma_block_copy_farmem(((uint32_t)(uintptr_t)&e->d + phys_ram_base), desc_backing_addr(id), sizeof(struct desc));
         e->id = id;
         *out_idx = i;
         return &e->d;
@@ -249,7 +251,7 @@ void desc_pool_init_all(void)
     tmpl = *(const struct desc *)&desc_template;
     tp = &tmpl;
     for (i = 0; i <= 99; i++) {
-        dma_block_copy_farmem_far(desc_backing_addr(i), (uint32_t)(uintptr_t)tp + phys_ram_base, sizeof(struct desc));
+        dma_block_copy_farmem(desc_backing_addr(i), (uint32_t)(uintptr_t)tp + phys_ram_base, sizeof(struct desc));
         desc_pool_table.desc_free_ids[i] = 100;
     }
     {
@@ -300,7 +302,7 @@ uint8_t desc_lookup_valid_restamp(uint8_t cls, struct desc_handle *h)
     if (cls != d->owner) {
         hv = desc_init_stamp_tick(d, cls, (uint8_t)hv);   /* new handle restamped for cls */
         *(uint32_t *)h = hv;
-        d->cursor = *(const uint16_t *)0x5f7b;   /* desc_template_cursor (env annotation doesn't bind) */
+        d->cursor = *(const uint16_t *)&desc_template.b[0x0c];   /* the template's cursor field (+0x0c) */
     }
     return 1;
 }
@@ -446,7 +448,7 @@ uint16_t desc_pool_expire_sweep(void)
     if (last > 99) last = 99;
 
     for (; desc_sweep_cursor <= last; desc_sweep_cursor++) {
-        if ((d = find_slot_by_id((uint8_t)desc_sweep_cursor, &idx)) != 0 && d->owner != 0x0f && d->pending == 0) {
+        if ((d = find_slot_by_id((uint8_t)desc_sweep_cursor, &idx)) != 0 && d->owner != DESC_OWNER_NONE && d->pending == 0) {
             if (now - d->stamp >= desc_expire_ticks) {     /* (inferred) */
                 event_log_post(3, 1, 0x14, d);
                 desc_free_slot((uint8_t)desc_sweep_cursor, 1);

@@ -9,7 +9,7 @@
 struct prompt_tbl { unsigned char lead; char rec[400][20]; };
 
 /* ---- data declared by more than one module (one declaration each) ---- */
-extern const struct prompt_tbl prompt_b6c_tbl;
+extern const struct prompt_tbl prompt_alt_tbl;
 extern const struct prompt_tbl prompt_en_tbl;
 extern const struct prompt_tbl prompt_es_tbl;
 extern const struct prompt_tbl prompt_fr_tbl;

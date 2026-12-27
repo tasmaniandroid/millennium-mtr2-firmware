@@ -8,5 +8,6 @@
 #include "CALL.H"
 
 void call_evcode_44_46_by_arg(uint8_t x);
+void call_phase_epilogue(void);
 
 #endif

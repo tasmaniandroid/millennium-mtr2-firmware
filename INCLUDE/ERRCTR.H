@@ -8,5 +8,6 @@
 #include "KERNEL.H"
 
 void error_counters_clear(uint8_t force);
+void error_report(uint16_t err);   /* hand asm, ASM/ERRCTR.ASI */
 
 #endif

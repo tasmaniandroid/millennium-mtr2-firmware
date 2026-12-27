@@ -10,6 +10,7 @@
 void ui_call_screen_enter_mode(uint8_t mode);
 void ui_key_event_2_handler(uint8_t flags);
 void ui_key_event_c00d_18_hdlr(void);
+void ui_lang_msg_timer_update();   /* K&R declaration: the ROM code passes promoted arguments */
 void ui_mode_select_and_enter(void);
 void ui_post_result_to_task10(uint8_t r);
 void ui_screen_poll_dispatch(void);

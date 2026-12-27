@@ -13,6 +13,6 @@ void *periph_reply_alloc(uint8_t endpoint);
 void periph_subsys_init_mode0(void);
 void periph_subsys_init_mode1(void);
 void periph_subsys_init_mode2(void);
-uint16_t swap_byte_pair(struct byte_pair v);
+uint16_t swap_byte_pair(uint16_t v);
 
 #endif

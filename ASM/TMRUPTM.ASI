@@ -1,4 +1,4 @@
-; TMRUPTM.ASI: uptime_tick_service @ 00:6391 (105 B) -- hand-written routine
+; TMRUPTM.ASI: uptime_tick_service @ 00:6388 (111 B) -- hand-written routine
 _UPTIME_TICK_SERVICE::
 L06391:
 	ld	hl,(_dl_schedule_timer_arg)
@@ -42,6 +42,8 @@ L063d4:
 	call	_timer_list_expire_scan
 	call	_startup_event_cnt_update
 	call	_line_current_loss_cnt_tick
+	call	_idle_notice_tick
+	call	_call_aux_stage_tick
 	ld	a,(_wdog_kick_flag)
 	and	a,a
 	jr	nz,L063f6
@@ -64,6 +66,8 @@ L063f6:
 	.extern	_timer_list_expire_scan
 	.extern	_startup_event_cnt_update
 	.extern	_line_current_loss_cnt_tick
+	.extern	_idle_notice_tick
+	.extern	_call_aux_stage_tick
 	.extern	_wdog_kick_flag
 	.extern	_wdog_miss_count
 	.extern	_task_set_flag40

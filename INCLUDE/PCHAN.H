@@ -9,8 +9,9 @@
 #include "PCHANST.H"
 
 #define B4E_NSTATES 4                 /* cb98 <= 3 indexes the handler table */
-#define B4E_LOGMOD  0x0b              /* event_log_post module id (label far_b3c_7301(0xb, 7, 0xc, ..)) */
+#define B4E_LOGMOD  0x0b              /* event_log_post module id (event_log_post(0xb, 7, 0xc, ..)) */
 #define B4E_LOG_BADSTATE 7            /* log code, len 0xc */
+#define PCHAN_SESS_NONE 0x10          /* message header byte 0: no session / free id (2.11: 0x0f; svc ids are now 0..15) */
 
 /* ROM table at bank_4e:6b2c, 4 words: 5bc0 5d59 64d5 6a62 (verified bytes) */
 extern const pchan_state_fn b4e_state_tbl_pchan_state_fn[B4E_NSTATES];
@@ -81,7 +82,7 @@ extern const uint8_t a_type_to_event[19];    /* 45:5298                         
 #define B48_LOGMOD  9                 /* event_log_post module id used by this bank */
 #define B48_LOG_BADSTATE 0x14         /* log code: "event in invalid session state", len 0xc */
 
-/* ROM table at bank_48:6f58, 5 words: 53d3 585c 5d44 62d8 6e29 (verified bytes) */
+/* ROM table at bank_48:7051, 5 words: 53d3 588d 5d9b 6357 6f0c (verified bytes; 2.11 6f58) */
 extern const pchan_state_fn b48_sess_evt_tbl_pchan_state_fn[B48_NSTATES];
 
 /* ---- types the modules of one bank shared (one definition each) ---- */
@@ -90,6 +91,7 @@ typedef struct { uint8_t b[2]; } b48_hdr2_t;
 typedef uint8_t (*b48_sfn32)(b48_evt32_t *);
 typedef struct { uint8_t b[11]; } b_rx_blk_t;
 struct pchan_a_params { uint8_t kind; uint16_t stash; };
+struct pchan_b_params { uint8_t kind; uint16_t stash; };
 typedef struct { uint8_t c[4]; } tmpl4_t;
 typedef struct { uint8_t c[5]; } tmpl5_t;
 
@@ -103,16 +105,7 @@ extern const tmpl4_t a_sync_bin32;
 extern const tmpl4_t a_sync_hex_504b;
 extern const tmpl3_t a_trl_short;
 extern const tmpl3_t a_trl_xon;
-extern const b42_fn2_t b42_ftab_691f[];
-extern const b42_ftab_695f_ft b42_ftab_695f[];
-extern const b42_ftab_698f_ft b42_ftab_698f[];
-extern const b42_ftab_69bf_ft b42_ftab_69bf[];
-extern const b42_ftab_69ef_ft b42_ftab_69ef[];
-extern const b42_ftab_6a1f_ft b42_ftab_6a1f[];
 extern const uint8_t b45_pad_525e[1];
-extern const uint8_t b45_pad_5281[23];
-extern const uint8_t b45_tmpl_5006[6];
-extern const b48_hdr2_t b48_init2_5006;
 extern const b4e_b6_t b4e_tmpl_5000;
 extern const b4e_txp_t b4e_tmpl_5006;
 extern const b4e_hold_t b4e_tmpl_5010;
@@ -122,11 +115,18 @@ extern const pchan_inq_t b_inq_tmpl;
 extern const pchan_outq_t b_outq_tmpl;
 extern const b_rx_blk_t b_rx_tmpl_5057;
 extern const pchan_b_state_t b_status_tmpl;
+extern const uint8_t pchan_a_ev_tmpl[6];
+extern const b48_hdr2_t pchan_a_req_pad_init;
+extern const uint8_t pchan_a_rx_stash_init[23];
 extern const b48_sfn32 pchan_a_sess_evt_tbl[5];
 extern const b48_hdr6_t pchan_a_sess_hdr_init;
-extern const uint8_t pchan_b_banner[20];
-extern const uint8_t pchan_b_desc_tbl[144];
-extern const pchan_evt_t pchan_b_ev_tmpl_5006;
+extern const pchan_evt_t pchan_b_ev_tmpl;
 extern const struct b42_sess_t pchan_mgr_sess_tmpl;
+extern const pchan_close_op_t pchan_op_close_tbl[];
+extern const pchan_flush_op_t pchan_op_flush_tbl[];
+extern const b42_fn2_t pchan_op_open_tbl[];
+extern const pchan_params_op_t pchan_op_params_tbl[];
+extern const pchan_send3_op_t pchan_op_send3_tbl[];
+extern const pchan_send4_op_t pchan_op_send4_tbl[];
 
 #endif

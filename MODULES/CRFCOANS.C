@@ -1,6 +1,11 @@
 /* CRFCOANS.C -- Craft CO answer-test task.
  * 1 C function(s).
  */
+/* public names in the order the ROM's far-call table lists them */
+#asm
+	.public	_craft_co_answer_test_task
+#endasm
+
 #include "TYPES.H"
 
 /* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
@@ -9,7 +14,7 @@ extern void p40_set_bits_0_1_2(void);
 extern void slot_disarm(uint8_t idx);
 extern void  slot_arm();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void port40_clear_bits_0_2(void);
-extern uint8_t nibble_unpack(const uint8_t *src, uint8_t *dst, uint8_t n);
+extern uint8_t nibble_unpack();
 extern uint8_t dtmf_sess_entry_init();
 extern void call_state_post_disp();
 
@@ -23,17 +28,22 @@ extern void call_state_post_disp();
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CALPOST.H"
+#include "CRFMENU.H"
+#include "DIGPACK.H"
 #include "DTMSESS.H"
+/* prototypes from KIPC.H, LINCTL.H, PERTXQ.H, which this module does not include (it declares one of
+   their functions with the shape its ROM code was compiled against) */
+extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
 /* ---- functions this module calls ---- */
 
+extern uint8_t ncc_maint_queue_scan(uint16_t id);   /* declaration-only: forces the ROM far-call stub (ORDER group) */
 extern void  periph_txq_put_char();   /* K&R: this module's ROM code passes default-promoted arguments */
 extern void task_clear_byte6(uint16_t task, uint16_t flags);
 extern void task_clear_flags(uint16_t task, uint16_t flags);
 extern void task_or_byte6(uint16_t a, uint16_t b);
-extern void task_set_flags(uint16_t task, uint16_t grp, uint16_t delay);
 extern void task_set_flags_cur(uint16_t grp, uint16_t delay);
-extern void task_signal(uint16_t task, uint16_t ev);
 
 /* ---- functions defined in this module ---- */
 int craft_co_answer_test_task(uint16_t arg);

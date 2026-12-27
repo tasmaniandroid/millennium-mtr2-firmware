@@ -1,4 +1,4 @@
-; DIAVALID.ASI: dial_class_match_route @ 51:67e9 (638 B) -- hand-written routine: _DIAL_CLASS_MATCH_ROUTE -- bank 51 logical 67e9-6a66 (638 B)
+; DIAVALID.ASI: dial_class_match_route @ 51:5840 (638 B) -- hand-written routine: _DIAL_CLASS_MATCH_ROUTE -- bank 51 logical 67e9-6a66 (638 B)
 ;==============================================================================
 ; _DIAL_CLASS_MATCH_ROUTE -- bank 51 logical 67e9-6a66 (638 B)
 ; Not data: ONE SC180-compiled C function (frame `ld hl,-16h / call __fent`; args (ix+4)=ctx ptr,
@@ -9,7 +9,6 @@
 ; Readable transcription (the build tools) -- byte-exact vs ROM, proven by the bank build.
 ;==============================================================================
 	.extern	__fent
-	.extern	_entry_fetch
 _DIAL_CLASS_MATCH_ROUTE::
 
 ;----------------------------------------------------------------------

@@ -9,8 +9,10 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
 
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+
 #include "CFGSEL.H"
 #include "CRFCHK.H"
 #include "CRFCMD.H"
@@ -23,11 +25,11 @@
 /* prototypes from KIPC.H, KSCHED.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 
 /* ---- functions this module calls ---- */
 extern void context_push(uint16_t a, uint16_t b, uint16_t c);
 extern void task_or_byte6(uint16_t a, uint16_t b);
-extern void task_set_flags(uint8_t task, uint16_t val, uint16_t deadline);
 
 /* ---- functions defined in this module ---- */
 void craft_op_msg_or_task11_flag(uint16_t x);

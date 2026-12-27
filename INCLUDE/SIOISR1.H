@@ -7,9 +7,8 @@
 #include "TYPES.H"
 #include "NCC.H"
 
-void asci1_rx_idle_handler(void);
-void b00_gap_6ec0(void);
-void uart1_install_active_handlers(void);   /* hand asm, ASM/SIOISR_6.ASI */
+void asci_hook_table_init(uint16_t reload, uint16_t b);   /* hand asm, ASM/SIOISR_9.ASI */
+void uart1_install_active_handlers(void);   /* hand asm, ASM/SIOISR_8.ASI */
 void uart1_install_idle_handlers(void);
 
 #endif

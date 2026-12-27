@@ -9,22 +9,20 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "ERRCTR.H"
 #include "HEAPTONE.H"
 #include "KTIME.H"
 #include "KUTIL.H"
 #include "LINCTL.H"
 #include "LINEND.H"
-#include "PERTXQ.H"
-/* prototypes from DTMEVT.H, KIPC.H, MDMREG.H, which this module does not include (it declares one of
-   their functions with the shape its ROM code was compiled against) */
-extern void dtmf_sess_event_flags_hdlr(uint8_t f);
-extern void modem_set_receive(void);   /* hand asm, ASM/MDMREG_5.ASI */
-extern void modem_write_cr0_1b(void);   /* hand asm, ASM/MDMREG_4.ASI */
-extern void modem_write_cr3_80(void);   /* hand asm, ASM/MDMRE_15.ASI */
+#include "MDMREG.H"
 
 /* ---- functions this module calls ---- */
 extern void dtmf_event_flags_update(uint16_t a);
-extern void modem_write_cr3_00(void);
+extern void dtmf_sess_event_flags_hdlr(uint16_t a);
 extern void task_evt_clear_locked(uint16_t a);
 extern void task_flags_reset_clr_slots(uint16_t a);
 extern void task_signal(uint16_t a, uint16_t b);

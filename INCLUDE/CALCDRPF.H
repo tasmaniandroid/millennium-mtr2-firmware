@@ -7,7 +7,8 @@
 #include "TYPES.H"
 #include "CALL.H"
 
-void call_phase_epilogue(void);
+void call_answer_estab_open(void);
 void call_tone(uint8_t ev);
+void call_tone_arm_step11_hold(void);
 
 #endif

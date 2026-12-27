@@ -15,7 +15,7 @@
 
 /* ---- functions this module calls ---- */
 extern void display_put_packed_nibbles(uint8_t *p);
-extern void  error_report();   /* K&R: this module's ROM code passes default-promoted arguments */
+extern void error_report();
 
 /* ---- functions defined in this module ---- */
 uint8_t msg_prio_compat_check(uint8_t a, uint8_t b);

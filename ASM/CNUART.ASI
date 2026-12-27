@@ -1,4 +1,4 @@
-; CNUART.ASI: coin_uart_rx_event_post @ 03:695a (45 B) -- hand-written routine
+; CNUART.ASI: coin_uart_rx_event_post @ 03:5e7a (45 B) -- hand-written routine
 	.include	"ASM\TASKIDSA.INC"	; TASK_<role> kernel task ids (generated per ROM)
 _COIN_UART_RX_EVENT_POST::
 	ld	d,a

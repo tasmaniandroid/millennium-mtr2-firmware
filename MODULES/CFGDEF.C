@@ -17,7 +17,6 @@ extern uint8_t config_sel_index_lt4(uint8_t a);
 #include "CFGTYPE.H"
 #include "CALLBUFS.H"
 #include "APDUFN.H"
-#include "HW.H"
 #include "CARD.H"
 #include "EEPROM.H"
 #include "GLOBALS.H"
@@ -25,6 +24,7 @@ extern uint8_t config_sel_index_lt4(uint8_t a);
 #include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
 #include "CFGDEF.H"
 #include "CFGEEP.H"
+#include "EEPCFGRW.H"
 #include "HWBOOT.H"
 #include "KIPC.H"
 /* prototypes from CFGSEL.H, which this module does not include (it declares one of
@@ -47,7 +47,7 @@ struct ptab;
 
 struct rent { uint8_t idx; uint16_t crc; uint8_t data[1]; };
 
-/* b06_cfg_default_7212 @ 06:7212-7287: typed data at its ROM position (bank CODE) */
+/* b06_cfg_default_7212 @ 06:6753-67c8: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t b06_cfg_default_7212[117] = {
@@ -63,14 +63,14 @@ const uint8_t b06_cfg_default_7212[117] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* rom_const_7287 @ 06:7287-7288: typed data at its ROM position (bank CODE) */
+/* rom_const_7287 @ 06:67c8-67c9: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t rom_const_7287 = 0x43;
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* b06_cfg_default_7288 @ 06:7288-728e: typed data at its ROM position (bank CODE) */
+/* b06_cfg_default_7288 @ 06:67c9-67cf: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t b06_cfg_default_7288[6] = {
@@ -79,14 +79,14 @@ const uint8_t b06_cfg_default_7288[6] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* rom_const_728e @ 06:728e-728f: typed data at its ROM position (bank CODE) */
+/* rom_const_728e @ 06:67cf-67d0: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t rom_const_728e = 0x21;
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* b06_cfg_default_728f @ 06:728f-72ae: typed data at its ROM position (bank CODE) */
+/* b06_cfg_default_728f @ 06:67d0-67ef: typed data at its ROM position (bank CODE) */
 #pragma SEG(DATA,CODE)
 #pragma SEG(CONST,CODE)
 const uint8_t b06_cfg_default_728f[31] = {
@@ -96,7 +96,7 @@ const uint8_t b06_cfg_default_728f[31] = {
 #pragma SEG(DATA,DATA)
 #pragma SEG(CONST,CONST)
 
-/* cfg_default_byte3_get (06:72ae): ROM: 06:72ae (was b06_gap_72ae) -- hand assembly, ASM\CFGDEF.ASI */
+/* cfg_default_byte3_get (06:67ef): ROM: 06:72ae (was b06_gap_72ae) -- hand assembly, ASM\CFGDEF.ASI */
 #asm
 	.cseg
 	.include	"ASM\CFGDEF.ASI"
@@ -146,7 +146,7 @@ int16_t config_load(void)
         } else
             eeprom_read_words(&config_image, 0x9c);
         if (!config_validate()) {
-            memcpy(&config_image, (void *)0x7212, 0x9c);
+            memcpy(&config_image, b06_cfg_default_7212, 0x9c);
             if (config_block_rw(&config_image, 0, 0x9c) == 0)
                 term_fault_word_b.b.craft_change_flags |= 0x800;
         } else {

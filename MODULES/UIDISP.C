@@ -1,13 +1,7 @@
 /* UIDISP.C -- Display helpers and UI slot init/reset (packed nibbles, time digits, text lines).
- * 21 C function(s).
+ * 22 C function(s).
  */
 #include "TYPES.H"
-
-/* declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-   code was compiled against (SC180 emits externs in reverse order of first declaration -- do not reorder) */
-extern void tariff_period_len_query();
-extern void tariff_period_charge_query();
-extern uint16_t msgtab_fetch(uint8_t *dst, uint16_t row, uint16_t lang);
 
 #include "BUFPOOL.H"
 #include "RAMBLKS.H"
@@ -17,19 +11,27 @@ extern uint16_t msgtab_fetch(uint8_t *dst, uint16_t row, uint16_t lang);
 #include "APDUFN.H"
 #include "KERNEL.H"
 #include "CARD.H"
+#include "APDU.H"
 #include "GLOBALS.H"
-#include "UI.H"
-#include "AUXDEV.H"
+#include "CALL.H"
+#include "RATTARIF.H"
+#include "CALACCT.H"
+#include "PRMFR.H"
+#include "PRMB6C.H"
+#include "PRMB6F.H"
+#include "CRFMSGLN.H"
+#include "FARFETCH.H"
+#include "AUXSTAGE.H"
 #include "CFGSEL.H"
+#include "ERRCTR.H"
 #include "EVTFLAG.H"
 #include "LRCSTATE.H"
 #include "MSGQ.H"
-#include "PERTXQ.H"
-#include "RATTARIF.H"
 #include "TMRSLOT.H"
 #include "UIDISP.H"
 #include "VFDDRV.H"
-/* prototypes from FARFETCH.H, KIPC.H, which this module does not include (it declares one of
+#include "VFDPORT.H"
+/* prototypes from KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
 extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
 
@@ -47,13 +49,14 @@ struct ui_element { uint8_t type; uint8_t col; void *payload; };
 
 /* ---- functions this module calls ---- */
 
-extern void display_put_packed_nibbles_alt(uint8_t *p);
 extern void task_clear_byte6(uint16_t a, uint16_t b);
 extern void task_clear_flags(uint16_t a, uint16_t b);
 extern void task_set_flags_cur();
 extern void task_signal();
+extern void vfd_put_table_char(uint8_t v);
 
 /* ---- functions defined in this module ---- */
+void lang_msg_lines_fetch(uint8_t lang, uint8_t msg, uint8_t *dst);
 void display_put_packed_nibbles(const uint8_t *s);
 void amount_print_dollars(uint32_t v);
 void display_class_text_line20(void);
@@ -76,18 +79,39 @@ void ui_secondary_state_set(uint16_t st, uint8_t bits, uint8_t b);
 void ui_state_set_clear_aux(uint8_t arg);
 int ui_task_handler(int unused);
 
-void display_put_packed_nibbles(const uint8_t *s)
+void lang_msg_lines_fetch(uint8_t lang, uint8_t msg, uint8_t *dst)
 {
-    while (*s != 0) {
-        if (*s & 0x40) put_nibble_glyph(0x10);
-        put_nibble_glyph(*s & 0x0f);
-        if (*s++ & 0x80) put_nibble_glyph(0x10);
+    uint16_t i;
+
+    i = (uint16_t)msg * 2;
+    switch (lang) {
+    case 0:
+        prompt_en_record_copy(dst, i++);
+        prompt_en_record_copy(dst + 0x14, i);
+        break;
+    case 1:
+        prompt_fr_record_copy(dst, i++);
+        prompt_fr_record_copy(dst + 0x14, i);
+        break;
+    case 2:
+        prompt_es_record_copy(dst, i++);
+        prompt_es_record_copy(dst + 0x14, i);
+        break;
+    case 3:
+        table_entry_copy_20x20(dst, i++);
+        table_entry_copy_20x20(dst + 0x14, i);
+        break;
     }
 }
 
-/* ---- natural boundary: the packed-nibble display output above, amounts, time digits, text lines, UI slots below.  Not split into two modules: the part above
-   (88 bytes) would have fitted the 3323-byte free tail of window 15, so SLINK's next-fit would
-   have placed it there; the ROM keeps it here, which one object explains without a bank break. ---- */
+void display_put_packed_nibbles(const uint8_t *s)
+{
+    while (*s != 0) {
+        if (*s & 0x40) vfd_put_table_char(0x10);
+        vfd_put_table_char(*s & 0x0f);
+        if (*s++ & 0x80) vfd_put_table_char(0x10);
+    }
+}
 
 /* amount_print_dollars: a amount routine between display routines -- the ROM places it here (link order kept) */
 
@@ -244,16 +268,15 @@ void ui_slot_fill_template(struct tpl *t, uint8_t op)
         e->p = &msgq_buf[0];
         break;
     case 3:
-        if (!(ui_call_screen_flags & 1))
-            break;
-        if (line_sub == 9)
-            break;
-        if (!(dial_pack_flags_9586 & 8) && !(rec33_table.rows[coin_class_idx][0x1b] & 1) && call_coin_route_pending)
+    case 0x1b:
+        if ((!(ui_call_screen_flags & 1) || line_sub == 9
+             || (!(dial_pack_flags_9586 & 8) && !(rec33_table.rows[coin_class_idx][0x1b] & 1) && call_coin_route_pending))
+            && op != 0x1b)
             break;
         e->a = 9;
         e->b = 0x16;
         if (ui_dial_flag0_test()) {
-            if (call_coin_route_pending)
+            if (call_coin_route_pending && op != 0x1b)
                 msgq_reset_put_dial_digits(&aux_dev_dtmf_buf_d[0]);
         }
         e->p = &msgq_buf[0];
@@ -388,14 +411,18 @@ void ui_render_slots(uint8_t mask)
         vfd_set_cursor(0);
         i = s->state;
         if (s->state & 0x100) {
-            line = tab_7a43[config_sel_tbl_index] + i * 2 * 20;
+            line = buf;
+            craft_msg_lines_copy(config_sel_tbl_index, i, buf);
         } else {
             if (config_image.sig2 == 0x1f2e && (ui_cardslot_flags.b.lo & 8))
                 sel = config_sel_needs_advance();
             else
                 sel = (config_image.sig2 == 0x1f2e) ? config_sel_changed_flag : config_sel_msg_current;
-            msgtab_fetch(buf, i * 2, sel);
             line = buf;
+            if (config_image.sig2 == 0x1f2e)
+                msgtab_fetch(buf, i * 2, sel);
+            else
+                lang_msg_lines_fetch(sel, i, buf);
         }
         for (i = 0; i < 0x28; i++)
             vfd_put_char(*line++);
@@ -409,7 +436,7 @@ void ui_render_slots(uint8_t mask)
         switch (ent->a) {
         case 9:
             vfd_ctrl_cmd(0x15, 0);
-            display_put_packed_nibbles_alt(ent->p);
+            display_put_packed_nibbles(ent->p);
             break;
         case 4:
             if (!(mask & 0x10))
@@ -417,6 +444,12 @@ void ui_render_slots(uint8_t mask)
             call_pin_digits_remaining = 4;
             ui_cursor_offset = 4;
             call_state = 0x13;
+            break;
+        case 0x1c:
+            if (!(mask & 0x10))
+                break;
+            call_pin_digits_remaining = 4;
+            ui_cursor_offset = 4;
             break;
         case 0x12:
             if (!(mask & 8))
@@ -426,7 +459,7 @@ void ui_render_slots(uint8_t mask)
         case 0xc:
             if (!(mask & 2))
                 break;
-            amount_print_dollars(*(uint32_t *)ent->p);
+            amount_print_dollars((int32_t)*(int16_t *)ent->p);
             break;
         case 0xb:
             if (!(mask & 4))
@@ -497,11 +530,15 @@ void display_text_line_from_tbl(uint8_t row, uint16_t v)
     uint8_t sel;
     idx = v & 0xff;
     if (v & 0x100) {
-        line = tab_7a43[config_sel_tbl_index] + (v & 0xff) * 2 * 20;
+        line = buf;
+        craft_msg_lines_copy(config_sel_tbl_index, idx, buf);
     } else {
         sel = (config_image.sig2 == 0x1f2e) ? config_sel_changed_flag : config_sel_msg_current;
-        msgtab_fetch(buf, idx * 2, sel);
         line = buf;
+        if (config_image.sig2 == 0x1f2e)
+            msgtab_fetch(buf, idx * 2, sel);
+        else
+            lang_msg_lines_fetch(sel, idx, buf);
     }
     vfd_ctrl_cmd(0x11, 0);
     if (!row) {
@@ -515,6 +552,7 @@ void display_text_line_from_tbl(uint8_t row, uint16_t v)
         vfd_put_char(*line++);
         row++;
     }
+    ui_slot_status_flags |= 1;
 }
 
 void display_text_line_ab08_tbl(half)
@@ -635,183 +673,3 @@ int ui_task_handler(int unused)
     }
     return 0;
 }
-
-/* ui_msg_en_62d1 @ 18:62d1-6e89: typed data at its ROM position (bank CODE) */
-#pragma SEG(DATA,CODE)
-#pragma SEG(CONST,CODE)
-const char ui_msg_en_62d1[75][40] = {
-    "Enter PIN:     \270\270\270\270\270\267=FIX,*=SAVE,#=STOP ",
-    "Please use key now  & open the terminal ",
-    "  Maintenance mode  *   Please wait    *",
-    "Enter op code:   \270\270\270\267=FIX,*=SAVE,#=STOP ",
-    "Not a valid opcode        Try again     ",
-    "Last code not saved Maximum of 8 codes  ",
-    "Use *=MENU,#=INSTALLor dial item number ",
-    "Not installed       Use # to INSTALL    ",
-    "Menu selection:  \270\270\270\267 = FIX             ",
-    "Not a valid menu    item. Try again     ",
-    "C.O.  line check    Go offhook          ",
-    "Checking C.O.       connection          ",
-    "Go back onhook                          ",
-    "   \270\270\270-\270\270\270-\270\270\270\270     Enter line tel. num ",
-    "   XXX-XXX-XXXX      Use \267= FIX, *= SAVE",
-    "                      Enter ALL digits  ",
-    "   \270\270\270\270\270\270\270\270\270\270       Enter serial number ",
-    "                    Enter NCC tel.number",
-    "Answer detect check Go offhook          ",
-    "Checking answer     detection           ",
-    "Press * to start NCC     download       ",
-    "*   Please wait    *                    ",
-    "                    Fix Number\077  *=Y,#=N",
-    "Download in progress*   Please wait    *",
-    "Go offhook,press allbuttons, then onhook",
-    "Card reader problem Check for blockage  ",
-    "Sensor error. Try   cleaning or replace ",
-    "Clean and try again May need replacement",
-    "Install is complete  close terminal now ",
-    "227.Check cardreaderUse 1= DO IT, *=NEXT",
-    "546. Check C.O. lineUse 1= DO IT, *=NEXT",
-    "347. Check display  Use 1= DO IT, *=NEXT",
-    "539. Check dialpad  Use 1= DO IT, *=NEXT",
-    "225.Make/Answer callUse 1= DO IT, *=NEXT",
-    "835.Show tel. numberUse 1= DO IT, *=NEXT",
-    "                    To continue, press *",
-    "622. Show NCC numberUse 1= DO IT, *=NEXT",
-    "673. Enter op codes Use 1= DO IT, *=NEXT",
-    "369. Force download Use 1= DO IT, *=NEXT",
-    "732. Call records   Use 1= DO IT, *=NEXT",
-    "Call records presentPress * for NCC call",
-    "No call records     To continue, press *",
-    "688. Out of service Use 1= DO IT, *=NEXT",
-    "Press 1=card reader 2=coin, 3=whole set ",
-    "Message activated   Op code sent to NCC ",
-    "274. VFD brightness Use 1= DO IT, *=NEXT",
-    "Choose level: 1=100%2 = 75%, 3 = 50%    ",
-    "636. Check memory   Use 1= DO IT, *=NEXT",
-    "Completed:          To continue, press *",
-    "Failed:             Press * to try again",
-    "349. Fix tel. numberUse 1= DO IT, #=BACK",
-    "                    Go onhook when done ",
-    "Deposit a           calibration coin    ",
-    "Deposit a coin      to test escrow unit ",
-    "264. Check coin unitUse 1= DO IT, *=NEXT",
-    "Not a valid PIN     Access denied       ",
-    "Memory errors       Attempting reboot   ",
-    "737. Fix string     Use 1= DO IT, #=BACK",
-    "                     Use \267= FIX, *= SAVE",
-    "362. Fix NCC number Use 1= DO IT, #=BACK",
-    "                    Enter predial string",
-    "728.Check Smart CardUse 1= DO IT, *=NEXT",
-    "  Please insert a        smart card     ",
-    "Insert a smart card  to start the test  ",
-    "Smard Card Test OkayTo continue, press *",
-    "Smart Card Test FailTo continue, press *",
-    "DO CDR UPLOAD       #-YES *-NO          ",
-    "CDRs UPLOADING      PLEASE WAIT         ",
-    "267.Answer DetectionUse 1= DO IT, *=NEXT",
-    "324. Output debug   Use 1= DO IT, #=BACK",
-    "738. Fix AMP        Use 1= DO IT, #=BACK",
-    "                    Enter AMP string    ",
-    "*   Please wait    *   Testing refund   ",
-    "*   Please wait    * Testing collection ",
-    "398. F/W Version    Use 1= DO IT, *=NEXT",
-};
-#pragma SEG(DATA,DATA)
-#pragma SEG(CONST,CONST)
-
-/* ui_msg_fr_6e89 @ 18:6e89-7a41: typed data at its ROM position (bank CODE) */
-#pragma SEG(DATA,CODE)
-#pragma SEG(CONST,CODE)
-const char ui_msg_fr_6e89[75][40] = {
-    "Entrez NIP :   \270\270\270\270\270CORR:\267, SAUV:*,FIN:#",
-    "Ouvrir le terminal  \241 l'aide de la cl\246  ",
-    "* Mode maintenance *     Patientez      ",
-    "Entrez code op:  \270\270\270CORR:\267, SAUV:*,FIN:#",
-    "Code d'op\246ration nonvalide. Recommenc\246z ",
-    "Dernier code non    enregistr\246. Max:8   ",
-    "MENU:*, MISE SERV:# ou no option au menu",
-    "Pas pr\247t pour mise  serv. Appuyez sur # ",
-    "Option choisie:  \270\270\270Pour corriger :\267    ",
-    "Option choisie non  valide. Recommencez ",
-    "V\246rif racc au       central. D\246crochez  ",
-    "V\246rif raccordement  au central en cours ",
-    "Raccrochez                              ",
-    "   \270\270\270-\270\270\270-\270\270\270\270     Entrez no du t\246l    ",
-    "   XXX-XXX-XXXX     CORR: \267      SAUV: *",
-    "                    Entrez TOUS chiffres",
-    "   \270\270\270\270\270\270\270\270\270\270       Entrez no de s\246rie  ",
-    "                    Entrez no du CCR    ",
-    "V\246rif superv d\246croch     D\246crochez      ",
-    "V\246rification superv d\246crochage en cours ",
-    "T\246l\246chargement      depuis le CCR: *    ",
-    "*    Patientez     *                    ",
-    "                    Correction\077 O:*,N:# ",
-    "T\246l\246chargement en   cours.     Patientez",
-    "D\246crochez,app toutestouches, raccrochez ",
-    "Anomalie du lecteur de cartes. Blocage\077 ",
-    "Anomalie d\246tecteur  Nettoyez ou rempl   ",
-    "Nettoyez et v\246rifiezRempl n\246cessaire\077   ",
-    "Pr\247t pour mise serv Refermez le terminal",
-    "227V\246rif lect cartesEx\246c:1,Option suiv:*",
-    "546.V\246rif racc centrEx\246c:1,Option suiv:*",
-    "347. V\246rif affichageEx\246c:1,Option suiv:*",
-    "539. V\246rif clavier  Ex\246c:1,Option suiv:*",
-    "225.Mode d\246p-arriv\246eEx\246c:1,Option suiv:*",
-    "835. Affich no t\246l  Ex\246c:1,Option suiv:*",
-    "                    Pour continuer: *   ",
-    "622. Aff no du CCR  Ex\246c:1,Option suiv:*",
-    "673. Entr\246e codes opEx\246c:1,Option suiv:*",
-    "369. T\246l\246chargement Ex\246c:1,Option suiv:*",
-    "732.Donn\246es communicEx\246c:1,Option suiv:*",
-    "Donn\246es communic:OUIPour appeler CCR: * ",
-    "Donn\246es communic:NONPour continuer: *   ",
-    "688. Mise hors serv Ex\246c:1,Option suiv:*",
-    "Lect cartes:1,Disp \241monnaie:2,Appareil:3",
-    "Commande re\254ue      Code op transmis CCR",
-    "274.Luminosit\246 \246cranEx\246c:1,Option suiv:*",
-    "Choisir niveau:     100%:1 75%:2 50%:3  ",
-    "636. V\246rif m\246moire  Ex\246c:1,Option suiv:*",
-    "Commande ex\246cut\246e-  Pour continuer: *   ",
-    "Commande non ex\246c-  Pour recommencer: * ",
-    "349. Corr  no t\246l   Ex\246c:1,Option pr\246c:#",
-    "                    Raccroch apr\245s v\246rif",
-    "Mettre une          pi\245ce calibr\246e      ",
-    "Mettre une          pi\245ce de monnaie    ",
-    "264.Disp \241 monnaie  Ex\246c:1,Option suiv:*",
-    "NIP non valide      Acces interdit      ",
-    "Anomalie m\246moire    R\246initialis en cours",
-    "737. Fix string     Use 1= DO IT, #=BACK",
-    "                    CORR: \267      SAUV: *",
-    "362. Fix NCC number Use 1= DO IT, #=BACK",
-    "                    Enter predial string",
-    "728.Check Smart CardUse 1= DO IT, *=NEXT",
-    "  Please insert a        smart card     ",
-    "Insert a smart card  to start the test  ",
-    "Smard Card Test OkayTo continue, press *",
-    "Smart Card Test FailTo continue, press *",
-    "DO CDR UPLOAD       #-YES *-NO          ",
-    "CDRs UPLOADING      PLEASE WAIT         ",
-    "267. Superv d\246croch Ex\246c:1,Option suiv:*",
-    "324. Output debug   Ex\246c:1,Option pr\246c:#",
-    "738.  Changer le PMAEx\246c:1,Option suiv:*",
-    "                       Entrez le PMA    ",
-    "V\246rif. remboursement     Patientez      ",
-    " V\246rif. collection       Patientez      ",
-    "398. Ver. de Micro  Ex\246c:1,Option suiv:*",
-};
-#pragma SEG(DATA,DATA)
-#pragma SEG(CONST,CONST)
-
-/* ui_msg_fr_tail_7a41 @ 18:7a41-7a43: typed data at its ROM position (bank CODE) */
-#pragma SEG(DATA,CODE)
-#pragma SEG(CONST,CODE)
-const char ui_msg_fr_tail_7a41[2] = "K";
-#pragma SEG(DATA,DATA)
-#pragma SEG(CONST,CONST)
-
-/* tab_7a43 @ 18:7a43-7a47: typed data at its ROM position (bank CODE) */
-#pragma SEG(DATA,CODE)
-#pragma SEG(CONST,CODE)
-uint8_t *tab_7a43[2] = { (uint8_t *)ui_msg_en_62d1, (uint8_t *)ui_msg_fr_6e89 };
-#pragma SEG(DATA,DATA)
-#pragma SEG(CONST,CONST)

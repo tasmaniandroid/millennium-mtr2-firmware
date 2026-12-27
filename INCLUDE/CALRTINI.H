@@ -7,7 +7,6 @@
 #include "TYPES.H"
 #include "CALL.H"
 
-void b2a_gap_6d23(uint16_t param_1);
 void call_route_buffers_init(void);
 
 #endif

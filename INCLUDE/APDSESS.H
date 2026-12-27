@@ -12,5 +12,8 @@ uint16_t apdu_op_ret_0_stub_a(uint16_t arg);
 uint8_t apdu_op_ret_0_stub_c(void);
 uint16_t apdu_session_ctl_dispatch(uint8_t ctl);
 uint16_t apdu_op_return_sw_ok_stub(uint16_t arg);
+void periph_ep4_init_mode0_noop(void);
+void periph_ep4_init_mode1_noop(void);
+void periph_ep4_init_mode2_noop(void);
 
 #endif

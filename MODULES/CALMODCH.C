@@ -1,5 +1,5 @@
 /* CALMODCH.C -- Call mode change by b49d; call mode 8f6e bit2 set/disable. Boundary: a reasoned choice (name family, calls), allowed by the ROM link, not recovered.
- * 2 C function(s).
+ * 3 C function(s).
  */
 #include "TYPES.H"
 #include "BUFPOOL.H"
@@ -9,25 +9,31 @@
 #include "KERNEL.H"
 #include "CARD.H"
 #include "GLOBALS.H"
+#include "CALL.H"
+
+#include "CONST_TA.H"   /* resident CONST pool objects: one declaration each */
+#include "CALCLTBL.H"
 #include "CALGATE.H"
 #include "CALMODCH.H"
-#include "CALREC.H"
 #include "DLAHAND.H"
 #include "LINEND.H"
+#include "LRCSTATE.H"
 #include "UIDISP.H"
 #include "UISLOT.H"
-/* prototypes from KIPC.H, LRCSTATE.H, which this module does not include (it declares one of
+/* prototypes from KIPC.H, which this module does not include (it declares one of
    their functions with the shape its ROM code was compiled against) */
+extern void task_clear_flags(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
 extern void task_clear_flags4_locked(uint8_t task, uint8_t bits);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_set_flags(uint8_t task, uint8_t idx, uint16_t ticks);   /* hand asm, RESIDENT/KIPC.ASM */
+extern void task_signal(uint8_t task, uint16_t mask);   /* hand asm, RESIDENT/KIPC.ASM */
 
 /* ---- functions this module calls ---- */
-extern uint8_t slot_find_first_active(void);
-extern void task_set_flags();
-extern void task_signal();
+extern void task_block(uint8_t t);
 
 /* ---- functions defined in this module ---- */
 void call_mode_set_bit2_dispatch(void);
 void call_mode_chg_by_new_mode(uint8_t x);
+void call_mode_clear_bit2_revert(void);
 
 void call_mode_set_bit2_dispatch(void)
 {
@@ -76,10 +82,22 @@ void call_mode_chg_by_new_mode(uint8_t x)
     cardslot_waitcard_timer = 0;          /* aggregate-scheduling the named-global pair; 9462 then 90ef == ROM */
     ui_prompt_mode_flags &= (uint16_t)~4;
     call_charge_pending = 0;
-    call_mode_set_bit2_dispatch();                             /* 79ab */
+    call_mode_set_bit2_dispatch();
     if (call_phase == 0x10) {
         ui_prompt_mode_flags &= 0xcfff;
         call_gate_dispatch_check(1);                      /* 3be0 */
     }
     return;
+}
+
+void call_mode_clear_bit2_revert(void)
+{
+    if ((ui_prompt_mode_flags & 4) && !(ui_prompt_mode_flags & 0x1000)) {
+        dla_handoff_try_idle_check(1);
+        task_clear_flags(TASK_CALL_UI_EVENTS, 1);
+        task_block(TASK_CALL_UI_EVENTS);
+        task_clear_flags4_locked(TASK_CALL_UI_EVENTS, 1);
+        ui_prompt_mode_flags &= ~4;
+        call_sub_state = 0;
+    }
 }
