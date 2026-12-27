@@ -101,7 +101,9 @@ BUILD SWITCH
     MODS\SLE4442\; the native-tree integration record is MODS\SLE4442\INTEGRATION.md.
 
 STATUS
-  Branch rebased onto the 2.11 release commit b3b10481. Build switch in place; reference build byte-identical.
+  Branch rebased onto the 2.11 release commit e1f50b7 (tag fw-2.11-nka1x02-r2, the harmonized tree). Build switch in
+  place; reference build byte-identical to the ROM; SLE4442 build gate PASS, 0 collateral (MODS/SLE4442/INTEGRATION.md).
   SLE4442: transport + hooks integrated and gated (0 collateral, see MODS\SLE4442\INTEGRATION.md); behaviour not yet
   exercised -- next: an emulator card session through the hooks, the counter-stage no-ops after a debit, then hardware.
   SDPROV: design and bench material imported; not yet integrated.
+

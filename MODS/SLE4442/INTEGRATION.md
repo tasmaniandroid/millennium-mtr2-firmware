@@ -64,3 +64,16 @@ Behaviour is not yet exercised (see the open items).
    run through the install card test and a card call there before hardware.
 4. **Issuer tool.** Minting cards for this layout (record bytes 0..12 with the DES check byte, balance at
    16..17, PSC) is a host-side tool; the earlier `make_sd.py` spirit applies.
+
+## Gate record -- rebased onto fw-2.11-nka1x02-r2 (harmonized 2.11 tree)
+
+The branch was rebased onto the harmonized 2.11 tag (lineage step: module names and boundaries aligned with 2.12,
+symbolic task ids, named RAM cells, prototype declarations). Conflicts resolved: BUILD.BAT regenerated as the r2
+script with the CF switch; APDTPL.C hook block placed before the r2 include list; the card I/O shadow is now
+port_c0_shadow (the lineage name: port C0 bits 0-2 select the flash sector, bits above are the card lines).
+The hooks sit in card_read_verify (CRDBITS.C, formerly card_read_verify_region) and card_read_verify_b6f (CARDIO.C).
+
+Reference build (MODS unset): FW.BIN byte-identical to FW_2.11_NKA1X02; SLINK "No errors. 112 warnings" (the r2 baseline).
+SLE4442 build (SET MODS=SLE4442): classifier PASS, 0 collateral bytes (resident 0, stub table region 0, windows 0);
+feature 1467 B (SLE4442 1112 + SLEHOOK 355), renumber 4028, relocate 126, touched 110; stubs 991 -> 998 (+7);
+window 57 code-end 5c15, free 9195; RAM: 8 segments, 0 changed extent, 0 new, 0 gone. Same figures as before the rebase.
