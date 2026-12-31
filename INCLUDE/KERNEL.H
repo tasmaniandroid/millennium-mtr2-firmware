@@ -68,7 +68,7 @@
 #define BSF_NOSTART_MASK   0x4a
 #define BSF_JUMP_MASK      0xac
 #define CRAFT_TASK_ID      TASK_MENU /* task signalled with the smartcard-check verdict (menu task: 2.11 0x11) */
-#define CARD_MSG_TASK_ID TASK_CARD_MSG /* task id of card_msg_task (2.11 0x21; labels/task-ids.tsv) */
+#define CARD_MSG_TASK_ID TASK_CARD_MSG /* task id of card_msg_task (2.11 0x21) */
 
 /* ---- ROM handler bodies installed into the slots (bank_00 resident code, hand asm) ---- */
 

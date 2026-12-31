@@ -3,7 +3,7 @@
 #define Z180_H_R
 
 /* z180.h -- I/O port map: Z180 on-chip peripherals + the Millennium MTR board peripherals.
- * The board ports are from our RE (the analysis notes/ docs, labeled in the label tables); the on-chip registers are the
+ * The board ports are from the board analysis (labeled in its label tables); the on-chip registers are the
  * standard Z180 internal I/O map (ICR = 0).
  */
 

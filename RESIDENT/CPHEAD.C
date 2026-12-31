@@ -3,13 +3,13 @@
 /* const_tables.c -- the resident CONST pool of FW 2.11 NKA1X02 (ROM 0x1930-0x324D, 6430 B) as typed const definitions.
  *
  * Every object of the pool, in address order: laid down one after another from 0x1930 they reproduce the pool byte for
- * byte (tools/constpool_gate_211.sh compiles each section with SC180 and links the objects at 0x1930). The CONST pool is the
+ * byte (each section compiles with SC180 and the objects link at 0x1930). The CONST pool is the
  * resident CONST segment of the whole-image link, split the same way as the 2.12 pool (src/const_tables.c of FW 2.12):
  *   CPHEAD  1930-2b5b   const-only object (NCC audit rows, firmware ident, defaults, NCC record tables, task descriptors)
  *   TAIL 24 2b5c-2f1c   the message pair tables, defined at the end of the window-24 module that reads them
  *   CPMID   2f1d-31e7   const-only object (key/coin chars, card tables, config selection, menu timers, craft menu)
  *   tails   31e8-324d   tables defined at the end of their owner modules (one section per owner; @section TAIL <window>)
- * labels/constpool-211.tsv lists every object with its address, size, type, owner and 2.12 address.
+ * Every object of the resident CONST pool appears here with its address, size and type.
  * Words that are far entries (veneers) or pool addresses are written as symbols: a function name resolves to the far-call
  * veneer of that function (every referencing module is outside the function's window), far_<function> spells the veneer
  * where the owner module itself is in the function's window, and pool-internal pointers are &object[index]. RAM references

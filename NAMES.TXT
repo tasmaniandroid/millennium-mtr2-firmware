@@ -1,5 +1,5 @@
 Name floor (generated from this tree): names that still carry an address because nothing in the code says more.
-  Prefixes: bNN_ = the routine sits in window NN; _gap_ = a hand-assembly block the reconstruction left as one
+  Prefixes: bNN_ = the routine sits in window NN; _gap_ = a hand-assembly block left as one
   ROM region (its interior labels are publics).
   desc_vtbl_stub_* (descriptor vtable slots) are positional floors: their only identity is the slot.
 

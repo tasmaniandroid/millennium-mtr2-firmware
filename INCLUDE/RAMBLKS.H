@@ -163,7 +163,7 @@ struct dl_status_block_s {
 /* dl_settings_block (b54c): the 100-byte download-settings record image (provisioning record type 0x5e, length 0x64 in
  * the record descriptor table). Offsets from the 2.11 accesses (06 hook_count_*; 21 ncc_table5e_code_download,
  * dl_schedule_timer_arm; 24 dl_block_fill_settings / dl_block_fill_misc; boot startup_poll_service); one layout shared
- * with the FW 2.12 scaffold (where the record sits at b4bc). */
+ * with the FW 2.12 tree (where the record sits at b4bc). */
 struct dl_settings_blk {
     uint8_t rec_type;          /* +00  record type */
     uint8_t sched_flags;       /* +01  bit0 = arm the download schedule timer when the settings are applied */

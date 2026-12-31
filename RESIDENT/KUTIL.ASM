@@ -16,7 +16,7 @@
 	.extern	_sched_unlock
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_copy4_inc_u32  (09eeh, 60 B)  4-byte counter +1 snapshot into c005, copied back under sched_lock (batch3)
+; sched_locked_copy4_inc_u32  (09eeh, 60 B)  4-byte counter +1 snapshot into c005, copied back under sched_lock
 ;----------------------------------------------------------------------------------------------
 _sched_locked_copy4_inc_u32::
 	push	ix
@@ -60,7 +60,7 @@ L0a14:
 	jr	L0a76
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_snapshot4  (0a3ch, 20 B)  delay loops then copy 4 bytes from c005 under sched_lock (timer helper) (batch3)
+; sched_locked_snapshot4  (0a3ch, 20 B)  delay loops then copy 4 bytes from c005 under sched_lock (timer helper)
 ;----------------------------------------------------------------------------------------------
 _sched_locked_snapshot4::
 	push	ix
@@ -73,7 +73,7 @@ _sched_locked_snapshot4::
 	jr	L0a76
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_snapshot3  (0a50h, 20 B)  3-byte variant of 0a3c (batch3)
+; sched_locked_snapshot3  (0a50h, 20 B)  3-byte variant of 0a3c
 ;----------------------------------------------------------------------------------------------
 _sched_locked_snapshot3::
 	push	ix
@@ -86,7 +86,7 @@ _sched_locked_snapshot3::
 	jr	L0a76
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_snapshot2  (0a64h, 67 B)  2-byte variant of 0a3c (batch3)
+; sched_locked_snapshot2  (0a64h, 67 B)  2-byte variant of 0a3c
 ;----------------------------------------------------------------------------------------------
 _sched_locked_snapshot2::
 	push	ix
@@ -132,7 +132,7 @@ L0aa2:
 	jp	_sched_unlock
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_store8_clear_u16  (0aa7h, 37 B)  store byte, clear u16 at p4 under sched_lock (batch3)
+; sched_locked_store8_clear_u16  (0aa7h, 37 B)  store byte, clear u16 at p4 under sched_lock
 ;----------------------------------------------------------------------------------------------
 _sched_locked_store8_clear_u16::
 	push	ix
@@ -183,7 +183,7 @@ _inc_u16_at::
 	jp	_sched_unlock
 
 ;----------------------------------------------------------------------------------------------
-; sched_locked_delta_update  (0af0h, 34 B)  sched_lock; *p3 = (*p3-*HL)+p4; *HL=p4 (batch3)
+; sched_locked_delta_update  (0af0h, 34 B)  sched_lock; *p3 = (*p3-*HL)+p4; *HL=p4
 ;----------------------------------------------------------------------------------------------
 _sched_locked_delta_update::
 	push	ix
@@ -241,7 +241,7 @@ _delay_then_store_byte::
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; busy_delay_loop_a  (0b4bh, 12 B)  decrement-to-zero spin loop (batch3)
+; busy_delay_loop_a  (0b4bh, 12 B)  decrement-to-zero spin loop
 ;----------------------------------------------------------------------------------------------
 _busy_delay_loop_a::
 	push	de
@@ -258,7 +258,7 @@ L0b4c:
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; busy_delay_loop_b  (0b57h, 12 B)  decrement-to-zero spin loop (batch3)
+; busy_delay_loop_b  (0b57h, 12 B)  decrement-to-zero spin loop
 ;----------------------------------------------------------------------------------------------
 _busy_delay_loop_b::
 	push	de

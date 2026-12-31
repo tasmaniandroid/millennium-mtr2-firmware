@@ -93,8 +93,8 @@ MODULES\RTCCAL.C   5AC1-6390  RTC calendar maths: leap-year bits, epoch<->dateti
       rtc_field_to_epoch_5
 MODULES\TMRUPTM.C   6391-6402  Uptime tick service and EEPROM commit delay.
       uptime_tick_service, eeprom_commit_delay
-MODULES\CPHEAD.C   const-only object (CONST pool part)
-MODULES\CPT24.C   const-only object (CONST pool part)
+RESIDENT\CPHEAD.C   const-only object (CONST pool part)
+RESIDENT\CPT24.C   const-only object (CONST pool part)
 MODULES\UTLFMT32.C   6403-67EC  Small bank-00 helpers: gap block and u32 decimal formatter.
       delay_loop_hl, fmt_u32_to_decimal_buf
 MODULES\HWLINPOL.C   67ED-68EB  Line-signal polls on port P41 (bit7 and 0x2c).
@@ -239,7 +239,7 @@ MODULES\CFGSEL.C   77D5-7FDD  Config selection tables: lookup, pick effective, c
       config_sel_cycle_next, config_sel_init_from_image, config_sel_pick_first, config_sel_mask_set,
       config_sel_table_rebuild, config_sel_load_default, config_sel_cycle_next_b, config_sel_cycle_next_sel0,
       config_sel_init_b, config_sel_init_default, config_sel_pick_first_b
-MODULES\CPMID.C   const-only object (CONST pool part)
+RESIDENT\CPMID.C   const-only object (CONST pool part)
 ---- window 12 (BBR 12, logical 5000-7FFF) ----
 MODULES\UIMODE.C   5000-5666  UI call-screen mode select/enter and key-event handlers.
       ui_screen_state_init, ui_mode_select_and_enter, ui_call_screen_enter_mode, ui_screen_poll_dispatch,

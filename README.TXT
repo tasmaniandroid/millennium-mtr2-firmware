@@ -1,48 +1,64 @@
 MTR2 FW 2.11 (NKA1X02) -- source tree
 =====================================
 
-FIRMWARE OVERVIEW
-  The Nortel Millennium MTR2 payphone controller (Z180 + 512 KB flash, banked through 12 KB windows at logical
-  0x5000) runs this firmware. A small resident kernel (RESIDENT\*.ASM: CRT0 start-up, KSCHED cooperative task
-  scheduler, KISR interrupt service, KIPC/KTIME/KUTIL kernel services, HEAPTONE tone/heap helpers, SLE4406 and
-  INT1BODY drivers) starts at reset in CRT0, initialises the hardware and enters the scheduler loop, which runs the
-  tasks listed in the task descriptor table (CONST pool, CPHEAD.C). The application lives in 41 banked windows
-  (MODULES\*.C): call handling (CAL*), dialling (DIA*/DTM*), coin hardware (CN*), smartcard and APDU layer
-  (CRD*/APD*), the NCC data link and its UART (NCC*/SIO*), display/keypad UI (UI*/VFD*), call detail records (CDR*),
-  configuration/EEPROM (CFG*), craft menu (CRF*) and peripherals. Resident code reaches banked code through the
-  6-byte far-call entries ("veneers") that SLINK generates at 0x32F2; banked code reaches other banks the same way.
-  MAP.TXT lists every module (window, address range, purpose, functions) by subsystem; RAMMAP.TXT lists the RAM cells.
+This tree is the source of the Nortel Millennium MTR2 payphone firmware FW 2.11 (NKA1X02), reconstructed so that the Softools
+toolchain of its era rebuilds the flash image byte for byte.  Every module is C (or the resident kernel's hand assembly)
+under role names; the documents below are generated from the tree.
 
-Toolchain required: Softools SC180 1.60d (C compiler, core 2.20), SASM (assembler) and SLINK 2.99b (banking
-linker) with DOS4GW.EXE and the kit's SC180.LIB -- other versions change the code or the veneer order.
+FIRMWARE OVERVIEW
+  The Nortel Millennium MTR2 payphone controller (Z180, a 512 KB flash banked through 12 KB windows at logical 0x5000) runs
+  this firmware.  A resident kernel (RESIDENT\*.ASM: CRT0 start-up, KSCHED cooperative task scheduler, KISR interrupt
+  service, KIPC/KTIME/KUTIL kernel services, HEAPTONE tone/heap helpers, SLE4406 and INT1BODY drivers) starts at reset in
+  CRT0, initialises the hardware and enters the scheduler loop, which runs the tasks of the task descriptor table (CONST
+  pool, RESIDENT\CPHEAD.C).  The application lives in 41 banked windows (MODULES\*.C): call handling (CAL*), dialling
+  (DIA*/DTM*), coin hardware (CN*), smartcard and APDU layer (CRD*/APD*), the NCC data link and its UART (NCC*/SIO*),
+  display/keypad UI (UI*/VFD*), call detail records (CDR*), configuration/EEPROM (CFG*), craft menu (CRF*) and peripherals
+  (PER*).  Resident code reaches banked code through the 6-byte far-call entries ("veneers") that SLINK generates at 0x32F2
+  (991 of them); banked code reaches other banks the same way.  MAP.TXT lists every module (window, address range,
+  purpose, functions) by subsystem; RAMMAP.TXT lists the RAM cells.
+
+Toolchain required: Softools SC180 1.60d (C compiler, core 2.20), SASM (assembler) and SLINK 2.99b (banking linker) with
+DOS4GW.EXE and the kit's SC180.LIB.  They come from the Softools kit and are not in this tree; other versions change the
+code or the veneer order (NOTES.TXT, Toolchain).
 
 Build (DOS / dosemu / DOSBox-X, Softools 1.60d kit):
   copy SC180.EXE SASM.EXE SLINK.EXE DOS4GW.EXE SC180.LIB into this directory,
-  copy the kit's INCLUDE\*.H into SYSINC\, then run BUILD.BAT. No other step.
-  Output: FW.BIN = the complete 512 KB flash image (524,288 bytes, written by SLINK; the erased-flash 0FFh tail
-          comes from RESIDENT\ROMFILL.ASM), FW.MAP (banked map), BUILD.LOG, LINK.LOG.
-  Reference ROM (FW 2.11 NKA1X02, U2 ST M29F040B, 524,288 B) sha256:
+  copy the kit's INCLUDE\*.H into SYSINC\, then run BUILD.BAT.  No other step; BUILD.BAT starts from an empty OBJ\.
+  Output: FW.BIN = the complete 512 KB flash image (524,288 bytes, written by SLINK; the erased-flash 0FFh tail comes from
+          RESIDENT\ROMFILL.ASM), FW.MAP (banked map), BUILD.LOG, LINK.LOG.
+  Reference ROM (FW 2.11 (NKA1X02), U2 (ST M29F040B), 524,288 B; the dump itself is not part of this tree) sha256:
       a0b88b3efcd46c9aa7455a11d4a38686800a7ae1a0b539ecd8981ea44c4e87e6
-  Expected FW.BIN sha256 = the same value (the build target is a byte-identical image).
+  Expected FW.BIN sha256 = the same value (the build target is a byte-identical image; the link reports the 112 Warning 184
+  explained below and nothing else).
 
-Where edits go: this tree is the source. Edit the modules/headers here and rebuild; keep FW.BIN identical unless a
-change is intended (a different declaration order or object grouping moves the veneer table, see NOTES.TXT).
+Where edits go: this tree is the source.  Edit the modules/headers here and rebuild; keep FW.BIN identical unless a change
+is intended (a different declaration order or object grouping moves the veneer table, see NOTES.TXT).
+
+Versions and branches
+  This tree: fw-2.11, tag fw-2.11-nka1x02-r2.
+  The other release of the same lineage: fw-2.12 (main), tag fw-2.12-nla1x05 (fw-2.12 is its descendant);
+  the two trees share their module names, headers and conventions, and differ where the firmware does.
 
 Layout
-  RESIDENT\*.ASM      resident code 0x0000-0x0E8E: CRT0, KSCHED, KISR, KIPC, KTIME, KUTIL, HEAPTONE, SLE4406, INT1BODY (hand assembly)
-  RESIDENT\ABSSYMS.ASM 53 absolute equates: 53 ROM addresses with no defining object (RESIDENT\*.INC, one per subsystem)
-                      (all but the few in NAMES.TXT carry their GLOBALS.H / role name)
-  RESIDENT\LIBREFS.ASM reference-only segment pulling the SC180.LIB members the ROM carries ('omit': no bytes)
+  RESIDENT\*.ASM      resident code 0x0000-0x0E8E: CRT0, HEAPTONE, INT1BODY, KIPC, KISR, KSCHED, KTIME, KUTIL, SLE4406 (hand
+    assembly)
+  RESIDENT\ABSSYMS.ASM absolute equates for ROM addresses no object of the tree defines, one RESIDENT\*.INC per subsystem (10
+    files)
+  RESIDENT\LIBREFS.ASM reference-only object pulling the SC180.LIB members the ROM carries (omit: no bytes)
   RESIDENT\ROMFILL.ASM 0FFh fill after the last window's content (linked last)
-  SC180.LIB           runtime library: 0x0E8F-0x192F (helpers, mem/str, heap, strtol) + MMU180 (BANK_CODE 0x324E)
-  CONST pool          0x1930-0x324D: CPHEAD + CPMID (const-only objects linked among the banked modules) + tail tables defined at the end of their owner modules (CPT24 closes the pool)
-  MODULES\<ROLE>.C     198 C modules: 196 banked modules named by role (glossary below) + RAM8000.C, RAMCELLS.C (not banked); MAP.TXT gives window,
-                      range, purpose and functions of each (1657 C functions in ROM order)
+  SC180.LIB           runtime library 0x0E8F-0x192F (helpers, mem/str, heap, strtol) and MMU180 (0x324E, banking runtime)
+  CONST pool          0x1930-0x324D: CPHEAD, CPMID, CPT24 (const-only objects linked among the banked modules) + tail tables
+    at the end of their owner modules
+  MODULES\<ROLE>.C     198 C modules: 196 banked modules named by role (glossary below) + RAM8000.C, RAMCELLS.C (not banked);
+                      MAP.TXT gives window, range, purpose and functions of each (1724 functions in ROM order)
   ASM\<ROLE>n.ASI      124 hand-assembly routines, included by their module at their ROM position
-  INCLUDE\<MOD>.H     one header per module: the prototypes of the functions <MOD>.C defines, as defined
-  INCLUDE\<SUBSYS>.H  one header per subsystem: types, macros and global data (no function prototypes)
-  FW.LNK              link order: resident objects, SC180.LIB, banked modules in ROM order, ROMFILL; -R lines
-                      bind the extern spellings that differ from the public name (each explained in ALIASES.TXT)
+  INCLUDE\<MOD>.H     one header per module: the prototypes of the functions <MOD>.C defines, as defined (158 of 216 headers)
+  INCLUDE\<SUBSYS>.H  one header per subsystem: types, macros and global data (no function prototypes); GLOBALS.H the RAM
+    cells
+  FW.LNK              link order: resident objects, SC180.LIB, banked modules in ROM order, ROMFILL; 101 -R lines bind the
+    extern
+                      spellings that differ from the public name (each explained in ALIASES.TXT)
+  The project record (the decisions by window and phase, the tables the generators read) is kept outside this tree.
 
 Module name prefixes
   APD  APDU protocol (card command layer)
@@ -105,5 +121,12 @@ Module name prefixes
   A trailing bank number tells same-role modules in different banks apart: CRDOP5D/CRDOP6C/CRDOP6F, CALEV44,
   FARGET29, FARWRB24, PRMB6C (window 5D/6C/6F, 44, 29, 24, 6C).
 
-Design notes (why the tree is shaped the way it is, SC180 facts, the RAM units): NOTES.TXT.
-Names that still carry an address (the generated name floor): NAMES.TXT.
+What the ROM forces on the source
+  112 Warning 184 at the link (type mismatch between an extern and the public it binds to): each is a declaration shape the
+  ROM's bytes require of a caller against another module's definition -- the period idiom of a K&R `f()` declaration (default
+  argument promotions) or a second typed shape of one routine; ALIASES.TXT lists the spellings the -R lines of FW.LNK bind
+  (70 <x>_alt/_altN shapes, 11 <x>_far own-stub spellings, 9 assembler-level spellings, 4 DUPCOPY second public labels).
+  No compiler-floor exception: every routine in the windows is compiled C; the resident kernel is hand assembly by design.
+
+Design notes (why the tree is shaped the way it is, SC180 facts, the RAM units, the link form): NOTES.TXT.
+Names that still carry an address (the generated name floor): NAMES.TXT.  Spellings the ROM forces: ALIASES.TXT.

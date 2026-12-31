@@ -95,8 +95,8 @@ extern uint8_t pad_8000[2];
 
 /* ===== 0x8000-0x8FFF  low RAM: boot/NCC L2, kernel vars, card/APDU session ===== */
 uint8_t pad_8000[2];                         /* 8000: unused RAM 8000-8001 */
-uint8_t port40_out_shadow;                   /* 8002: shadow of output port 0x40 (hardware-ports.md) | output latches for 0x40 / 0x41 */
-uint16_t dl_block_check;                     /* 8003: dl status block, naming-fidelity */
+uint8_t port40_out_shadow;                   /* 8002: shadow of output port 0x40 | output latches for 0x40 / 0x41 */
+uint16_t dl_block_check;                     /* 8003: dl status block */
 union dl_status_block_view dl_status_block;  /* 8005: dl status block (0x1b B, 8005..801f: the fields dl_block_fill_status writes, checksummed into dl_block_check); .f typed members, .raw bytes */
 
 /* --- DLA: DLA hand-off --- */
