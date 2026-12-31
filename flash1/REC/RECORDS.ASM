@@ -1,5 +1,5 @@
 ; records.asm -- FLASH1 record table at chip 0x3F000: the download agent's page CRC table of the downloaded content
-; (tools/gen_flash1_records.py). 256 words = CRC-16/XMODEM (poly 1021h, init 0) of each 4 KB page of the 1 MB physical
+; (generated). 256 words = CRC-16/XMODEM (poly 1021h, init 0) of each 4 KB page of the 1 MB physical
 ; space: pages 0-127 the application chip, pages 0D0h-0D7h / 0E0h-0E7h the download agent (sectors D and E), every other
 ; page erased (0E03Eh); then the same CRC over the 512 table bytes. Linked at 0000 (the gate lays it at chip 0x3F000).
 ; Application image consumed: sha256 4e05f977940f64de... (the FLASH0 of record; the generator refuses any other).

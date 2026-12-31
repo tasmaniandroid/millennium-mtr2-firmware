@@ -48,7 +48,7 @@ extern const pchan_state_fn b4e_state_tbl_pchan_state_fn[B4E_NSTATES];
 #define PCHAN_A_LOGMOD         8
 #define PCHAN_B_LOGMOD        10
 
-/* ZMODEM framing bytes used by channel A (inferred; see NOTES.md). */
+/* ZMODEM framing bytes used by channel A (inferred). */
 #define ZPAD   0x2a            /* '*'  */
 #define ZDLE   0x18            /* CAN  */
 #define ZBIN   0x41            /* 'A'  */

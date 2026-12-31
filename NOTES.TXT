@@ -1,102 +1,66 @@
-Design notes
-  * Translation units: each module is one object of the original link. An earlier stage of this reconstruction
-    compiled a whole ROM bank as ONE translation unit, which is why one function could carry several names there
-    (different callers declared it with different shapes); in this tree each module declares the functions it calls
-    with its own declaration shape, under the real name. Where an object must reach a function under a second
-    spelling the linker -R line documents it: *_far = an own function the ROM reaches through a far-call entry
-    (declared extern on purpose); a DUPCOPY label (ALIASES.TXT) = a second public name of a routine the ROM reaches
-    through more than one far-call entry (the ROM keeps every copy).
-  * Prototypes: one header per module (foo.h for foo.c) carries the prototypes of the functions the module
-    defines, written exactly as defined; a module includes its callees' headers after its subsystem headers.
-    Far-call stub order: SC180 emits a module's used externs in reverse order of FIRST declaration and SLINK
-    lays out the far-call table at 0x3197 from that order (every banked call/pointer operand holds a table
-    address). Where the ROM's order is the order of whole headers, the module includes those first, in that
-    order (9 modules); otherwise its own declarations come first, before the includes (42 modules):
-    "declarations this module makes itself, in the order its ROM far-call table fixes; shapes are those its
-    code was compiled against" (a short `extern RET f();` line there only fixes the order; the header
-    prototype governs the call).
-    A module that declares one of a header's functions with the shape its ROM code was compiled against (a
-    TU-local declaration of the real name) does not include that header; it declares the other prototypes it
-    needs from it locally. <x>_alt spellings remain only where that is not possible (ALIASES.TXT).
+NOTES.TXT -- design notes
+
+  * Toolchain: SC180 1.60d (core 2.20), SASM and SLINK 2.99b with the kit's SC180.LIB, from the Softools kit (not in the
+    tree); other versions change the code or the veneer order.  The build is one SLINK link from an empty OBJ\ (BUILD.BAT).
+  * Banked layout: resident 0x0000-0x0F10 (hand assembly), the C library 0x0F11-0x19E0, the CONST pool
+    0x19E1-0x30F2, MMU180 at 0x30F3 and the far-call veneer table from 0x3197 (989 veneers); 41 windows of 12 KB
+    at logical 0x5000 follow, each one object group of the original link; RESIDENT\ROMFILL.ASM supplies the erased-flash
+    0FFh tail so that FW.BIN is the whole 524,288-byte chip.
+  * Far calls: a banked call goes through a 6-byte veneer that SLINK builds in BANK_CODE after MMU180.  SC180 emits a
+    module's used externs in reverse order of FIRST declaration and SLINK lays the table out at 0x3197 from that order,
+    so every banked call/pointer operand holds a table address and the declaration order of each module fixes the table:
+    where the ROM's order is the order of whole headers the module includes those first; otherwise its own declarations
+    come first ("declarations this module makes itself, in the order its ROM far-call table fixes").  A DUPCOPY label is a
+    second public name of a routine the ROM reaches through more than one entry (the ROM keeps every copy).
+  * Link form: FW.LNK links the resident objects, SC180.LIB, the banked modules in ROM order and ROMFILL; its 31 -R lines
+    bind each extern spelling that differs from the public name (<x>_alt shapes, <x>_far own-stub spellings, assembler-level
+    spellings) to that public, so each is one symbol in the image (ALIASES.TXT explains every line).
+  * Translation units: each module is one object of the original link; the far-call table pins the objects and their
+    order, so some modules hold only stubs and some routines live in a module of another prefix (MAP.TXT says where; an
+    interior routine of another name family carries a one-line note).  Where the table allows a boundary in more than one
+    place the cut is a reasoned choice (name family, calls), marked "Boundary: a reasoned choice" in MAP.TXT.
+  * Declarations: one header per module (foo.h for foo.c) carries the prototypes of the functions the module defines,
+    written exactly as defined; a module includes its callees' headers after its subsystem headers.  A module that declares
+    one of a header's functions with the shape its ROM code was compiled against (a TU-local declaration of the real name)
+    does not include that header; where that is not possible the further shape is <x>_alt / <x>_altN (a K&R `f()` changes
+    the call: default argument promotions), kept as compiled and bound by -R.
     Remaining <x>_alt spellings, by reason (one count per module and spelling): two shapes of one function in a
     module 13, function without a per-file header 6, a module's own function under a second shape 1.
-    Includes are per type or prototype needed (a module includes a median of 14 headers, at most 49):
-    each one is a header whose types or functions the module uses, so a long list is not a dependency smell.
-  * Public order: SASM records an object's publics in symbol-creation order and a .public directive creates the
-    symbol; the "#asm .public ... #endasm" block at the top of some modules sets that order (same reason).
-  * Hand-asm .extern lines of a module are gathered at the start of its first .ASI fragment in the required order.
-  * Z180 port names used by Cpuz180.h in0/out0 are emitted as SASM equates at the top of each module.
-  * DUPCOPY labels (uart1_idle_handlers_on_reset, hook_noop_at_hw_init, ...): the ROM has several far-call stubs
-    for one routine (SLINK makes one stub per public name), so each extra stub is a second public label of that
-    routine, emitted with it and named by its callers' role; a caller spelling it binds that copy.
+    Includes are per type or prototype needed (a module includes a median of 14 headers, at most 50).
+    Each Warning 184 the link reports (92) is one such shape the ROM requires against another module's definition.
+  * Hand assembly: 114 ASM\*.ASI fragments, each included by its module at its ROM position; a module's hand-asm
+    .extern lines are gathered at the start of its first fragment in the required order; the Z180 port names used by
+    CPUZ180.H in0/out0 are emitted as SASM equates at the top of each module.  Public order: SASM records an object's
+    publics in symbol-creation order and a .public directive creates the symbol; the "#asm .public ... #endasm" block at
+    the top of some modules sets that order.  The resident kernel (RESIDENT\*.ASM) is hand assembly throughout.
   * Identifiers: SC180 and SASM keep 31 significant characters (27 for a name that also has an <x>_altN spelling).
     SASM folds case: hand-assembly labels are written upper-case in ASM\*.ASI; C names them in lower case.
-  * memcpy/memset/memcmp/strlen/... are SC180.LIB routines (pulled by their callers: C, the resident hand assembly, other library members); their prototypes
-    are the compiler kit's <STRING.H>, and a module compiled against another shape spells it <x>_altN.
-  * Module cohesion: each module is one object of the ROM's link (the far-call table pins objects and their order),
-    so some modules hold only stubs (about 40) and some routines live in a module of another prefix (e.g.
-    call_pending_post in DIANUM.C); PERMSG.C and CRFOPS.C are single pinned objects. MAP.TXT lists where.
-    Where the table allows a boundary in more than one place, the cut point is a reasoned choice (name family,
-    calls), not a recovered fact; those modules say "Boundary: a reasoned choice" in MAP.TXT. Candidate splits
-    the ROM layout argues against were not made: UIDISP at 18:5058, PERLINK at 1e:5166, CRDT1 at 5d:515a and
-    TBLCOPY at 63:5239 would leave a first module small enough for SLINK's next-fit to pack it into the previous
-    window (only a link-script bank break would keep it; an unsplit object explains the layout without one).
-    An interior routine of another name family carries a one-line note where the ROM placed it.
-  * RAM map: every RAM cell is one C definition, in address order, with the unused gaps as pad arrays, in two
-    RAM-definition units (the period ram.c idiom): RAM8000.C = 0x8000-0x86E5 in segment RAM8 (61 cells,
-    5 pads, 65 B) and RAMCELLS.C = 0x8766-0xCB71 in the ordinary BSS (1010 cells, 87 pads,
-    2685 B) plus 0xCB76-0xCB77 in BSSZ (1 zero-initialised cell(s), 0 pad).
-    GLOBALS.H declares the cells for the modules that use them.  Every reference spells a cell by its one name or as a struct member.  ABSSYMS carries no RAM
-    address (1060 RAM equates replaced by these definitions).
-    The only RAM addresses that come from outside these C definitions are the fixed points of FW.LNK:
-      - (BSS,start=86E6h): the C library's own BSS -- ERRNO 0x86E6, MMU180 0x86E8 (__bank_sp ...), MALLOC 0x8762 --
-        placed by the library members in link order; RAMCELLS.C, linked right after ABSSYMS as the next object
-        with BSS, therefore starts where the library's ends, 0x8766 (no number of its own anywhere);
-      - (RAM8,start=8000h): RAM8000.C's segment, the bottom of common area 1, below the library BSS;
-      - (BSSZ,start=0CB72h): MALLOC's __freep/__heap_base (0xCB72-0xCB75), followed by RAMCELLS.C's BSSZ cells.
-    Why one unit per region and not the modules that use the cells: SLINK lays BSS out in link order, and the link
-    order does not follow the address order of the cells of 0x8766-0xCB71 and the modules that use them, so the
-    original evidently kept one RAM map in address order; this tree reproduces it.  The declaration block at the
-    top of each unit lists its objects highest address first, because SC180 lays a module's BSS out in reverse
-    order of first declaration (do not reorder it; keep cell declarations out of the headers it includes first).
-  * SC180 1.60d facts behind the RAM units (design notes):
-      - A definition spelled with a struct tag that is also a typedef name allocates NOTHING: with
-        `typedef struct Config {...} Config;`, `struct Config config_image;` emits no storage and no error, while
-        `Config config_image;` reserves its 156 bytes.  The units therefore define every cell with its typedef
-        spelling (the extern declarations elsewhere may use either).
-      - SC180 stops with Fatal error 1027 (symbol table full) at 3903 symbols per translation unit, a count not
-        a size.  A RAM unit must see the complete type of every cell it defines at once, so it includes every
-        header that defines a cell type (RAMCELLS.C uses 1927 of the 3903); this is why the cell types live
-        in small type-only headers and the unit does not include GLOBALS.H (whose own declarations and the headers
-        it pulls in cost about 2,270 symbols) -- the few types defined only in GLOBALS.H's declarations are defined
-        with their cell in the unit.
-  * Data: a RAM cell or ROM table is declared once (GLOBALS.H for RAM, the defining module's subsystem header for
-    ROM data); a module may declare its own typed view of a shared cell (listed in RAMMAP.TXT).
-  * Shapes: the definition's shape is the real name; each further distinct shape one TU declares is <x>_alt,
-    <x>_alt2, <x>_alt3 ... (a K&R `f()` declaration changes the call: default argument promotions), so those are
-    kept as compiled, each bound to <x> by -R and listed in ALIASES.TXT.
-  * <x>_alt / <x>_far = the same ROM routine as <x>, declared with a different shape (_alt: the argument/return
-    types this module's ROM code was compiled against) or declared extern by its own module (_far: the ROM has a
-    far-call table entry for this public although only its own object uses it; the extern under this spelling is
-    what makes SLINK create that entry at the ROM's position; same-bank calls through it are still assembled
-    direct); each is bound to <x> by a -R line in FW.LNK, so it is one symbol in the image.
-  * Headers: one types/data header per subsystem (TYPES, HW, KERNEL, BUFPOOL, PCHAN, NCC, PERIPH, UI, CALL, CDR, CRAFT, CARD,
-    APDU, EEPROM, NVSTORE, PROMPT, GLOBALS). Three small headers stay apart because their definitions would clash
-    in a module that did not see them before: Z180.H (port numbers spelled 0x00.. vs the vendor CPUZ180.H's
-    0x00 + IO_BASE names), CONFIG.H / BANK_06_.H (config_image declared as `Config` and as `struct Config`, same
-    layout).
-  * Type-only headers: a header that holds only types (struct/union/typedef/#define) stays its own small
-    header (30: APDUFN.H, APDU_FRA.H, CALLBUFS.H, CARDSEC.H, CARDSLOT.H, CARDTYPE.H, CARDTYPS.H, CDRRECT.H, CFGTYPE.H, COINUART.H, DESCBLK.H, DIALTYPE.H, DT6.H, NCCFRAME.H, NCCPROV.H, NCCQDESC.H, NCCQUEUE.H, NCCRECS.H, NCCRING.H, NVHDR.H, PCHANQ.H, PCHANREC.H, PCHANST.H, PMSG.H, RAMBLKS.H, RAMVIEWS.H, REC33.H, SLOTTAB.H, TCB.H, TIMERREQ.H), included where the complete
-    types are needed; the subsystem headers do not absorb their bodies (SC180's per-TU symbol table holds
-    ~3,900 names, and a module that needs one record type need not pull a whole subsystem header). A type
-    header whose stem equals a module or resident file takes a T suffix: the CDR record types are CDRRECT.H,
-    because CDRREC.H is the prototype header of CDRREC.C. Without that rule the types header overwrote
-    CDRREC.H, cdr_call_record_build lost its prototype, its callers passed a 16-bit argument instead of the
-    32-bit one, and the byte gate showed it as 8.8 KB of changed code -- the illustration of why every
-    function has exactly one prototype, in exactly one header, here.
-  * ROM-side equates: RESIDENT\ABSSYMS.ASM keeps the 1 RAM equate no C definition holds (sys_stack_top); the ROM addresses no object of this tree
-    defines (14: resident CONST-pool items, banked addresses without a labelled object, resident
-    addresses without a public label) are in one small file per subsystem it includes: BUFPOOL.INC 3, CALL.INC 1, CDR.INC 1, KERNEL.INC 5, MISC.INC 1, NVSTORE.INC 2, PROMPT.INC 1.
-    The subsystem is the one most of an address's users belong to (resident-only users: KERNEL).
-  * INCLUDE/CPUZ180.H is the compiler vendor's header (Softools SC180 kit), not reconstructed source; its in0/out0
-    macros are changed to emit in0/out0 with the port name (see the note at its top).
+  * memcpy/memset/memcmp/strlen/... are SC180.LIB routines (pulled by their callers: C, the resident hand assembly, other
+    library members); their
+    prototypes are the compiler kit's <STRING.H>, and a module compiled against another shape spells it <x>_altN.
+  * RAM map: every RAM cell is one C definition, in address order, with the unused gaps as pad arrays, in two RAM-definition
+    units (the period ram.c idiom): RAM8000.C = 0x8000-0x86E5 in segment RAM8 (57 cells, 5 pads) and RAMCELLS.C =
+    0x8766-0xCB71 in the ordinary BSS plus 0xCB76-0xCB77 in BSSZ (965 cells, 87 pads); RAMMAP.TXT lists the 1064 cells.
+    GLOBALS.H declares the cells for the modules that use them; every reference spells a cell by its one name or as a
+    struct member; ABSSYMS carries no RAM address but the one cell no C definition holds (sys_stack_top).  The only RAM
+      addresses that come from outside
+    these definitions are the fixed points of FW.LNK: (BSS,start=0x86E6) the C library's own BSS (ERRNO, MMU180, MALLOC)
+      placed by
+    the library members in link order, after which RAMCELLS.C starts (no number of its own anywhere); (RAM8,start=8000h)
+    RAM8000.C's segment at the bottom of common area 1, below the library BSS; (BSSZ) MALLOC's __freep/__heap_base followed
+    by RAMCELLS.C's BSSZ cells.  One unit per region, not the modules that use the cells, because SLINK lays BSS out in
+    link order and the link order does not follow the address order of the cells, so the original kept one RAM map in
+    address order; the declaration block at the top of each unit lists its objects highest address first, because SC180
+    lays a module's BSS out in reverse order of first declaration (do not reorder it).
+  * CONST pool: CPHEAD, CPMID, CPT21 are the const-only objects of the pool (0x19E1-0x30F2) linked among the banked
+    modules in the ROM's order; the tail tables are defined at the end of their owner modules.
+  * Task ids: INCLUDE\KERNEL.H names the 46 entries of the task descriptor table (TASK_<role> = the position of the
+    role's entry; the table is in the CONST pool, RESIDENT\CPHEAD.C); the scheduler dispatches by that id.
+  * Data: a RAM cell or ROM table is declared once (GLOBALS.H for RAM, the defining module's subsystem header for ROM data);
+    a module may declare its own typed view of a shared cell (listed in RAMMAP.TXT).
+  * Compiler floor: none.  Every routine in the windows is compiled C with SC180 1.60d; the resident kernel is hand assembly
+    by design.
+  * History: an earlier stage of this work compiled a whole ROM bank as one translation unit, which is why one
+    function could carry several names there (different callers declared it with different shapes); this tree has one
+    module per object of the original link, each declaring the functions it calls under the real name with its own shape,
+    the exceptions bound by -R and listed in ALIASES.TXT.

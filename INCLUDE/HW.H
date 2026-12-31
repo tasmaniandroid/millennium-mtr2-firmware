@@ -23,7 +23,7 @@
 #define STAT_TDRE   0x02   /* transmit data register empty                                      */
 #define STAT_TIE    0x01   /* transmit interrupt enable                                         */
 
-/* ---- Board peripherals (RE-derived; , config-eeprom-driver.md) ---- */
+/* ---- Board peripherals ---- */
 /* Port 0x42 is a SHARED write-only CONTROL LATCH (shadow ram:b9f7), NOT a dedicated bus.
  * Both the VFD low-level writer (bank_03 Bank03_6a34) and the Microwire EEPROM clock (bank_06
  * eeprom_clock_bit) drive port 0x42 via that one shadow, each owning different bits. The port-0x42

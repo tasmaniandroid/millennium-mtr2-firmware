@@ -1,7 +1,7 @@
 /* kernel.h -- Millennium MTR cooperative RTOS kernel (homegrown; 
  *
  * Structure offsets are from static RE of NKA1X02 (MTR2 2.11); entries marked TODO are not yet
- * identified. This header is the design reference and is consumed by the reconstructed source tree.
+ * identified. This header is the design reference and is consumed by the source tree.
  */
 #ifndef MM_KERNEL_H
 #define MM_KERNEL_H

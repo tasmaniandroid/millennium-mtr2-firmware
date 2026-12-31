@@ -1,5 +1,5 @@
 /* z180.h -- I/O port map: Z180 on-chip peripherals + the Millennium MTR board peripherals.
- * The board ports are from our RE (the analysis notes/ docs, labeled in the label tables); the on-chip registers are the
+ * The board ports are from the board analysis (labeled in its label tables); the on-chip registers are the
  * standard Z180 internal I/O map (ICR = 0).
  */
 #ifndef MM_Z180_H
@@ -61,7 +61,7 @@
 /* CCR (CPU control, Z8S180) appears in the firmware's init */
 #define CCR     0x1F
 
-/* ---- Board peripherals (RE-derived; , config-eeprom-driver.md) ---- */
+/* ---- Board peripherals ---- */
 /* Port 0x42 is a SHARED write-only CONTROL LATCH (shadow ram:b9f7), NOT a dedicated bus.
  * Both the VFD low-level writer (bank_03 Bank03_6a34) and the Microwire EEPROM clock (bank_06
  * eeprom_clock_bit) drive port 0x42 via that one shadow, each owning different bits. The port-0x42

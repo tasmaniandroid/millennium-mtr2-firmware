@@ -3,12 +3,12 @@
 /* const_tables.c -- the resident CONST pool of FW 2.12 NLA1X05 (FLASH0 0x19E1-0x30F2, 5906 B) as typed const definitions.
  *
  * Every object of the pool, in address order: laid down one after another from 0x19E1 they reproduce the pool byte for
- * byte (tools/constpool_gate_212.sh compiles each section with SC180 and links the objects at 0x19E1). The CONST pool is the
+ * byte (each section compiles with SC180 and the objects link at 0x19E1). The CONST pool is the
  * resident CONST segment of the whole-image link; the split follows the 2.11 model:
  *   CPHEAD  19e1-2bc5   const-only object (NCC audit rows, firmware ident, defaults, NCC record tables, task descriptors)
  *   CPMID   2bc6-2eac   const-only object (key/coin chars, card tables, config selection, menu timers, craft menu)
  *   tails   2ead-30f2   tables defined at the end of their owner modules (one section per owner; @section TAIL <window>)
- * labels/constpool-212.tsv lists every object with its address, size, type, owner and 2.11 address.
+ * Every object of the resident CONST pool appears here with its address, size and type.
  * Words that are far entries (veneers) or pool addresses are written as symbols: a function name resolves to the far-call
  * veneer of that function (every referencing module is outside the function's window), far_bBB_TTTT spells the veneer of
  * BB:TTTT where the owner module itself is in that window, and pool-internal pointers are &object[index]. RAM references

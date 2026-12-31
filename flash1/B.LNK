@@ -31,6 +31,6 @@ OBJB\EEPROMCF
 (RAM_F559,start=0f559h)
 (RAM_FFFE,start=0fffeh)
 -B3000h
-; link-time symbols no object of this image defines (labels/flash1-syms-b.tsv)
+; link-time symbols no object of this image defines
 -D_bank_window=5000h
 -D_eeprom_commit_delay=42bah

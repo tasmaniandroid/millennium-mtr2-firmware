@@ -2,7 +2,7 @@
  * as in the DOS SC180 kit's INCLUDE\CPUZ180.H), shipped because the modules use its port and interrupt
  * macros. One change from the vendor text: in0()/out0() emit the Z180 instructions in0 a,(PORT) /
  * out0 (PORT),a with the port NAME stringized (the ROM's I/O idiom), where the vendor macros go through
- * BC with in a,(c) / out (c),a. Not part of the reconstructed firmware source. */
+ * BC with in a,(c) / out (c),a. Not part of the firmware source. */
 /*
 	cpuz180.h	- Supports Z180/64180 CPU specific functions.
 

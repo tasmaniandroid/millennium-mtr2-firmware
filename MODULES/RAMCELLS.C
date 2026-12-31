@@ -1203,20 +1203,20 @@ uint32_t ui_tariff_period_charge_tmp;        /* 8e9c */
 
 /* --- CAL: call engine (state, phase, route, charge) --- */
 uint16_t ui_prompt_mode_flags;               /* 8ea0: bit1/bit2 coin-mode flags, bit4/bit5 (0x3000), 0x20, 0x80 */
-union ui_prompt_elapsed_u { uint32_t l; int32_t sl; struct { uint16_t lo, hi; } w; } ui_prompt_elapsed; /* 8ea2: Batch2 roled, naming-fidelity */
-uint16_t call_acct_countdown_secs;           /* 8ea6: Batch2 roled, naming-fidelity */
+union ui_prompt_elapsed_u { uint32_t l; int32_t sl; struct { uint16_t lo, hi; } w; } ui_prompt_elapsed; /* 8ea2: */
+uint16_t call_acct_countdown_secs;           /* 8ea6: */
 int16_t call_msg_remaining_i16;              /* 8ea8 */
 uint16_t call_msg_pending_w;                 /* 8eaa */
 uint32_t call_charge_pending;                /* 8eac */
 union call_charge_step_acc_u { uint32_t l; int32_t sl; struct { uint8_t b0, b1, b2, b3; } b; } call_charge_step_acc; /* 8eb0 */
-uint32_t call_charge_work;                   /* 8eb4: Batch1 roled singleton (naming-fidelity) */
-uint32_t call_credit_remaining;              /* 8eb8: Batch1 roled singleton (naming-fidelity) */
+uint32_t call_charge_work;                   /* 8eb4: */
+uint32_t call_credit_remaining;              /* 8eb8: */
 uint32_t call_charge_accum_a;                /* 8ebc */
 uint32_t call_charge_accum_b;                /* 8ec0 */
 
 /* --- STA: statistics --- */
 uint8_t stats_blk_scratch[1];                /* 8ec4 */
-int16_t charge_delta;                        /* 8ec5: Batch1 roled singleton (naming-fidelity) */
+int16_t charge_delta;                        /* 8ec5: */
 uint16_t stats_counter_tab[0x10];            /* 8ec7 */
 uint16_t stats_counter_total;                /* 8ee7 */
 uint8_t coin_link_ack_flag;                  /* 8ee9 */
@@ -1335,10 +1335,10 @@ uint8_t ram_u8_90ae;                         /* 8fe0 */
 uint8_t pad_8fe1[3];                         /* 8fe1: unused RAM 8fe1-8fe3 */
 union slot_b_p24_b_view slot_b_p24_b;        /* 8fe4: slot control state B (first byte of a 0x14-byte slot record) */
 uint8_t pad_8fe5[2];                         /* 8fe5: unused RAM 8fe5-8fe6 */
-uint8_t ui_slot_b_default_id;                /* 8fe7: Batch2 roled, naming-fidelity */
-uint8_t ui_slot_b_field_clear;               /* 8fe8: Batch2 roled, naming-fidelity */
+uint8_t ui_slot_b_default_id;                /* 8fe7: */
+uint8_t ui_slot_b_field_clear;               /* 8fe8: */
 uint8_t pad_8fe9[3];                         /* 8fe9: unused RAM 8fe9-8feb */
-uint8_t ui_slot_b_flag_clear;                /* 8fec: Batch2 roled, naming-fidelity */
+uint8_t ui_slot_b_flag_clear;                /* 8fec: */
 uint8_t pad_8fed[11];                        /* 8fed: unused RAM 8fed-8ff7 */
 uint8_t msgq_buf[0x1e];                      /* 8ff8 */
 
@@ -1407,9 +1407,9 @@ uint8_t ui_msg_state;                        /* 9070 */
 
 /* --- HW: hardware and boot (ports, board, CPU setup) --- */
 int32_t *msg_table_expand_ptr;               /* 9071 */
-union msg_table_out_ptr_u { uint16_t w; uint8_t *p; } msg_table_out_ptr; /* 9073: Batch2 roled, naming-fidelity */
-uint8_t speech_port40_latch_lo;              /* 9075: Batch2 roled, naming-fidelity */
-uint8_t speech_port40_latch_b;               /* 9076: Batch2 roled, naming-fidelity */
+union msg_table_out_ptr_u { uint16_t w; uint8_t *p; } msg_table_out_ptr; /* 9073: */
+uint8_t speech_port40_latch_lo;              /* 9075: */
+uint8_t speech_port40_latch_b;               /* 9076: */
 uint8_t pad_9077[30];                        /* 9077: unused RAM 9077-9094 */
 
 /* --- AUX: auxiliary device --- */
@@ -1419,22 +1419,22 @@ uint8_t dtmf_poll_a_pending;                 /* 9097 */
 uint16_t aux_dev_capture_threshold_a;        /* 9098 */
 uint16_t aux_dev_capture_threshold_b;        /* 909a */
 uint16_t aux_dev_number_len_a;               /* 909c */
-uint16_t aux_dev_number_len_b;               /* 909e: Batch2 roled, naming-fidelity */
+uint16_t aux_dev_number_len_b;               /* 909e: */
 uint16_t aux_dev_number_len_c;               /* 90a0 */
-uint8_t aux_dev_capture_phase;               /* 90a2: Batch2 roled, naming-fidelity */
+uint8_t aux_dev_capture_phase;               /* 90a2: */
 uint8_t *aux_dev_dtmf_wr_ptr_a;              /* 90a3 */
 uint8_t aux_dev_dtmf_buf_a[0x16];            /* 90a5 */
 uint8_t *aux_dev_dtmf_wr_ptr_b;              /* 90bb */
 uint8_t aux_dev_dtmf_buf_b[0x16];            /* 90bd */
-union aux_dev_91a0_u { uint16_t w; uint8_t *p; } aux_dev_91a0; /* 90d3: Batch2 roled, naming-fidelity */
+union aux_dev_91a0_u { uint16_t w; uint8_t *p; } aux_dev_91a0; /* 90d3: */
 uint8_t aux_dev_dtmf_buf_c[0x16];            /* 90d5 */
 uint8_t *aux_dev_dtmf_wr_ptr_c;              /* 90eb */
 uint8_t aux_dev_dtmf_buf_d[1];               /* 90ed */
 uint8_t pad_90ee[29];                        /* 90ee: unused RAM 90ee-910a */
-uint8_t aux_dev_digit_count;                 /* 910b: Batch2 roled, naming-fidelity */
-uint16_t aux_dev_capture_tick_count;         /* 910c: Batch2 roled, naming-fidelity */
-uint8_t aux_dev_capture_armed_flag;          /* 910e: Batch2 roled, naming-fidelity */
-uint8_t aux_dev_capture_active_flag;         /* 910f: Batch2 roled, naming-fidelity */
+uint8_t aux_dev_digit_count;                 /* 910b: */
+uint16_t aux_dev_capture_tick_count;         /* 910c: */
+uint8_t aux_dev_capture_armed_flag;          /* 910e: */
+uint8_t aux_dev_capture_active_flag;         /* 910f: */
 uint8_t line_poll_p41_2c_latch;              /* 9110 */
 uint8_t call_dial_restart_flag;              /* 9111 */
 
@@ -1579,7 +1579,7 @@ uint8_t dial_parse_result;                   /* 9361: last dialstr_parse_prefix(
 
 /* --- CAL: call engine (state, phase, route, charge) --- */
 uint8_t call_sub_state;                      /* 9362: (asm alias) | (alias) */
-uint8_t call_flags_a;                        /* 9363: bit2 = [inferred] message display enabled | multi-alias canonical (naming-fidelity) */
+uint8_t call_flags_a;                        /* 9363: bit2 = [inferred] message display enabled | multi-alias canonical ( */
 uint8_t call_mode_flags_9464;                /* 9364: bit0 stage dial buf, bit4/bit5 call-mode bits */
 uint8_t call_mode_9465;                      /* 9365: payment/call-type byte of the call being closed */
 uint8_t call_flags_9466;                     /* 9366: bit2 = alt line table, bit6 = alt route/progress */
@@ -1620,8 +1620,8 @@ uint16_t dial_digit_save_head_ptr;           /* 93c0 */
 uint8_t dial_digit_save_buf[0x34];           /* 93c2: saved copy of the digit buffer | dialed-number string */
 uint8_t call_state;                          /* 93f6: call-state byte; 0x0D compared in service_display_select | call-processing state (0 = idle) */
 uint8_t call_line_rec_in_use;                /* 93f7: line-record table is in use */
-uint8_t call_flags_952c;                     /* 93f8: Batch2 roled, naming-fidelity */
-uint8_t call_period_timer_armed;             /* 93f9: Batch2 roled, naming-fidelity */
+uint8_t call_flags_952c;                     /* 93f8: */
+uint8_t call_period_timer_armed;             /* 93f9: */
 uint8_t call_alt_digit_src[5];               /* 93fa: alternate digit source (cleared as 5 bytes, tested as a 32-bit digit quad; 39 appends the aux-device DTMF digits to it with strncat) */
 uint8_t card_digit_field_11[0xc];            /* 93ff: 11-digit field (type 9) */
 uint8_t dial_pack_flag_953f;                 /* 940b */
@@ -2258,7 +2258,7 @@ uint8_t line_call_status_flags_2;            /* b931 */
 uint8_t cfg_call_retry_limit;                /* b932: max retries */
 uint16_t config_checksum_stored_1;           /* b933 */
 uint16_t config_checksum_stored_2;           /* b935 */
-uint8_t hook_count_flags_b9c7;               /* b937: bit0/2 = scheduled DL pending, bit1 = go acknowledged, bit3 = see x1-download-agent.md */
+uint8_t hook_count_flags_b9c7;               /* b937: bit0/2 = scheduled DL pending, bit1 = go acknowledged */
 
 /* --- NCC: NCC network link --- */
 uint8_t ncc_record_b9c8_base;                /* b938 */
@@ -2274,8 +2274,8 @@ uint8_t ncc_cdr_pending_bits;                /* b94c */
 uint8_t ncc_ring_record_index;               /* b94d: round-robin index into the 12-entry index table (0..11) */
 uint8_t ncc_call_idle_counter_b;             /* b94e */
 uint8_t ncc_call_event_counter;              /* b94f */
-uint8_t ncc_call_req_active_flag;            /* b950: Batch2 roled, naming-fidelity */
-uint8_t ncc_tx_suppress_flag;                /* b951: flags gating the append (meaning unknown) | Batch2 roled, naming-fidelity */
+uint8_t ncc_call_req_active_flag;            /* b950: */
+uint8_t ncc_tx_suppress_flag;                /* b951: flags gating the append (meaning unknown) | */
 uint16_t ncc_session_timeout_ticks;          /* b952 */
 uint16_t ncc_provision_rec_len;              /* b954: running write cursor for the opcode-class record copy (0 = idle) */
 uint8_t ncc_tx_build_flags;                  /* b956: (session.c: ncc_ack_flags) */
@@ -2300,7 +2300,7 @@ uint8_t eeprom_ctrl_shadow;                  /* b967: port 0x42 control latch sh
 uint8_t port41_out_shadow;                   /* b968: shadow of the shared port 0x41 output latch (modem.c calls it port41_out_shadow) | output latches for 0x40 / 0x41 */
 
 /* --- HK: hook tables --- */
-uint16_t terminal_cond_msg_id;               /* b969: Batch2 roled, naming-fidelity */
+uint16_t terminal_cond_msg_id;               /* b969: */
 uint8_t craft_install_check_code;            /* b96b */
 
 /* --- ERR: error counters --- */
@@ -2364,7 +2364,7 @@ uint8_t cmd_cursor_state_flags;              /* bf1a: bit3 -> cmd_cursor_state_u
 uint8_t cmd_busy_flags;                      /* bf1b: bit0/1/2/3 = walker/cursor/handler4/queue busy */
 uint8_t cardslot_block_flag;                 /* bf1c: cleared by modreg_state_reset */
 uint8_t call_end_keep_acct_flag;             /* bf1d: new in 2.12: 0/1 flag, 0 at boot; while 0 the coin link clears the credit snapshot/work on a no-charge phase-1 reply; named: set 1 at call end under dial flag0 (27:call_event_entry), cleared at dispatch start (27/21/30); while set the reset path keeps phase/accounting/swipe state (27:call_reset_to_idle_core) */
-uint16_t aux_dev_state_flags;                /* bf1e: Batch2 roled, naming-fidelity */
+uint16_t aux_dev_state_flags;                /* bf1e: */
 uint16_t aux_dev_save_dial_ticks;            /* bf20: new in 2.12: call-state timer ticks for the number held in dial_digit_save_buf (sibling of aux_dev_dial_ticks) */
 uint16_t aux_dev_dial_ticks;                 /* bf22: new in 2.12: call-state timer ticks derived from the aux-device number length (0 = use the configured alt-dial ticks) */
 uint8_t aux_dev_dial_expect_len;             /* bf24: new in 2.12: digits expected for the dialled number class */
@@ -2377,7 +2377,7 @@ uint8_t ram_u8_bf29;                         /* bf29: new in 2.12: mode byte, 0 
 
 /* --- CAL: call engine (state, phase, route, charge) --- */
 uint8_t ram_u8_bf2a;                         /* bf2a: new in 2.12: byte next to ram_u8_bf29, role unclear */
-uint8_t call_acct_poll_count;                /* bf2b: Batch2 roled, naming-fidelity */
+uint8_t call_acct_poll_count;                /* bf2b: */
 uint16_t call_aux_stage;                     /* bf2c: set to 3 on coin path */
 uint16_t ui_dial_flags;                      /* bf2e: option word: bit4 0x10, bit9 0x200, bit10 0x400, bit12 0x1000 | option word; bit0 -> ui_dial_flag0_test, bit1 (505d), bit13 */
 uint8_t call_dial_stage_flags;               /* bf30: bit0/bit1 = "stage done" bookkeeping | bit2 set when a key was pending */
@@ -2403,8 +2403,8 @@ uint32_t os_tick32;                          /* bf41: 32-bit tick extension (asm
 uint8_t sched_flags_c043;                    /* bf45: scheduler flags (asm only) */
 
 /* --- TMR: timers --- */
-uint8_t wdog_kick_flag;                      /* bf46: Batch1 roled singleton (naming-fidelity) */
-uint8_t wdog_miss_count;                     /* bf47: Batch1 roled singleton (naming-fidelity) */
+uint8_t wdog_kick_flag;                      /* bf46: */
+uint8_t wdog_miss_count;                     /* bf47: */
 uint8_t nmi_latch;                           /* bf48: new in 2.12 (address): NMI-seen latch */
 union nvram_time_window_ref_u { uint32_t l; struct { uint16_t lo, hi; } w; } nvram_time_window_ref; /* bf49 */
 uint8_t pad_bf4d[1];                         /* bf4d: unused RAM bf4d-bf4d */

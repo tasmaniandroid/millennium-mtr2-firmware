@@ -70,7 +70,7 @@ ALSO FOUND IN (routines placed in another subsystem's object by the ROM's layout
   rtc_*: RTC / calendar arithmetic: EVTFLAG.C, HKSTATE.C, RTCCAL.C, RTCCMP.C, RTCDATE.C, TMRSLOT.C
   watchdog: watchdog service: TMRSLOT.C
 
-Resident (linked first, 0x0000-0x4FFF): RESIDENT\CRT0.ASM, RESIDENT\KSCHED.ASM, RESIDENT\KISR.ASM, RESIDENT\KIPC.ASM, RESIDENT\KTIME.ASM, RESIDENT\KUTIL.ASM, RESIDENT\HEAPTONE.ASM, RESIDENT\SLE4406.ASM, RESIDENT\INT1BODY.ASM, RESIDENT\RESC.ASM, SC180.LIB, MMU180 + far-call entries
+Resident (linked first, 0x0000-0x4FFF): RESIDENT\CRT0.ASM, RESIDENT\KSCHED.ASM, RESIDENT\KISR.ASM, RESIDENT\KIPC.ASM, RESIDENT\KTIME.ASM, RESIDENT\KUTIL.ASM, RESIDENT\HEAPTONE.ASM, RESIDENT\SLE4406.ASM, RESIDENT\INT1BODY.ASM, MODULES\RESC.C, SC180.LIB, MMU180 + far-call entries
 
 ---- window 00 (BBR 00, logical 5000-7FFF) ----
 MODULES\HWINIT.C   5000-50B5  Hardware init: clears RAM at startup (hw_init_clear_ram).
@@ -91,7 +91,7 @@ MODULES\TMRUPTM.C   6388-640A  Uptime tick service and EEPROM commit delay.
       uptime_tick_service, eeprom_commit_delay, delay_loop_hl
 MODULES\UTLFMT32.C   640B-67EE  Small bank-00 helpers: gap block and u32 decimal formatter.
       fmt_u32_to_decimal_buf
-MODULES\CPHEAD.C   const-only object (CONST pool part)
+RESIDENT\CPHEAD.C   const-only object (CONST pool part)
 MODULES\HWLINPOL.C   67EF-68ED  Line-signal polls on port P41 (bit7 and 0x2c).
       line_signal_poll_p41_bit7, line_signal_poll_p41_2c
 MODULES\DTMPOLL.C   68EE-6F14  DTMF code poll and DTMF timeout polls.
@@ -223,7 +223,7 @@ MODULES\CFGSEL.C   5000-5808  Config selection tables: lookup, pick effective, c
       config_sel_cycle_next, config_sel_init_from_image, config_sel_pick_first, config_sel_mask_set,
       config_sel_table_rebuild, config_sel_load_default, config_sel_cycle_next_b, config_sel_cycle_next_sel0,
       config_sel_init_b, config_sel_init_default, config_sel_pick_first_b
-MODULES\CPMID.C   const-only object (CONST pool part)
+RESIDENT\CPMID.C   const-only object (CONST pool part)
 MODULES\UIMODE.C   5809-5F31  UI call-screen mode select/enter and key-event handlers.
       ui_screen_state_init, ui_mode_select_and_enter, ui_call_screen_enter_mode, ui_lang_msg_timer_update,
       ui_screen_poll_dispatch, ui_key_event_2_handler, ui_post_result_to_task10, ui_key_event_c00d_18_hdlr
@@ -862,7 +862,7 @@ MODULES\APDTPL.C   642E-6C8E  APDU templates, response status build, step copy t
       apdu_step_far6f_template, apdu_session_proc_a, apdu_session_proc_b, apdu_session_clear_ctx,
       apdu_ok_reply_if_sess4, apdu_session_state_machine, apdu_session_step_current, apdu_session_step_1,
       apdu_sess_start_u32_check, apdu_session_step_2, apdu_session_step_4
-MODULES\CPT21.C   const-only object (CONST pool part)
+RESIDENT\CPT21.C   const-only object (CONST pool part)
 MODULES\APDSESS.C   6C8F-7219  APDU session state clear aliases, ctl dispatch and ret stubs.
       apdu_session_state_clear, apdu_sess_state_clear_alias_a, apdu_sess_state_clear_alias_b,
       apdu_session_ctl_dispatch, bcd20_add_digit, dec125_step_first, dec125_step_next, u64_be_sub, u64_be_cmp,

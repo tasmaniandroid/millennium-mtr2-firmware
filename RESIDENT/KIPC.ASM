@@ -152,7 +152,7 @@ _crit_enter::
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; task_flags_set40_notify  (06cah, 8 B)  flags|=0x40; if !(flags&0x20) wdog_kick_flag (bf46)=flags (batch3)
+; task_flags_set40_notify  (06cah, 8 B)  flags|=0x40; if !(flags&0x20) wdog_kick_flag (bf46)=flags
 ;----------------------------------------------------------------------------------------------
 _task_flags_set40_notify::
 	ld	a,(ix+0h)
@@ -160,13 +160,13 @@ _task_flags_set40_notify::
 	ld	(ix+0h),a
 
 ;----------------------------------------------------------------------------------------------
-; task_flags_notify_c044  (06d2h, 3 B)  if !(flags&0x20) wdog_kick_flag (bf46)=flags (batch3)
+; task_flags_notify_c044  (06d2h, 3 B)  if !(flags&0x20) wdog_kick_flag (bf46)=flags
 ;----------------------------------------------------------------------------------------------
 _task_flags_notify_c044::
 	ld	a,(ix+0h)
 
 ;----------------------------------------------------------------------------------------------
-; task_val_notify_c044  (06d5h, 8 B)  if !(v&0x20) wdog_kick_flag (bf46)=v (batch3)
+; task_val_notify_c044  (06d5h, 8 B)  if !(v&0x20) wdog_kick_flag (bf46)=v
 ;----------------------------------------------------------------------------------------------
 _task_val_notify_c044::
 	tst	20h
@@ -175,7 +175,7 @@ _task_val_notify_c044::
 	ret
 
 ;----------------------------------------------------------------------------------------------
-; task_flags_mask_sig_wrap  (06ddh, 4 B)  thin wrapper over FUN_ram_06ed (many bank callers) (batch3)
+; task_flags_mask_sig_wrap  (06ddh, 4 B)  thin wrapper over task_flags_and_mask_signal40 (many bank callers)
 ;----------------------------------------------------------------------------------------------
 _task_flags_mask_sig_wrap::
 	ld	b,7fh
@@ -195,7 +195,7 @@ _task_flags_variant_06eb::
 	ld	b,0bfh
 
 ;----------------------------------------------------------------------------------------------
-; task_flags_and_mask_signal40  (06e7h, 4 B)  task_check_id; flags&=mask; if 0x40 set -> notify; crit_exit (batch3)
+; task_flags_and_mask_signal40  (06e7h, 4 B)  task_check_id; flags&=mask; if 0x40 set -> notify; crit_exit
 ;----------------------------------------------------------------------------------------------
 _task_flags_and_mask_signal40::
 	ld	c,0h
@@ -273,7 +273,7 @@ _task_flag_arg_variants_073b::
 	jr	L0746
 
 ;----------------------------------------------------------------------------------------------
-; cur_task_clr_ev_bits_exit  (0743h, 14 B)  clear bits in cur_tcb via 078e, crit_exit (batch3)
+; cur_task_clr_ev_bits_exit  (0743h, 14 B)  clear bits in cur_tcb via 078e, crit_exit
 ;----------------------------------------------------------------------------------------------
 _cur_task_clr_ev_bits_exit::
 	ld	de,0h
@@ -327,7 +327,7 @@ L0788:
 	jp	_crit_exit
 
 ;----------------------------------------------------------------------------------------------
-; tcb_clear_bits_w2_then_w4  (078eh, 9 B)  calls 0797 then clears bits in tcb+4/+5 (batch3)
+; tcb_clear_bits_w2_then_w4  (078eh, 9 B)  calls 0797 then clears bits in tcb+4/+5
 ;----------------------------------------------------------------------------------------------
 _tcb_clear_bits_w2_then_w4::
 	call	_tcb_clear_bits_w2
@@ -337,7 +337,7 @@ _tcb_clear_bits_w2_then_w4::
 	pop	de
 
 ;----------------------------------------------------------------------------------------------
-; tcb_clear_bits_w2  (0797h, 18 B)  clears mask bits in tcb+2/+3 (batch3)
+; tcb_clear_bits_w2  (0797h, 18 B)  clears mask bits in tcb+2/+3
 ;----------------------------------------------------------------------------------------------
 _tcb_clear_bits_w2::
 	di
@@ -435,7 +435,7 @@ _task_or_byte6::
 	pop	ix
 
 ;----------------------------------------------------------------------------------------------
-; tcb_or_flags6_by_id  (0830h, 17 B)  task_check_id; tcb+6|=mask; crit_exit (batch3)
+; tcb_or_flags6_by_id  (0830h, 17 B)  task_check_id; tcb+6|=mask; crit_exit
 ;----------------------------------------------------------------------------------------------
 _tcb_or_flags6_by_id::
 	push	ix
@@ -449,7 +449,7 @@ _tcb_or_flags6_by_id::
 	ld	l,0ffh
 
 ;----------------------------------------------------------------------------------------------
-; cur_tcb_clear_flags6  (0842h, 9 B)  cur_tcb+6 &= ~mask (batch3)
+; cur_tcb_clear_flags6  (0842h, 9 B)  cur_tcb+6 &= ~mask
 ;----------------------------------------------------------------------------------------------
 _cur_tcb_clear_flags6::
 	push	ix
@@ -458,7 +458,7 @@ _cur_tcb_clear_flags6::
 	jr	L0864
 
 ;----------------------------------------------------------------------------------------------
-; cur_tcb_clear_all_flags6  (084bh, 4 B)  085f(0xff) (batch3)
+; cur_tcb_clear_all_flags6  (084bh, 4 B)  085f(0xff)
 ;----------------------------------------------------------------------------------------------
 _cur_tcb_clear_all_flags6::
 	ld	e,0ffh
@@ -476,7 +476,7 @@ _task_clear_byte6::
 	pop	ix
 
 ;----------------------------------------------------------------------------------------------
-; tcb_clear_flags6_by_id  (085fh, 17 B)  task_check_id; tcb+6 &= ~mask (batch3)
+; tcb_clear_flags6_by_id  (085fh, 17 B)  task_check_id; tcb+6 &= ~mask
 ;----------------------------------------------------------------------------------------------
 _tcb_clear_flags6_by_id::
 	push	ix
@@ -501,7 +501,7 @@ _evt_bcast_pending_set::
 	jp	_crit_exit_keep_ix
 
 ;----------------------------------------------------------------------------------------------
-; tcb_or_flags4_by_id_locked  (087bh, 23 B)  task_check_id; di; tcb_or_flags4 (batch3)
+; tcb_or_flags4_by_id_locked  (087bh, 23 B)  task_check_id; di; tcb_or_flags4
 ;----------------------------------------------------------------------------------------------
 _tcb_or_flags4_by_id_locked::
 	push	ix
@@ -585,7 +585,7 @@ L08e8:
 	jr	L0925
 
 ;----------------------------------------------------------------------------------------------
-; tcb_clear_bits_ix9_by_id  (08fbh, 23 B)  task_check_id; 078e(mask, ix+9) (batch3)
+; tcb_clear_bits_ix9_by_id  (08fbh, 23 B)  task_check_id; 078e(mask, ix+9)
 ;----------------------------------------------------------------------------------------------
 _tcb_clear_bits_ix9_by_id::
 	push	ix
